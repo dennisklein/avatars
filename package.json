@@ -47,7 +47,8 @@
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "test:voice": "python3 -m unittest discover -s voice/tests -t .",
-    "gallery": "node cli/avatars.mjs gallery --out gallery/out"
+    "gallery": "node cli/avatars.mjs gallery --out gallery/out",
+    "site": "node site/build.mjs --out site/out"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -56,5 +57,8 @@
     "gsap": "^3.15.0",
     "hyperframes": "0.8.115",
     "puppeteer-core": "^25.12.0"
+  },
+  "devDependencies": {
+    "marked": "^17.0.6"
   }
 }

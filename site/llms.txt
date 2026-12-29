@@ -1,0 +1,5 @@
+# avatars
+
+> A library of animated presenters, scenes and a design system for tutorial videos. An episode is two text files: `script.json` (the narration) and `index.html` (a chain of scene calls). A local speech model voices it and HyperFrames renders it on a CPU. Projects depend on `github:dennisklein/avatars` by git tag and run the `avatars` command.
+
+To make a video, read "Your first video", then "Writing an episode" and the page of each scene that you use. Read "Command line" and "File formats" for exact options. `avatars check` tells you what you cannot see: warnings, the timeline and contact sheets. Do not invent terminal output or code for a video: copy it from the project's pages.

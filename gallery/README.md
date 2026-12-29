@@ -27,7 +27,8 @@ The command writes:
 
 `base.css` (type, controls), `gallery.css` and `gallery.js` go into the page;
 `cli/lib/gallery-page.mjs` writes its content and takes its colours from the
-daylight and midnight themes. The live presenter runs the code that
+daylight and midnight themes. The documentation site ([site/](../site/README.md))
+shows the same content in its own frame. The live presenter runs the code that
 episodes run; only the page decides when a mood or a gaze changes.
 
 Avatar sheets cover every avatar and look of this package and, with a
@@ -64,9 +65,10 @@ the next run publishes only the videos whose episode, narration, theme or
 library code changed. A run that made every video removes the `gallery-*`
 entries it did not use, so the store holds only the current videos.
 
-`.github/workflows/gallery.yml` builds the gallery of `main` this way: it
-voices the demo with the voice model from the Actions cache, keeps the store
-in the Actions cache, and deploys the page to GitHub Pages.
+`.github/workflows/gallery.yml` builds the documentation site of `main`, and the
+gallery in it, this way: it voices the demo with the voice model from the
+Actions cache, keeps the store in the Actions cache, and deploys the site to
+GitHub Pages.
 
 ## Avatar sheets
 

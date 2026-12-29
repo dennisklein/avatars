@@ -1,0 +1,29 @@
+<section class="hero"><div class="wrap">
+  <div class="hero-text">
+    <h1>Tutorial videos that your coding agent writes</h1>
+    <p>An episode is two text files. The library adds the presenter, the scenes and the voice, and renders the video on your computer. When your docs change, your agent changes the text and renders again.</p>
+    <div class="actions"><button type="button" id="copy-prompt" data-text="{{prompt}}"><span>Copy the agent prompt</span></button><a class="button quiet" href="gallery/index.html">Open the gallery</a></div>
+  </div>
+  <div class="hero-figure stage-figure" data-hero role="img" aria-label="Sindy, a presenter with long teal hair, drawn live"></div>
+</div></section>
+<section class="wrap" id="source">
+  <h2>You write this, and the library draws that</h2>
+  <p>This is one scene of the demo video. Each bullet appears when its word is spoken.</p>
+  <div class="proof">
+    <div><h3><code>script.json</code></h3>{{script}}<h3><code>index.html</code></h3>{{call}}</div>
+    <figure><picture><source srcset="{{dark}}" media="(prefers-color-scheme: dark)" /><img src="{{light}}" alt="The slide that this code draws, with four bullets and the presenter in the corner" width="1280" height="720" /></picture><figcaption>The slide, with captions and the presenter</figcaption></figure>
+  </div>
+</section>
+<section class="wrap" id="start">
+  <h2>Where to start</h2>
+  <div class="ways">
+    <div><h3>You use a coding agent</h3><p>Give it the prompt. It asks you what to explain, and shows you an outline first.</p>{{promptBlock}}<p class="more"><a href="agents/index.html">Set up your agent</a></p></div>
+    <div><h3>You want to know how it works</h3><ul>
+      <li><a href="guides/how-it-works.html">How it works</a><span>From a sentence to a frame, with pictures and a video</span></li>
+      <li><a href="guides/first-video.html">Your first video</a><span>Install, write, check and render</span></li>
+      <li><a href="guides/authoring.html">Writing an episode</a><span>Scenes, timing and acting</span></li>
+      <li><a href="guides/design-system.html">The design system</a><span>Themes, brands and tokens</span></li>
+      <li><a href="reference/index.html">Reference</a><span>Every scene, token, file and command</span></li>
+    </ul></div>
+  </div>
+</section>

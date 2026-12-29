@@ -68,11 +68,12 @@ cli/                     avatars.mjs, lib/ (the commands), tools/ (frame-diff, m
 templates/               project/ and episode/, copied by avatars new
 examples/demo/           a neutral project with two episodes; CI and the gallery use it
 gallery/                 index.html, sheet.html, base.css, gallery.css and gallery.js: the pages avatars gallery and avatars sheet fill
+site/                    the documentation site: build.mjs, lib/, its pages and styles, and videos/, the project of its explainer videos
 integrations/            hugo/ (shortcode, stylesheet), github/render/ (composite action), claude-code/ (plugin setup)
 skills/                  Claude Code skills: avatars-episode, avatars-voice, avatars-design
 .claude-plugin/          marketplace.json: the marketplace and the plugin that ships skills/
 .claude/skills           a link to skills/, so the skills also load when working in this repository
-.github/workflows/       ci.yml (tests, validation, REUSE, demo check), gallery.yml (gallery on GitHub Pages)
+.github/workflows/       ci.yml (tests, validation, REUSE, demo check), gallery.yml (the documentation site on GitHub Pages)
 .github/dependabot.yml   weekly updates of the actions, the npm packages and the voice tool's packages
 docs/                    guides; images/ holds generated pictures
 test/                    Node test suites (*.test.mjs) and their fixtures/
@@ -1183,6 +1184,18 @@ and talking happily with a wave where the base lists it, at 600 px).
   mouth-opening statistics of a line, to tune `lipKernel` and `lipGain`.
 - `shot.mjs <file.html> <out.png> [query] [width] [height]` screenshots a
   page with the HyperFrames browser.
+
+## Documentation site
+
+`node site/build.mjs --out DIR` writes the site that `gallery.yml` deploys:
+the gallery, the guides (`docs/*.md`), the reference and the pages for agents
+(`site/agents.md`, `skills/`, `integrations/`). The reference is written from
+the scene READMEs and tokens, the manifests, the performer's vocabulary, the
+schemas and `avatars help`, so a scene, avatar, part, theme or icon needs no page
+of its own. Every page is also a Markdown file beside its HTML file, and
+`llms.txt` lists them. A link to a file or heading that does not exist fails
+the build. `--videos --store DIR` adds the videos of the gallery and of
+`site/videos/`; `site/README.md` has the details.
 
 ## Integrations
 
