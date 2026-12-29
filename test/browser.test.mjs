@@ -200,7 +200,7 @@ describe("in a browser", { skip: SKIP }, () => {
     test("avatars check --all --quick passes", () => {
       const r = runCli(["check", "--all", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
-      for (const id of ["tour", "change", "wardrobe"]) assert.match(r.stdout, new RegExp(`^${id}: 0 errors, \\d+ warnings?$`, "m"));
+      for (const id of ["tour", "change", "record", "wardrobe"]) assert.match(r.stdout, new RegExp(`^${id}: 0 errors, \\d+ warnings?$`, "m"));
       // Only the reminder that fixture narration has no audio: no console
       // output, ignored gestures, clipped text, low contrast or ungrounded
       // terminal and code lines.
@@ -213,7 +213,7 @@ describe("in a browser", { skip: SKIP }, () => {
     // Wardrobe's 2 s step puts neighbouring frames inside one caption phrase,
     // so state left over from a later frame of the same phrase shows. The
     // tour, twice as long, keeps a coarse step within the time budget.
-    for (const [id, step] of [["wardrobe", 2], ["change", 3], ["tour", 15], ["acting", 3]]) {
+    for (const [id, step] of [["wardrobe", 2], ["change", 3], ["tour", 15], ["acting", 3], ["record", 2]]) {
       test(`${id} renders the same DOM in any seek order`, () => {
         const r = runNode(FRAME_DIFF, [id, "--project", root, "--step", String(step)], { timeout: 300000 });
         assert.equal(r.status, 0, outputOf(r));

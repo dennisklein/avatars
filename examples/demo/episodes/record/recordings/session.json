@@ -1,0 +1,23 @@
+{
+  "title": "~/notes — bash",
+  "cols": 72,
+  "rows": 14,
+  "prompt": "~/notes $ ",
+  "env": {
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_PAGER": "cat",
+    "GIT_AUTHOR_NAME": "Demo",
+    "GIT_AUTHOR_EMAIL": "demo@example.org",
+    "GIT_COMMITTER_NAME": "Demo",
+    "GIT_COMMITTER_EMAIL": "demo@example.org",
+    "GIT_AUTHOR_DATE": "2026-01-05T09:00:00Z",
+    "GIT_COMMITTER_DATE": "2026-01-05T09:00:00Z"
+  },
+  "setup": ["git init -q -b main . && echo 'Buy seeds' > garden.md && echo 'Call Ada' > todo.md"],
+  "steps": [
+    { "run": "git status --short" },
+    { "run": "git add . && git commit -q -m 'Add my notes' && git log --oneline --color=always" },
+    { "run": "for f in *.md; do sleep 5; printf 'checked %s \\033[32mok\\033[0m\\n' \"$f\"; done; sleep 5; echo done", "timeout": 30 }
+  ]
+}

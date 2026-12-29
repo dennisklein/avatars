@@ -1,0 +1,11 @@
+{
+  "lines": [
+    { "id": "intro", "text": "This time, nothing is typed by hand. Both pictures were recorded." },
+    { "id": "term", "text": "These commands really ran. Their output plays with its own timing." },
+    { "id": "slow", "text": "A slow command plays faster, and a badge says so." },
+    { "id": "page", "text": "A web page comes from a real browser. Here, the worker is stopped." },
+    { "id": "start", "text": "One click on start, and it comes up." },
+    { "id": "zoom", "text": "The camera zooms in, and a lens enlarges what matters." },
+    { "id": "outro", "text": "Record once, and every render stays the same." }
+  ]
+}

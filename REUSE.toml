@@ -8,6 +8,8 @@ path = [
   "**/*.md",
   "**/*.svg",
   "**/*.png",
+  "**/*.jpg",
+  "**/*.cast",
   "**/*.html",
   "**/*.txt",
   ".gitignore",

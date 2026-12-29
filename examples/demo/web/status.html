@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Demo status</title>
+<style>
+  body { margin: 0; padding: 48px 64px; background: #f1f5f9; color: #0f172a; font: 22px/1.4 system-ui, sans-serif; }
+  h1 { margin: 0 0 32px; font-size: 40px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .card { padding: 28px 32px; border: 2px solid #cbd5e1; border-radius: 18px; background: #fff; }
+  .card h2 { margin: 0 0 8px; font-size: 28px; }
+  .state { display: inline-block; padding: 4px 16px; border-radius: 99px; background: #d1fae5; color: #065f46; font-weight: 700; }
+  .state.busy { background: #fef3c7; color: #92400e; }
+  .state.down { background: #fee2e2; color: #991b1b; }
+  button { margin-top: 24px; padding: 12px 28px; border: 0; border-radius: 12px; background: #0f766e; color: #fff; font: 700 22px system-ui, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Services</h1>
+<div class="cards">
+  <div class="card" id="web"><h2>web</h2><p>Serves the pages.</p><span class="state">running</span></div>
+  <div class="card" id="worker"><h2>worker</h2><p>Runs the queued jobs.</p><span class="state down" id="worker-state">stopped</span><br><button id="start">Start</button></div>
+  <div class="card" id="db"><h2>db</h2><p>Keeps the data.</p><span class="state">running</span></div>
+</div>
+<script>
+  document.getElementById("start").addEventListener("click", () => {
+    const s = document.getElementById("worker-state");
+    s.textContent = "starting";
+    s.className = "state busy";
+    setTimeout(() => {
+      s.textContent = "running";
+      s.className = "state";
+      document.getElementById("start").remove();
+    }, 1500);
+  });
+</script>
+</body>
+</html>

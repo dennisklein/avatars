@@ -1,0 +1,12 @@
+{"version": 3, "term": {"cols": 72, "rows": 14, "type": "xterm-256color"}, "tags": ["avatars:line-input"], "title": "~/notes \u2014 bash"}
+[0.0, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[0.0, "i", "git status --short"]
+[0.019, "o", "\u001b[31m??\u001b[m garden.md\r\n\u001b[31m??\u001b[m todo.md\r\n"]
+[0.003, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[-0.0, "i", "git add . && git commit -q -m 'Add my notes' && git log --oneline --color=always"]
+[0.048, "o", "\u001b[33mdab4807\u001b[m\u001b[33m (\u001b[m\u001b[1;36mHEAD\u001b[m\u001b[33m -> \u001b[m\u001b[1;32mmain\u001b[m\u001b[33m)\u001b[m Add my notes\r\n"]
+[0.002, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[0.0, "i", "for f in *.md; do sleep 5; printf 'checked %s \\033[32mok\\033[0m\\n' \"$f\"; done; sleep 5; echo done"]
+[5.003, "o", "checked garden.md \u001b[32mok\u001b[0m\r\n"]
+[5.002, "o", "checked todo.md \u001b[32mok\u001b[0m\r\n"]
+[5.002, "o", "done\r\n\u001b[1;36m~/notes $ \u001b[0m"]
