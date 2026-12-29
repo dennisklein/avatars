@@ -213,6 +213,13 @@ Builder reference (each scene's README has its own options):
   `icons`; `ls "$AV/icons/core" "$AV/icons/tech"`, plus
   `library/icons/<pack>/`). Unknown names show `check`.
 
+**Real sessions.** Where a real run exists, record it instead of typing it:
+write `recordings/<name>.json` and run `avatars record <id>`
+(`recording: "name"`). It acts for real, so show the user the spec
+before you run anything that changes more than a temporary directory, and look
+at the result for secrets before you commit it. The terminal's README has the
+format.
+
 ### 5. Acting
 
 Acting is part of the job, not decoration:

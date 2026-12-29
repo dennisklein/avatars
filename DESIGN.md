@@ -47,6 +47,7 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 | Voice preset | engine, voice blend, speed, language and pitch of an avatar | `avatars/<id>/voice.json` |
 | Lexicon | pronunciation overrides, merged in layers | `lexicons/<lang>/<pack>.json`, `avatars/<id>/lexicon.json`, the project |
 | Project | a consumer: configuration, brand, lexicon, checks and episodes | outside this repository (`examples/demo/` is one) |
+| Recording | a real shell session as an asciicast v3 file, made by `avatars record` from a spec | `episodes/<id>/recordings/` |
 | Episode | one video: `script.json` (narration), `index.html` (a chain of scene calls), optional `episode.json` | the project (`episodes/<id>/`) |
 
 ## Repository layout
@@ -113,7 +114,7 @@ from its `vendor/` directory and its narration:
 
 1. a generated data block that sets `Avatars.data` (see below);
 2. `core/determinism.js`, `core/tokens.js`, `core/planner.js`,
-   `core/clock.js`, `core/captions.js`, `core/transitions.js`,
+   `core/clock.js`, `core/captions.js`, `core/vt.js`, `core/transitions.js`,
    `core/stage.js`, `core/performer.js`;
 3. the rig of the cast (`rigs/svg/rig.js`), the base of every cast member
    (`rigs/svg/bases/<id>/base.js`) and every part the cast wears (`part.js`,
@@ -210,6 +211,7 @@ manifest.
 | --- | --- | --- |
 | `Avatars.data` | generated block | `{ tokens, format, brand, icons, cast, bases, parts }`, all plain JSON |
 | `Avatars.math` | `core/determinism.js` | `clamp`, `lerp`, `smooth`, `f1`, `mulberry32`, `makeNoise` |
+| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `player(el, recording, plan, opts)` |
 | `Avatars.tokens` | `core/tokens.js` | `get(name)`, `num(name)` (`"26px"` → 26), `color(name, alpha?)` → `"rgba(r, g, b, a)"`, `has(name)`, `parse(css)` → `{ r, g, b, a }` or `null`, `values`; `get` throws for an unknown token |
 | `Avatars.performer` | `core/performer.js` | `create(opts)`, `VISEMES`, `MOODS`, `EXPR_KEYS`, `TEMPERAMENT` |
 | `Avatars.rigs` | `rigs/<rig>/rig.js` | `Avatars.rigs.svg.create(container, member, performer)` → `{ render(t), svg }` |
@@ -233,6 +235,8 @@ manifest.
   cast:   { host: { /* resolved cast member, see Avatars and looks */ } },
   bases:  { "anime-600x800": { /* base.json */ } },
   parts:  { "hair/long-bangs": { /* part.json */ }, ... },
+  // only when the episode has them
+  recordings: { session: { cols, rows, title, intro, commands: [{ cmd, events: [[seconds, text]] }] } },
 }
 ```
 
@@ -892,6 +896,22 @@ camera. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.
 
+## Recordings
+
+A terminal in an episode can play a real session. It is recorded on request,
+never by a render, and the recording is a file of the episode, so the render
+hash covers it.
+
+- `recordings/<name>.json` (`recording.schema.json`) lists shell commands.
+  `avatars record` runs them in an interactive bash in a pseudo-terminal
+  with the echo off (`cli/lib/record.py`, Linux, macOS or WSL) and writes
+  `<name>.cast`: asciicast v3, tagged `avatars:line-input` when each `i`
+  event is one command line. A recording without the tag splits at its `m`
+  markers and ignores `i` events.
+The bundle carries the parsed recordings as `Avatars.data.recordings`,
+because a page cannot read files. `scenes/terminal/README.md` describes the
+spec and the scene options.
+
 ## Voice
 
 The voice tool (`voice/avatar_voice.py`) turns `script.json` into one WAV and
@@ -1104,6 +1124,7 @@ without one.
 | `voice-setup` | the voice model of every engine the cast's presets use |
 | `phonemes ID… [--flagged]` | how the narration will be pronounced |
 | `fixture-voice ID…` | synthetic narration with plausible timings and no audio, for tests and layout work |
+| `record ID [NAME…]` | run `recordings/<name>.json`, write `<name>.cast` |
 | `lint ID…` | HyperFrames lint |
 | `check ID… [--quick]` | manifests, fonts, contrast, timeline, warnings, narration, grounding, project checks; without `--quick` also lint and contact sheets |
 | `render ID… [--draft]` | `renders/<id>.mp4` with burned-in captions; needs voiced narration |

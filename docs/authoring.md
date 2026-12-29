@@ -241,6 +241,10 @@ about 62 columns and shrinks to fit 96; `wide: true` keeps it up to 96 and
 shrinks to fit 160. A line that does not fit even then is a console warning.
 Commands and output are grounded like code.
 
+`recording: "name"` plays a real session that `avatars record` took, with
+`{ run: n }` steps instead of `cmd` and `out`
+([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)).
+
 ### canvas
 
 Use it to follow something from place to place: a request, a job, a file. The

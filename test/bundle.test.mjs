@@ -35,7 +35,7 @@ describe("bundle", () => {
     const labels = [...js.matchAll(/^\/\/ ---- (.+)$/gm)].map((m) => m[1]);
     const highlighters = labels.filter((l) => l.startsWith("scenes/code/highlight/"));
     assert.deepEqual(labels, [
-      "core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/transitions.js", "core/stage.js", "core/performer.js",
+      "core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/vt.js", "core/transitions.js", "core/stage.js", "core/performer.js",
       "rigs/svg/rig.js",
       "project:library/rigs/svg/bases/box-200x200/base.js",
       ...r.cast.host.parts.map((p) => (p.id.startsWith("kit/") ? `project:library/avatars/kit/parts/${p.id.slice(4)}/part.js` : `project:library/parts/${p.id}/part.js`)),

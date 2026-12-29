@@ -24,6 +24,8 @@ export function dataOf(r) {
     cast: r.cast,
     bases: r.bases,
     parts: r.parts,
+    // Only when the episode has them, so other bundles do not change.
+    ...(Object.keys(r.recordings).length && { recordings: r.recordings }),
   };
 }
 

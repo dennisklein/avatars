@@ -9,3 +9,5 @@
 .term-cursor { display: inline-block; width: 0.47em; height: 1em; margin-left: 0.06em; vertical-align: -0.18em; background: var(--av-terminal-cursor); }
 .term-hl { color: var(--av-terminal-mark-color); background: var(--av-terminal-mark-bg); border-radius: var(--av-terminal-mark-radius); padding: 0 4px; margin: 0 -4px; }
 .term-ff { position: absolute; right: 26px; top: 76px; padding: 8px 18px; border-radius: var(--av-terminal-ff-radius); background: var(--av-terminal-ff-bg); border: 2px solid var(--av-terminal-ff-border); color: var(--av-terminal-ff-color); font-family: var(--av-font-sans); font-size: var(--av-terminal-ff-size); font-weight: var(--av-terminal-ff-weight); opacity: 0; }
+/* A recorded screen: one row per line, coloured by the recorded output. */
+.term-row { white-space: pre; }
