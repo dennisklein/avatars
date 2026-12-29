@@ -1,0 +1,13 @@
+{
+  "id": "body/anime-broad",
+  "category": "body",
+  "title": "Broad anime neck",
+  "fits": ["anime-600x800"],
+  "slots": ["neck"],
+  "roles": ["skin.base", "skin.shade"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

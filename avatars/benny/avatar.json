@@ -1,0 +1,50 @@
+{
+  "id": "benny",
+  "name": "Benny",
+  "pronunciation": "bˈɛni",
+  "base": "anime-600x800",
+  "rig": "svg",
+  "identity": ["body/anime-broad", "face/anime-square", "eyes/anime-calm", "brows/anime-bold", "mouth/anime", "nose/anime-soft", "hands/anime", "symbols/anime"],
+  "palette": {
+    "skin.base": "#f9dcc8",
+    "skin.shade": "#e9b89d",
+    "skin.line": "#b9785f",
+    "skin.blush": "#f0705f",
+    "hair.base": "#5b3d2b",
+    "hair.light": "#7c5840",
+    "hair.dark": "#33211a",
+    "hair.shine": "#c79a72",
+    "hair.beard": "#7a4a33",
+    "eyes.white": "#ffffff",
+    "eyes.iris-top": "#2f4f4a",
+    "eyes.iris-mid": "#5b8a7e",
+    "eyes.iris-low": "#b5d9c4",
+    "eyes.pupil": "#1b2f2d",
+    "eyes.glint": "#dff3e6",
+    "eyes.highlight": "#ffffff",
+    "eyes.lid-shadow": "#2b2a33",
+    "eyes.lash": "#2a1d18",
+    "brows.color": "#46301f",
+    "mouth.line": "#7a3430",
+    "mouth.inside": "#7d2632",
+    "mouth.tongue": "#df7a82",
+    "mouth.teeth": "#ffffff",
+    "mouth.outline": "#5a1c22"
+  },
+  "moods": {
+    "neutral": { "smile": 0.75 }
+  },
+  "temperament": {
+    "lipGain": 1.1,
+    "blinkEvery": [2.6, 3.6],
+    "sway": 1.7,
+    "nod": 2.4,
+    "talkNod": 4.5,
+    "breathPeriod": 4.8
+  },
+  "seed": 23,
+  "look": "flannel",
+  "voice": "voice.json",
+  "lexicon": "lexicon.json",
+  "disclosure": "Benny is an AI-voiced virtual presenter"
+}

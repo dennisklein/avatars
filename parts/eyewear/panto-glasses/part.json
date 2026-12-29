@@ -1,0 +1,28 @@
+{
+  "id": "eyewear/panto-glasses",
+  "category": "eyewear",
+  "title": "Panto glasses with a fading rim",
+  "description": "Acetate panto rims, straight on top and round below, that fade from the frame colour at the brow to a lighter tone at the cheek, a keyhole bridge, end pieces with short temples, a faint lens tint and a glint that slides as the head turns.",
+  "fits": ["anime-600x800"],
+  "slots": ["eyewear"],
+  "roles": ["eyewear.frame", "eyewear.frame-light", "eyewear.lens", "eyewear.glint"],
+  "defaults": {
+    "eyewear.frame": "{color.slate.900}",
+    "eyewear.frame-light": "{color.slate.400}",
+    "eyewear.lens": "{color.sky.200}",
+    "eyewear.glint": "{color.white}"
+  },
+  "colourways": {
+    "ink": {
+      "eyewear.frame": "#1b1d24",
+      "eyewear.frame-light": "#a9b4c2"
+    },
+    "tortoise": {
+      "eyewear.frame": "#4a2a14",
+      "eyewear.frame-light": "#d6a45c"
+    }
+  },
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

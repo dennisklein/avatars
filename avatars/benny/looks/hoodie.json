@@ -1,0 +1,8 @@
+{
+  "id": "hoodie",
+  "title": "Slate hoodie with the brand emblem",
+  "wear": ["hair/short-swept", "hair/short-beard", "tops/hoodie", "eyewear/panto-glasses", "accessories/emblem-patch"],
+  "colourways": { "eyewear/panto-glasses": "tortoise" },
+  "palette": {},
+  "options": {}
+}

@@ -1,0 +1,13 @@
+{
+  "id": "face/anime-square",
+  "category": "face",
+  "title": "Square anime face with ears and blush",
+  "fits": ["anime-600x800"],
+  "slots": ["face", "blush"],
+  "roles": ["skin.base", "skin.shade", "skin.line", "skin.blush"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

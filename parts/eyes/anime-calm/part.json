@@ -1,0 +1,13 @@
+{
+  "id": "eyes/anime-calm",
+  "category": "eyes",
+  "title": "Calm anime eyes with short lashes",
+  "fits": ["anime-600x800"],
+  "slots": ["eyes"],
+  "roles": ["eyes.white", "eyes.iris-top", "eyes.iris-mid", "eyes.iris-low", "eyes.pupil", "eyes.glint", "eyes.highlight", "eyes.lid-shadow", "eyes.lash", "skin.base"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

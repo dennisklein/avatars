@@ -1,0 +1,13 @@
+{
+  "id": "hair/short-swept",
+  "category": "hair",
+  "title": "Short hair swept to the side",
+  "fits": ["anime-600x800"],
+  "slots": ["hair-back", "face-shadow", "hair-front"],
+  "roles": ["hair.base", "hair.light", "hair.dark", "hair.shine", "skin.shade"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

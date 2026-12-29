@@ -491,12 +491,17 @@ with `skin.base`, `skin.shade`, `skin.line`, `skin.blush`; `hair.base`,
 `tops/blazer` adds `top.button` and `top.inner-shade` (the inner top's rib
 and shadows) and paints its pocket square with `top.trim`; eyewear parts use
 `eyewear.frame`, `eyewear.frame-light` (rim sheen), `eyewear.lens` (tint) and
-`eyewear.glint`. `symbols/anime` uses `symbol.sparkle`, `symbol.question`, `symbol.resolve`,
+`eyewear.glint`. `hair/short-beard` paints with `hair.beard`, `tops/flannel`
+adds `top.stripe` and `top.stripe-fine` (the lines of its check), and
+`symbols/anime` uses `symbol.sparkle`, `symbol.question`, `symbol.resolve`,
 `symbol.tear`, `symbol.sweat`, `symbol.doze` and `symbol.flush` (blush lines).
 
-Library parts: `body/anime-slim`, `face/anime-oval`, `eyes/anime-large`,
-`brows/anime-soft`, `mouth/anime`, `nose/anime-line`,
-`hands/anime`, `symbols/anime`, `hair/long-bangs`,
+Library parts: `body/anime-slim`, `body/anime-broad`, `face/anime-oval`,
+`face/anime-square`, `eyes/anime-large`, `eyes/anime-calm`,
+`brows/anime-soft`, `brows/anime-bold`, `mouth/anime`, `nose/anime-line`,
+`nose/anime-soft`, `hands/anime`, `symbols/anime`, `hair/long-bangs`,
+`hair/short-swept`, `hair/short-beard`, `tops/flannel` (colourways `river`,
+`forest`, `ember`), `eyewear/panto-glasses` (colourways `ink`, `tortoise`),
 `tops/hoodie`, `tops/blazer` (colourways `charcoal`, `navy`, `camel`,
 `ivory`; option `pocketSquare`, default `true`), `eyewear/round-glasses`
 (colourways `black`, `tortoise`, `gold`, `silver`),

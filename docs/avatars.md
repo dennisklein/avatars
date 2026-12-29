@@ -99,9 +99,13 @@ The library's wardrobe:
 
 | Part | Slots | Notes |
 | --- | --- | --- |
+| `hair/short-swept` | `hair-back`, `face-shadow`, `hair-front` | short hair with cropped sides, swept up in pointed locks |
+| `hair/short-beard` | `blush` | a short beard with a moustache in `hair.beard`, trimmed to the face at every head turn |
 | `hair/long-bangs` | `hair-back`, `face-shadow`, `hair-front`, `hair-side` | long hair with pointed bangs and side locks that lag behind the head |
+| `tops/flannel` | `top`, the arms | checked shirt worn open over a T-shirt, for broad shoulders; colourways `river`, `forest`, `ember` |
 | `tops/hoodie` | `top`, the arms | hoodie with drawstrings in `top.trim` and `top.trim-tip` |
 | `tops/blazer` | `top`, the arms | notched-lapel blazer over a crew-neck top, buttons, breast pocket with an optional pocket square in `top.trim` |
+| `eyewear/panto-glasses` | `eyewear` | acetate rims that fade from a dark brow line to a light lower rim; colourways `ink`, `tortoise` |
 | `eyewear/round-glasses` | `eyewear` | round rims, keyhole bridge, a lens tint and a glint that keeps its angle on screen |
 | `accessories/emblem-patch` | `chest` | the brand's `emblem` on the chest |
 | `accessories/emblem-clip` | `hair-accessory` | the brand's `badge` (else `emblem`) as a hair clip, `side` `left` or `right` |
@@ -194,6 +198,18 @@ node cli/avatars.mjs sheet sindy --look blazer-glasses --mode expr --project exa
 ![Sindy's moods in the blazer-glasses look](images/sindy-blazer-glasses.png)
 
 (The pictures in `docs/images/` are these sheets.)
+
+Benny shares the base, the hoodie, the hands and the symbols with Sindy, and
+has a broader body and a face of his own:
+
+| Look | Wears |
+| --- | --- |
+| `flannel` (default) | open checked shirt over a dark T-shirt, dark panto glasses |
+| `hoodie` | the slate hoodie with the brand's emblem, tortoise panto glasses |
+
+![Benny's moods in the flannel look](images/benny-flannel.png)
+
+![Benny's gestures, in a wide shot and in the bubble](images/benny-gestures.png)
 
 An episode switches looks in its `episode.json`; the demo's `wardrobe`
 episode wears `blazer-glasses` on the `daylight` theme:

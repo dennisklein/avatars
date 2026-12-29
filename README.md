@@ -18,6 +18,10 @@ for your coding agent.
 | --- | --- |
 | ![Sindy's moods in a slate hoodie with an emblem patch and a hair clip](docs/images/sindy-hoodie.png) | ![Sindy's moods in a navy blazer and gold round glasses](docs/images/sindy-blazer-glasses.png) |
 
+| Benny in the `flannel` look | Benny's gestures, in a wide shot and in the bubble |
+| --- | --- |
+| ![Benny's moods in a checked shirt and glasses](docs/images/benny-flannel.png) | ![Benny waves, points, presents, gives a thumbs-up, counts, thinks and shrugs](docs/images/benny-gestures.png) |
+
 ## Quick start
 
 You need Node.js 22.19 or later, Python 3.10 to 3.13 for the voice, FFmpeg with
