@@ -53,6 +53,7 @@ character is typed; default 0.3, and the first step without `at` follows
   (default `terminal.ff-hold`);
 - `{ mark: "text", until }`: highlight every occurrence of `text`;
 - `{ clear: true }`: clear the screen;
+- `sound: "done"` or `"fail"` on any step: an accent of the music bed;
 - `running: true` on a step leaves out the fresh prompt after it, for a
   command that keeps running, such as a server.
 
@@ -61,6 +62,56 @@ largest size up to about 62 columns and shrinks to fit 96; the wide window
 keeps it up to 96 columns and shrinks to fit 160. A line that does not fit
 even at the smallest size logs a console warning. Terminal commands and
 output are listed in `window.__episode.terminal` for `avatars check`.
+
+## Recordings
+
+Instead of typed `cmd` and `out` steps, a terminal can play a real session.
+`episodes/<id>/recordings/<name>.json` lists its commands:
+
+```json
+{
+  "title": "~/notes — bash",
+  "cols": 72,
+  "rows": 14,
+  "prompt": "~/notes $ ",
+  "setup": ["git init -q . && echo seeds > garden.md"],
+  "steps": [{ "run": "git status --short" }, { "run": "git add . && git status --short" }]
+}
+```
+
+`avatars record <id> [name]` runs them in a new temporary directory (or
+`cwd`) and writes `<name>.cast`, an
+[asciicast v3](https://docs.asciinema.org/manual/asciicast/v3/) file that is
+part of the episode. The commands run for real, with your rights, so read a
+spec before you record it. The shell sees only a few variables of your
+environment; a spec adds more with `env` and `inherit`. Other steps:
+`{ "hidden": "…" }` runs a line that is not shown, such as a wait;
+`{ "sleep": 2 }` pauses; `"stopAfter": 5` presses Ctrl-C (or `stop`) after
+five seconds; `"wait"` is a regular expression for the end of the output when
+a command changes the prompt, as a remote shell does. The recorder needs
+Linux, macOS or WSL.
+
+```js
+.terminal({
+  recording: "session",
+  say: "run",
+  steps: [
+    { run: 0, at: "run:check" },
+    { run: 1, after: 1 },
+    { mark: "garden.md", after: 0.5 },
+  ],
+})
+```
+
+`{ run: n }` types the nth command (from 0) and plays what it printed, with
+the recorded timing and colours. Output that takes longer than
+`terminal.max-real` seconds (6, or the step's `maxReal`) is compressed, and a
+badge says how much. Without a `run` step every command plays. `mark`, `ff`,
+`clear` and `sound` work as above; `cmd`, `out` and `prompt` do not mix with a
+recording. The font fits the recorded `cols` and `rows`. A recording made
+with `asciinema rec` plays too: its `m` markers separate the commands.
+
+Commands are listed for `avatars check` and grounded; recorded output is not.
 
 ## Geometry
 

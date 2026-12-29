@@ -97,13 +97,75 @@
   }
   S.terminal = terminal;
 
+  // Key clicks while a command is typed, and one for its Enter.
+  function typingSounds(ctx, cmd, at, cps, enter) {
+    for (let j = 0; j < cmd.length; j += 2) ctx.sound(at + (j + 1) / cps, "key");
+    ctx.sound(enter, "enter");
+  }
+
+  // A scene that plays a recording of `avatars record` (Avatars.data.recordings)
+  // instead of typed output. Steps: { run: n } plays the nth command of the
+  // recording; { mark }, { ff } and { clear } work as for typed steps.
+  // Without a run step every command plays, one after another.
+  function playRecording(ctx, o, el, geo, t, glance) {
+    const T = ctx.tokens;
+    const rec = ((A.data || {}).recordings || {})[o.recording];
+    if (!rec) throw new Error(`terminal: no recording "${o.recording}"; record it with: avatars record <episode> ${o.recording}`);
+    const cps = o.cps || T.num("terminal.cps");
+    const given = o.steps || [];
+    for (const st of given) {
+      if (st.cmd != null || st.out != null || st.prompt) throw new Error("terminal: a scene with a recording takes run, mark, ff and clear steps, not cmd, out or prompt");
+    }
+    const steps = given.some((st) => st.run != null) ? given : rec.commands.map((c, i) => ({ run: i, after: i ? 1 : 0 })).concat(given);
+
+    const runs = [];
+    const marks = [];
+    const badges = [];
+    const clears = [];
+    let prevEnd = t + 1;
+    for (const st of steps) {
+      const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.3);
+      prevEnd = at;
+      if (st.run != null) {
+        const command = rec.commands[st.run];
+        if (!command) throw new Error(`terminal: recording "${o.recording}" has no command ${st.run} (it has ${rec.commands.length})`);
+        const run = { command, at, speed: st.speed, maxReal: st.maxReal };
+        const [span] = A.vt.schedule([run], { cps, maxReal: T.num("terminal.max-real") }).spans;
+        prevEnd = span.end;
+        runs.push(run);
+        if (command.cmd != null) {
+          ctx.shown.push({ cmd: command.cmd, at });
+          if (glance) glance(at, Math.max(0.8, span.typed - at + 0.4));
+        }
+      }
+      if (st.mark) marks.push({ at, text: st.mark, until: st.until != null ? ctx.time(st.until) : null });
+      if (st.ff) badges.push({ at, text: st.ff, hold: st.hold || T.num("terminal.ff-hold") });
+      if (st.clear) clears.push([at, "\x1b[H\x1b[2J"]);
+      if (st.sound) ctx.sound(at, st.sound);
+    }
+    const plan = A.vt.schedule(runs, { cps, maxReal: T.num("terminal.max-real") });
+    plan.feed = plan.feed.concat(clears).sort((a, b) => a[0] - b[0]);
+    for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
+
+    // Fit the font to the recorded screen.
+    const advance = T.num("font.mono-advance");
+    const inner = geo.width - 2 * T.num("terminal.pad-x");
+    const height = geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y");
+    const fit = Math.floor(Math.min(inner / (rec.cols * advance), height / (rec.rows * T.num("terminal.line-height"))));
+    const font = Math.max(geo.min, Math.min(geo.max, fit));
+    if (fit < geo.min) console.warn(`terminal: the ${rec.cols}x${rec.rows} screen of "${o.recording}" does not fit at ${geo.min}px; ${geo.hint || "record a smaller terminal"}`);
+    el.querySelector(".term-body").style.fontSize = `${font}px`;
+    ctx.renderers.push(A.vt.player(el, rec, plan, { blink: T.num("terminal.blink"), marks, badges }));
+  }
+
   // A terminal window on the episode's timeline, at a place and in a size of
   // the caller's choosing: the scene below, and scenes that show a terminal as
   // a part of a larger picture. o: { title, steps, prompt, cps }; geo: { width,
   // height, max, min } with the font limits in px. Returns { el, run(t, glance) }:
   // place el, narrate, then run() resolves the steps' times (they may name words
   // of that narration; t is the scene's start), fits the font and renders.
-  // glance(at, hold), if given, is called for every typed command.
+  // glance(at, hold), if given, is called for every typed command. With
+  // o.recording, the window plays that recording instead of typed steps.
   function terminalWindow(ctx, o, geo) {
     const { h } = ctx;
     const T = ctx.tokens;
@@ -111,6 +173,7 @@
     const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body, h("div", { class: "term-ff" })]);
 
     function run(t, glance) {
+      if (o.recording) return playRecording(ctx, o, el, geo, t, glance);
       // Resolve step times: `at` is absolute, `after` follows the previous step.
       const prompt = o.prompt || "$ ";
       const cps = o.cps || T.num("terminal.cps");
@@ -121,6 +184,8 @@
         if (st.until != null) step.until = ctx.time(st.until);
         delete step.after;
         delete step.delay;
+        if (st.cmd != null) typingSounds(ctx, st.cmd, at, cps, at + st.cmd.length / cps);
+        if (st.sound) ctx.sound(at, st.sound);
         prevEnd = st.cmd != null ? at + st.cmd.length / cps : at;
         if (st.cmd != null && glance) glance(at, Math.max(0.8, st.cmd.length / cps + 0.4));
         return step;

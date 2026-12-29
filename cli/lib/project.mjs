@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCast } from "./asciicast.mjs";
 import { compile, parseColor, resolveRef } from "./tokens.mjs";
 
 export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -18,8 +19,8 @@ export const WARDROBE = ["hair", "tops", "eyewear", "headwear", "accessories"];
 export const CATEGORIES = [...IDENTITY, ...WARDROBE];
 // Categories a cast member may wear more than one part of.
 const MULTI = new Set(["hair", "accessories"]);
-export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "canvas", "effect", "outro"];
-const CORE_HEAD = ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/transitions.js", "core/stage.js", "core/performer.js"];
+export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "canvas", "effect", "browser", "outro"];
+const CORE_HEAD = ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/vt.js", "core/transitions.js", "core/stage.js", "core/performer.js"];
 const CORE_TAIL = ["core/presenter.js", "core/episode.js"];
 
 const DEFAULTS = {
@@ -30,6 +31,7 @@ const DEFAULTS = {
   lexicons: ["en-us/core"],
   icons: ["core", "tech"],
   scenes: [],
+  music: null,
   episodes: "episodes",
   renders: "renders",
   library: "library",
@@ -314,6 +316,37 @@ function lexiconFiles(project, cfg, avatarLexicon, lang) {
   return out;
 }
 
+// The music bed's settings from avatars.json or episode.json, or null. `true`
+// takes every default.
+export const MUSIC_STYLES = ["lofi", "bright", "ambient", "drive"];
+export function musicSettings(m) {
+  if (!m) return null;
+  const s = Object.assign({ style: "lofi", level: -24, duck: 8, accents: true }, m === true ? {} : m);
+  if (!MUSIC_STYLES.includes(s.style)) throw new Error(`music.style is "${s.style}" (one of ${MUSIC_STYLES.join(", ")})`);
+  return s;
+}
+
+// The recordings (recordings/<name>.cast) and captures
+// (captures/<name>/capture.json) of an episode, by name. The page cannot read
+// files, so the bundle carries them.
+function readRecordings(dir) {
+  const d = path.join(dir, "recordings");
+  if (!existsSync(d)) return {};
+  return Object.fromEntries(readdirSync(d).filter((f) => f.endsWith(".cast")).sort().map((f) => [f.slice(0, -5), readCast(path.join(d, f))]));
+}
+
+function readCaptures(dir) {
+  const d = path.join(dir, "captures");
+  if (!existsSync(d)) return {};
+  return Object.fromEntries(
+    readdirSync(d, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(path.join(d, e.name, "capture.json")))
+      .map((e) => e.name)
+      .sort()
+      .map((name) => [name, readJson(path.join(d, name, "capture.json"))])
+  );
+}
+
 export function resolveEpisode(project, id) {
   const dir = path.join(project.episodesDir, id);
   if (!existsSync(dir)) throw new Error(`no episode ${id} in ${project.episodesDir}`);
@@ -321,6 +354,8 @@ export function resolveEpisode(project, id) {
   const ep = existsSync(epFile) ? readJson(epFile) : {};
   const cfg = Object.assign({}, project.config);
   for (const k of ["theme", "format"]) if (ep[k]) cfg[k] = ep[k];
+  // An episode turns the music on, off or changes its settings.
+  if (ep.music !== undefined) cfg.music = ep.music && Object.assign({}, typeof project.config.music === "object" ? project.config.music : {}, ep.music === true ? {} : ep.music);
   const castCfg = mergeCast(project.config.cast, ep.cast);
 
   const themeDir = path.dirname(need(project, `themes/${cfg.theme}/theme.json`, "theme").path);
@@ -415,6 +450,9 @@ export function resolveEpisode(project, id) {
     bases: acc.bases,
     parts: acc.parts,
     scenes: sceneIds,
+    music: musicSettings(cfg.music),
+    recordings: readRecordings(dir),
+    captures: readCaptures(dir),
     js,
     css,
     fonts,

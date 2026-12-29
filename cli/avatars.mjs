@@ -7,22 +7,29 @@
 //
 // Exit codes: 0 success, 1 a failure (printed as "avatars: <message>"),
 // 2 a usage error.
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { bundleFiles, writeVendor } from "./lib/bundle.mjs";
+import { capture } from "./lib/capture.mjs";
 import { checkEpisode } from "./lib/check.mjs";
 import { ciEpisode } from "./lib/ci.mjs";
 import { writeFixtureVoice } from "./lib/fixture-voice.mjs";
 import { DEMO, buildGallery } from "./lib/gallery.mjs";
 import { renderHash } from "./lib/hash.mjs";
-import { episodeIds, findProjectRoot, isFile, loadProject, resolveEpisode } from "./lib/project.mjs";
+import { prepareMusic } from "./lib/music.mjs";
+import { episodeIds, findProjectRoot, isFile, loadProject, readJson, resolveEpisode } from "./lib/project.mjs";
 import { publishEpisode } from "./lib/publish.mjs";
-import { hyperframes } from "./lib/run.mjs";
+import { hyperframes, python, run } from "./lib/run.mjs";
 import { SHEET_MODES, renderSheet } from "./lib/sheet.mjs";
 import { UNSAFE_CHARS, isSafeText, newEpisode, newProject } from "./lib/templates.mjs";
-import { packageManifests, projectManifests, uniqueItems, validateItems } from "./lib/validate.mjs";
+import { packageManifests, projectManifests, uniqueItems, validateData, validateItems } from "./lib/validate.mjs";
 import { refreshVendor } from "./lib/vendor.mjs";
 import { castVoiceFiles, narrationProblem, phonemes, voiceEpisode, voiceSetup } from "./lib/voice.mjs";
+
+const RECORDER = fileURLToPath(new URL("./lib/record.py", import.meta.url));
+const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
 
 const USAGE = `usage: avatars <command> [options] [--project DIR]
 
@@ -33,6 +40,9 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
   voice-setup                          download and prepare the voice model
   phonemes ID... [--flagged]           how the narration will be pronounced
   fixture-voice ID...                  synthetic narration without TTS
+  record ID [NAME...]                  run recordings/<name>.json for real, keep <name>.cast
+  capture ID [NAME...]                 drive a browser through captures/<name>.json, keep stills
+  music ID...                          the music bed, assets/music/bed.wav
   lint ID...                           HyperFrames lint
   check ID... [--quick]                timeline, warnings, narration, grounding,
                                        project checks, lint, contact sheets
@@ -123,6 +133,34 @@ const outDirs = (project, opt) => {
   return { static: dir(opt.static, "static"), data: dir(opt.data, "data") };
 };
 
+const SOURCES = { record: ["recordings", "recording"], capture: ["captures", "capture"] };
+
+// Run the specs of an episode's recordings or captures. They act on the world
+// (commands run, pages open), so only these commands run them.
+async function takeSources(project, cmd, id, names) {
+  const [dirName, kind] = SOURCES[cmd];
+  const dir = path.join(project.episodesDir, id);
+  const specs = path.join(dir, dirName);
+  const found = isDir(specs) ? readdirSync(specs).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort() : [];
+  if (!found.length) throw new Error(`no specs: ${path.join(specs, "<name>.json")}`);
+  for (const name of names.length ? names : found) {
+    if (!found.includes(name)) throw new Error(`no ${kind} "${name}" in ${specs} (there is ${found.join(", ")})`);
+    const file = path.join(specs, `${name}.json`);
+    const spec = readJson(file);
+    const problems = validateData(kind, spec);
+    if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
+    console.log(`${cmd}: ${relTo(project, file)}`);
+    if (cmd === "capture") await capture(project, dir, name, spec);
+    else {
+      const out = path.join(specs, `${name}.cast`);
+      const args = [RECORDER, file, out];
+      if (spec.cwd) args.push("--cwd", path.resolve(project.root, spec.cwd));
+      run(python(), args, { what: "the recorder", hint: "set AVATARS_PYTHON to a Python 3.10 or newer (Linux, macOS or WSL)" });
+      console.log(`record: ${relTo(project, out)}`);
+    }
+  }
+}
+
 async function main(argv) {
   const { values: opt, positionals } = parse(argv);
   const [cmd, ...targets] = positionals;
@@ -183,8 +221,15 @@ async function main(argv) {
     }
   }
 
+  if (cmd === "record" || cmd === "capture") {
+    const [id, ...names] = targets;
+    if (!id) throw new UsageError(`${cmd} ID [NAME...]`);
+    await takeSources(projectOf(opt), cmd, id, names);
+    return 0;
+  }
+
   const NEEDS = { voice: "script.json", phonemes: "script.json", "fixture-voice": "script.json" };
-  const KNOWN = ["vendor", "voice", "phonemes", "fixture-voice", "lint", "check", "render", "publish", "hash", "ci"];
+  const KNOWN = ["vendor", "voice", "phonemes", "fixture-voice", "lint", "check", "render", "publish", "hash", "ci", "music"];
   if (!KNOWN.includes(cmd)) throw new UsageError(`unknown command "${cmd}"`);
   if (cmd === "ci" && !opt.store) throw new UsageError("ci needs --store DIR");
   const project = projectOf(opt);
@@ -215,16 +260,29 @@ async function main(argv) {
         if (!(await checkEpisode(project, id, { quick: opt.quick }))) failed++;
         break;
       case "render": {
-        refreshVendor(resolveEpisode(project, id));
+        const r = resolveEpisode(project, id);
+        refreshVendor(r);
         requireVoiced(dir, id);
+        await prepareMusic(r);
         const out = path.join(project.rendersDir, `${id}.mp4`);
         hyperframes(["render", "-q", opt.draft ? "draft" : "standard", "-o", out], dir);
         break;
       }
       case "publish": {
-        refreshVendor(resolveEpisode(project, id));
+        const r = resolveEpisode(project, id);
+        refreshVendor(r);
         requireVoiced(dir, id);
+        await prepareMusic(r);
         await publishEpisode(dir, id, outDirs(project, opt));
+        break;
+      }
+      case "music": {
+        const r = resolveEpisode(project, id);
+        if (!r.music) throw new Error(`${id}: no music; set "music" in avatars.json or episode.json`);
+        refreshVendor(r);
+        requireVoiced(dir, id);
+        const made = await prepareMusic(r);
+        console.log(`music: ${relTo(project, path.join(dir, "assets/music/bed.wav"))}${made ? "" : " (unchanged)"}`);
         break;
       }
       case "hash":

@@ -47,6 +47,9 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 | Voice preset | engine, voice blend, speed, language and pitch of an avatar | `avatars/<id>/voice.json` |
 | Lexicon | pronunciation overrides, merged in layers | `lexicons/<lang>/<pack>.json`, `avatars/<id>/lexicon.json`, the project |
 | Project | a consumer: configuration, brand, lexicon, checks and episodes | outside this repository (`examples/demo/` is one) |
+| Recording | a real shell session as an asciicast v3 file, made by `avatars record` from a spec | `episodes/<id>/recordings/` |
+| Capture | stills of a web page with the positions of named elements, made by `avatars capture` from a spec | `episodes/<id>/captures/` |
+| Music bed | sound synthesized from an episode's timeline, lowered under the narration | `assets/music/`, generated |
 | Episode | one video: `script.json` (narration), `index.html` (a chain of scene calls), optional `episode.json` | the project (`episodes/<id>/`) |
 
 ## Repository layout
@@ -87,11 +90,12 @@ and `.avatars-store/`, the render store of `ci`), `README.md`, `lexicon.json`,
 The brand's `wordmark` is the placeholder `brand`, short enough for the
 intro beside the presenter. `templates/episode` holds `script.json`,
 `index.html` and `hyperframes.json`. `examples/demo` is a project with the
-brand "Demo" and links on example.org, and four episodes: `tour` (a scene
+brand "Demo" and links on example.org, and five episodes: `tour` (a scene
 registered by the page and most library scenes, terminal sessions of the `avatars`
 command, grounding against `docs/tour.md`), `change` (one
 continuous picture with `canvas`, then `effect`), `acting` (Benny with every
-gesture) and `wardrobe` (its `episode.json`
+gesture), `record` (a recorded terminal, a captured web page and the music bed)
+and `wardrobe` (its `episode.json`
 switches to the `blazer-glasses` look and the `daylight` theme).
 
 ## Runtime
@@ -113,7 +117,7 @@ from its `vendor/` directory and its narration:
 
 1. a generated data block that sets `Avatars.data` (see below);
 2. `core/determinism.js`, `core/tokens.js`, `core/planner.js`,
-   `core/clock.js`, `core/captions.js`, `core/transitions.js`,
+   `core/clock.js`, `core/captions.js`, `core/vt.js`, `core/transitions.js`,
    `core/stage.js`, `core/performer.js`;
 3. the rig of the cast (`rigs/svg/rig.js`), the base of every cast member
    (`rigs/svg/bases/<id>/base.js`) and every part the cast wears (`part.js`,
@@ -210,6 +214,7 @@ manifest.
 | --- | --- | --- |
 | `Avatars.data` | generated block | `{ tokens, format, brand, icons, cast, bases, parts }`, all plain JSON |
 | `Avatars.math` | `core/determinism.js` | `clamp`, `lerp`, `smooth`, `f1`, `mulberry32`, `makeNoise` |
+| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `player(el, recording, plan, opts)` |
 | `Avatars.tokens` | `core/tokens.js` | `get(name)`, `num(name)` (`"26px"` → 26), `color(name, alpha?)` → `"rgba(r, g, b, a)"`, `has(name)`, `parse(css)` → `{ r, g, b, a }` or `null`, `values`; `get` throws for an unknown token |
 | `Avatars.performer` | `core/performer.js` | `create(opts)`, `VISEMES`, `MOODS`, `EXPR_KEYS`, `TEMPERAMENT` |
 | `Avatars.rigs` | `rigs/<rig>/rig.js` | `Avatars.rigs.svg.create(container, member, performer)` → `{ render(t), svg }` |
@@ -233,6 +238,10 @@ manifest.
   cast:   { host: { /* resolved cast member, see Avatars and looks */ } },
   bases:  { "anime-600x800": { /* base.json */ } },
   parts:  { "hair/long-bangs": { /* part.json */ }, ... },
+  // only when the episode has them
+  music: { style: "lofi", level: -24, duck: 8, accents: true },
+  recordings: { session: { cols, rows, title, intro, commands: [{ cmd, events: [[seconds, text]] }] } },
+  captures: { status: { viewport: [w, h], shots: { name: { images, every?, marks: { name: [x, y, w, h] }, address } } } },
 }
 ```
 
@@ -878,7 +887,7 @@ the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`canvas`, `effect`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`canvas`, `effect`, `browser`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context (`examples/demo/episodes/tour`
@@ -891,6 +900,41 @@ timeline. Every node, item and edge is an `object` whose position follows the
 camera. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.
+
+## Recordings and captures
+
+A terminal or web page in an episode can come from a real run. Both are made
+on request, never by a render, and their results are files of the episode, so
+the render hash covers them.
+
+- `recordings/<name>.json` (`recording.schema.json`) lists shell commands.
+  `avatars record` runs them in an interactive bash in a pseudo-terminal
+  with the echo off (`cli/lib/record.py`, Linux, macOS or WSL) and writes
+  `<name>.cast`: asciicast v3, tagged `avatars:line-input` when each `i`
+  event is one command line. A recording without the tag splits at its `m`
+  markers and ignores `i` events.
+- `captures/<name>.json` (`capture.schema.json`) lists what to do in a web
+  page. `avatars capture` drives the HyperFrames browser and writes
+  `captures/<name>/`: JPEG stills and `capture.json`.
+
+The bundle carries the parsed recordings and captures as
+`Avatars.data.recordings` and `.captures`, because a page cannot read files.
+`scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
+and the scene options.
+
+## Music
+
+`music` in `avatars.json` or `episode.json` (`true`, or `{ style, level,
+duck, accents }`) turns the bed on; `false` or `null` turns it off for an
+episode. `done()` then adds `<audio id="music-bed"
+src="assets/music/bed.wav">` over the whole episode. Every page publishes
+`window.__episode.sound = { energy: [[t, 0..3]], accents: [[t, kind]],
+speech: [[start, end]] }`, and `cli/lib/music.mjs` synthesizes the file from
+that plan with a fixed seed: a bed in one of four styles whose energy follows
+the scenes, accents (`key`, `enter`, `click`, `tick`, `whoosh`, `done`,
+`fail`), and ducking under the speech. `render`, `publish`, `ci`, `gallery
+--videos` and a full `check` write it; the render hash of an episode with
+music covers `music.mjs`.
 
 ## Voice
 
@@ -915,8 +959,9 @@ and contain no `/`, `\`, `?`, `#` or `%`, because the page loads
 cache key as `hash`), then `index.json` (`[{ id, duration, text }]`) and
 `lines.js` (`window.AVATAR_LINES = { id: line JSON without phonemes }`).
 Lines whose key and WAV are unchanged are not voiced again; `--force` voices
-every line. The audio is normalised to a -1 dBFS peak and ends with 0.15 s of
-silence. Every engine produces the same line JSON:
+every line. Every line has the same integrated loudness, -18 LUFS (ITU-R
+BS.1770); a limiter holds its samples under -1 dBFS, so one sharp peak does
+not make a line quieter. The audio ends with 0.15 s of silence. Every engine produces the same line JSON:
 
 ```json
 {
@@ -1037,6 +1082,7 @@ other unknown keys are errors.
   "lexicons": ["en-us/core", "./lexicon.json"],
   "icons": ["core", "tech"],
   "scenes": [],
+  "music": null,
   "episodes": "episodes",
   "renders": "renders",
   "library": "library",
@@ -1050,7 +1096,7 @@ other unknown keys are errors.
 Every key is optional. The defaults: the host `sindy` in its default look,
 `midnight`, `landscape-1080p`, no brand, lexicons `["en-us/core"]`, icons
 `["core", "tech"]`, no project scenes, the directories `episodes`, `renders`
-and `library`, no tokens, no grounding, no checks, and `publish` into
+and `library`, no music, no tokens, no grounding, no checks, and `publish` into
 `publish/` for both.
 
 - A cast entry is `{ avatar, look, palette, options, voice }`: `palette`
@@ -1065,6 +1111,7 @@ and `library`, no tokens, no grounding, no checks, and `publish` into
   come from the package.
 - `lexicons` entries that start with `./` or `../` (or are absolute) are
   project files; the others are library packs.
+- `music` turns on the music bed ("Music" above).
 - `scenes` lists project scenes by id; each needs `<id>.js` and may have
   `<id>.css` and `tokens.json`.
 - `episodes/<id>/episode.json` (optional) overrides `cast` (merged per role
@@ -1104,6 +1151,9 @@ without one.
 | `voice-setup` | the voice model of every engine the cast's presets use |
 | `phonemes ID… [--flagged]` | how the narration will be pronounced |
 | `fixture-voice ID…` | synthetic narration with plausible timings and no audio, for tests and layout work |
+| `record ID [NAME…]` | run `recordings/<name>.json`, write `<name>.cast` |
+| `capture ID [NAME…]` | run `captures/<name>.json`, write `captures/<name>/` |
+| `music ID…` | write `assets/music/bed.wav` |
 | `lint ID…` | HyperFrames lint |
 | `check ID… [--quick]` | manifests, fonts, contrast, timeline, warnings, narration, grounding, project checks; without `--quick` also lint and contact sheets |
 | `render ID… [--draft]` | `renders/<id>.mp4` with burned-in captions; needs voiced narration |
@@ -1139,7 +1189,7 @@ ids are lowercase letters, digits, dots, dashes and underscores.
 symbolic link counts as the file or directory it points to; dangling links
 and links back to a directory above are left out; skipping `vendor`,
 `renders`, `snapshots`, `.hyperframes` and `node_modules` anywhere, and
-`assets/voice`); the vendor files in bundle order; the JSON of the voice
+`assets/voice` and `assets/music`); the vendor files in bundle order; the JSON of the voice
 tool's `keys` for the episode (`{}` without lines); the HyperFrames version;
 and the source of `cli/lib/publish.mjs`.
 Nothing in it depends on where the project or the package are checked out,

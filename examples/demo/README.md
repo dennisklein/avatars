@@ -11,6 +11,7 @@ example.org.
 | `tour` | about 2 minutes | how a project makes a video: most library scenes, a custom `compare` scene registered in the page, terminal sessions of the `avatars` command and grounding against `docs/tour.md` |
 | `change` | about a minute | what one changed line does: one continuous `canvas` picture of `avatars ci`, then a command and its `effect`, grounded in `docs/change.md` |
 | `acting` | under a minute | Benny with every gesture, pointing at named things, and the moods with symbols; cast in its `episode.json` |
+| `record` | under a minute | a recorded terminal session, a captured web page (`web/status.html`) and the music bed |
 | `wardrobe` | under a minute | the `blazer-glasses` look on the `daylight` theme, set in its `episode.json` |
 
 ```text
@@ -22,6 +23,8 @@ episodes/tour/          script.json, index.html, hyperframes.json
 episodes/wardrobe/      the same, plus episode.json
 episodes/change/        script.json, index.html, hyperframes.json
 episodes/acting/        the same, plus episode.json
+episodes/record/        the same, plus recordings/ and captures/: specs and what they made
+web/                    the page that the record episode captures
 ```
 
 From the repository root:

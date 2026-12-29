@@ -59,12 +59,17 @@
     return h("div", { class: "icon", html: `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>` });
   }
 
+  // The accents of the music bed, and how busy it is under each kind of scene
+  // (0 calm .. 3 full); a scene's `energy` option overrides that.
+  const SOUNDS = ["key", "enter", "click", "tick", "whoosh", "done", "fail"];
+  const ENERGY = { intro: 0.5, outro: 0.5, talk: 1, slide: 1.5, diagram: 2, code: 2, terminal: 2, "terminal-wide": 2, browser: 2, canvas: 1.5, effect: 2 };
+
   // Words match cues ignoring case and punctuation, as in Scenes.planner.
   const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
 
   // ------------------------------------------------------ registries --
   // Builder members a scene may not replace.
-  const RESERVED = new Set(["tl", "P", "root", "time", "lineEnd", "feel", "look", "wave", "gesture", "point", "object", "glance", "say", "custom", "done"]);
+  const RESERVED = new Set(["tl", "P", "root", "time", "lineEnd", "feel", "look", "wave", "gesture", "point", "object", "glance", "say", "custom", "done", "sound"]);
   const sceneBuilders = new Map();
   A.scenes = {
     register(name, build) {
@@ -131,6 +136,8 @@
     const shown = []; // terminal commands and output, code lines: for `avatars check`
     const objects = new Map(); // name -> what is on screen under that name, for pointing
     const shots = []; // { t, name }: the shot from each move's start
+    const sounds = []; // [time, kind]: accents for the music bed
+    const energy = []; // [scene start, 0..3]: how busy the music is
     let shotName = null;
     let shotEnd = 0; // when the last presenter move ends
     let sceneCount = 0;
@@ -306,6 +313,12 @@
       return out;
     }
 
+    // An accent of the music bed (SOUNDS) at a time reference.
+    const sound = (at, kind) => {
+      if (!SOUNDS.includes(kind)) throw new Error(`unknown sound "${kind}" (one of ${SOUNDS.join(", ")})`);
+      sounds.push([time(at), kind]);
+    };
+
     // ---- scenes ----
     // A move starts once the previous one has ended: a `to` tween starts
     // from what is on screen when it first renders, so an overlap would
@@ -336,7 +349,9 @@
         const kindT = o.transition || defaults.transition;
         // An iris opens near the presenter's hero position.
         S.transition(tl, kindT, prev, el, t, o.transitionDur || transitionDur(kindT), kindT === "iris" ? { x: "70%", y: "45%" } : undefined);
+        if (kindT === "iris") sounds.push([t, "whoosh"]);
       }
+      energy.push([t, o.energy != null ? o.energy : ENERGY[kind] != null ? ENERGY[kind] : 1.5]);
       const shot = o.shot !== undefined ? o.shot : defaults.shot;
       if (shot && shot !== shotName) setShot(shot, t, prev ? T.num("motion.shot") : 0);
       if (o.chapter) chapters.push({ title: o.chapter, start: t });
@@ -391,17 +406,20 @@
       tl.to(blackout, { opacity: 1, duration: fade, ease: "power1.in" }, END - fade);
       tl.fromTo(root.querySelectorAll(".bg-grid"), { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(END * T.num("grid.drift-x"))}px ${Math.round(END * T.num("grid.drift-y"))}px`, duration: END, ease: "none" }, 0);
       P.audio(root);
+      // The music bed that the CLI writes before a render (avatars.json
+      // "music"); the narration's <audio> elements are mixed over it.
+      if (data.music) root.appendChild(h("audio", { id: "music-bed", src: "assets/music/bed.wav", "data-start": "0", "data-duration": END.toFixed(3) }));
       const acts = stagedGestures(); // adds glances, so before the gaze is used
       const host = A.createPresenter("host", stage, { speech: P.speech(), expressions, gaze, gestures: acts, seed: opts.seed || member.seed || 11, maxDuration: END + 5 }, { front });
       const list = [host.render, ...renderers];
       // Docs renders turn burned-in captions off and ship a WebVTT track instead.
       if (S.vars({ captions: true }).captions) list.push(S.captions(captionsEl, P.said));
       S.clock(tl, END, list);
-      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, layouts, terminal: shown });
+      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, layouts, terminal: shown, sounds, energy });
       return tl;
     }
 
-    const api = { tl, P, root, time, lineEnd, feel, look, wave, gesture, point, object, glance, say, custom, done };
+    const api = { tl, P, root, time, lineEnd, feel, look, wave, gesture, point, object, glance, say, custom, done, sound: (at, kind) => (sound(at, kind), api) };
 
     // The scene context (DESIGN.md, "Scenes").
     const ctx = {
@@ -421,6 +439,7 @@
       point,
       object,
       wave,
+      sound,
       say,
       begin,
       slideFrame,
@@ -474,6 +493,12 @@
       lines: meta.said.map((s) => ({ id: s.id, text: s.line.text, start: r3(s.start), end: r3(s.end) })),
       layouts: (meta.layouts || []).map((l) => ({ name: l.name, start: r3(l.start) })),
       terminal: meta.terminal || [],
+      // What the music bed is made from (avatars music).
+      sound: {
+        energy: (meta.energy || []).map(([t, e]) => [r3(t), e]),
+        accents: (meta.sounds || []).map(([t, k]) => [r3(t), k]).sort((a, b) => a[0] - b[0]),
+        speech: meta.said.map((s) => [r3(s.start), r3(s.end)]),
+      },
     };
     return global.__episode;
   }

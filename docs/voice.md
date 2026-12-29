@@ -42,6 +42,9 @@ cache key is unchanged and whose WAV exists are skipped. A line's id names
 its files, which the page loads by URL, so ids are unique, are not `.` or
 `..`, and contain no `/`, `\`, `?`, `#` or `%`.
 
+Every line is equally loud (-18 LUFS), whatever its words or avatar, with
+peaks limited to -1 dBFS.
+
 `npx avatars fixture-voice <id>` writes the same timing files from made-up
 timings and no audio: enough for `check`, the gallery and tests, not for a
 render.

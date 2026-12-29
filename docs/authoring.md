@@ -241,6 +241,10 @@ about 62 columns and shrinks to fit 96; `wide: true` keeps it up to 96 and
 shrinks to fit 160. A line that does not fit even then is a console warning.
 Commands and output are grounded like code.
 
+`recording: "name"` plays a real session that `avatars record` took, with
+`{ run: n }` steps instead of `cmd` and `out`
+([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)).
+
 ### canvas
 
 Use it to follow something from place to place: a request, a job, a file. The
@@ -278,6 +282,20 @@ it to the part that changes; what follows from that is a change without a
 cause, on a later word. `nodes` sit on a grid as in a diagram.
 [Its README](../scenes/effect/README.md) has an example and every option.
 
+### browser
+
+```js
+.browser({
+  chapter: "Start the worker",
+  capture: "status",
+  say: "start",
+  steps: [{ click: "start", at: "start:click", then: "starting" }, { zoom: "worker", after: 1 }],
+})
+```
+
+Stills of a web page that `avatars capture` took, with a pointer, clicks, a
+zoom and a lens ([scenes/browser/README.md](../scenes/browser/README.md)).
+
 ### outro
 
 Always the last scene, before `.done()`. The card has a `title` ("Thanks for
@@ -285,6 +303,25 @@ watching!"), the brand's `links` (`[[label, text], …]`; `[]` leaves them
 out) and `next`, what to watch or read next. The lines start in `joy` and
 turn `happy` early in the last line; she waves near the end of the last line
 (`wave: <time>` moves it, `wave: false` leaves it out) and winks after it.
+
+## Music
+
+`"music": true` in `avatars.json` (or an episode's `episode.json`) adds a bed
+that is synthesized from the episode itself, so it needs no licence: its
+energy follows the scenes, key clicks, clicks and chimes mark their events,
+and it is lowered while the narration speaks. `render`, `publish` and `ci`
+write `assets/music/bed.wav`; `avatars music <id>` writes it alone, to listen
+to. Settings:
+
+```json
+"music": { "style": "lofi", "level": -24, "duck": 8, "accents": true }
+```
+
+`style` is `lofi`, `bright`, `ambient` or `drive`; `level` is the bed's
+loudness in dB below full scale; `duck` is how far it drops under the voice,
+in dB. A scene's `energy` (0 calm to 3 full) overrides the default of its
+kind, a step's `sound` or the builder's `.sound(at, kind)` adds an accent
+(`key`, `enter`, `click`, `tick`, `whoosh`, `done`, `fail`).
 
 ## Narration and acting
 

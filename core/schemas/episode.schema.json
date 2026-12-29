@@ -14,7 +14,8 @@
     },
     "theme": { "$ref": "defs.schema.json#/$defs/id" },
     "format": { "$ref": "defs.schema.json#/$defs/id" },
-    "tokens": { "$ref": "tokens.schema.json" }
+    "tokens": { "$ref": "tokens.schema.json" },
+    "music": { "$ref": "defs.schema.json#/$defs/music" }
   },
   "patternProperties": { "^_": {} },
   "additionalProperties": false

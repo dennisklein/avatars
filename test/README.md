@@ -16,6 +16,8 @@ The Node test suites of the package, run with `npm test`
 | `monotony.test.mjs` | `cli/lib/monotony.mjs`: long runs of one layout, its share of an episode, still pictures |
 | `source-rules.test.mjs` | no clocks, randomness, timers or network in runtime code; colours from tokens; SPDX lines; JSON; no project names; plugin version; `npm pack` leaves generated files out |
 | `cli.test.mjs` | exit codes and messages of the command line, `avatars new` and the titles it refuses, what `render`, `publish` and `gallery` refuse, WebVTT escaping |
+| `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |
+| `music.test.mjs` | the music bed: the same file on every run, lowered under the narration |
 | `browser.test.mjs` | presenters of every avatar, look and theme in Chrome; seek-order determinism of the demo episodes (`cli/tools/frame-diff.mjs`); render workers that start inside back-to-back moves; shots, intro and the warnings of scenes and moods; `avatars check --quick` on the demo and on a new project, with its wordmark and stale-narration checks |
 
 Tests write only to temporary directories, which they remove. Suites that
@@ -37,7 +39,9 @@ change a project or the package work on copies (`helpers.mjs`:
 
 | Needs | Suites | Without it |
 | --- | --- | --- |
-| a Chrome: `HYPERFRAMES_BROWSER_PATH`, the Playwright headless shell under `/opt/pw-browsers`, or `google-chrome` on `PATH` | `browser.test.mjs` | skipped |
+| a Chrome: `HYPERFRAMES_BROWSER_PATH`, the Playwright headless shell under `/opt/pw-browsers`, or `google-chrome` on `PATH` | `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |
+| `music.test.mjs` | the music bed: the same file on every run, lowered under the narration |
+| `browser.test.mjs` | skipped |
 | `python3` (or `AVATARS_PYTHON`) for the voice tool's `keys` | the render hash in `bundle.test.mjs`, stale narration in `browser.test.mjs` | skipped |
 | `npm` | the pack test in `source-rules.test.mjs` | skipped |
 

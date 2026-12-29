@@ -16,7 +16,7 @@ import { PKG } from "./project.mjs";
 const Ajv2020 = Ajv2020Module.default || Ajv2020Module;
 const BASE = "https://github.com/dennisklein/avatars/core/schemas/";
 export const SCHEMA_DIR = path.join(PKG, "core", "schemas");
-export const KINDS = ["project", "episode", "brand", "avatar", "look", "part", "base", "theme", "format", "voice", "lexicon", "script", "tokens"];
+export const KINDS = ["project", "episode", "brand", "avatar", "look", "part", "base", "theme", "format", "voice", "lexicon", "script", "tokens", "recording", "capture"];
 const pkgRequire = createRequire(path.join(PKG, "package.json"));
 
 let ajv = null;
@@ -238,6 +238,10 @@ export function projectManifests(project) {
     for (const [kind, f] of [["episode", "episode.json"], ["script", "script.json"]]) {
       const file = path.join(project.episodesDir, id, f);
       if (existsSync(file)) items.push({ kind, file });
+    }
+    for (const [kind, dir] of [["recording", "recordings"], ["capture", "captures"]]) {
+      const d = path.join(project.episodesDir, id, dir);
+      for (const f of filesIn(d, /\.json$/)) items.push({ kind, file: path.join(d, f) });
     }
   }
   // Missing brand and lexicon files are reported by the project's own checks.

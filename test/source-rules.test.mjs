@@ -92,8 +92,9 @@ describe("colours come from tokens", () => {
     assert.deepEqual(hits, []);
   });
 
-  test("no colour literals in the scripts of core/ and scenes/, except the colour parser in core/tokens.js", () => {
-    const js = FILES.filter((f) => /^(core|scenes)\//.test(f) && ext(f) === ".js" && f !== "core/tokens.js");
+  // core/vt.js passes on the colours that a recorded program printed.
+  test("no colour literals in the scripts of core/ and scenes/, except the colour parser in core/tokens.js and the terminal emulator", () => {
+    const js = FILES.filter((f) => /^(core|scenes)\//.test(f) && ext(f) === ".js" && f !== "core/tokens.js" && f !== "core/vt.js");
     assert.deepEqual(grep(js, HEX, "js"), []);
     assert.deepEqual(grep(js, JS_FUNC, "js"), []);
     assert.deepEqual(grep(js, JS_NAMED, "js"), []);

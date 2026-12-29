@@ -1,0 +1,56 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "shots": {
+    "stopped": {
+      "images": [
+        "captures/status/000.jpg"
+      ],
+      "marks": {
+        "worker": [
+          457,
+          136,
+          365,
+          287
+        ],
+        "start": [
+          491,
+          343,
+          109,
+          50
+        ]
+      },
+      "address": "status.example.org"
+    },
+    "starting": {
+      "images": [
+        "captures/status/001.jpg"
+      ],
+      "marks": {
+        "worker": [
+          457,
+          136,
+          365,
+          287
+        ]
+      },
+      "address": "status.example.org"
+    },
+    "running": {
+      "images": [
+        "captures/status/002.jpg"
+      ],
+      "marks": {
+        "worker": [
+          457,
+          136,
+          365,
+          213
+        ]
+      },
+      "address": "status.example.org"
+    }
+  }
+}

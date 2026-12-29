@@ -1,0 +1,13 @@
+{
+  "file": "web/status.html",
+  "address": "status.example.org",
+  "viewport": [1280, 720],
+  "colorScheme": "light",
+  "steps": [
+    { "shot": "stopped", "marks": { "worker": "#worker", "start": "#start" } },
+    { "click": "#start" },
+    { "shot": "starting", "marks": { "worker": "#worker" } },
+    { "wait": 1800 },
+    { "shot": "running", "marks": { "worker": "#worker" } }
+  ]
+}

@@ -43,6 +43,7 @@
       "items": { "$ref": "defs.schema.json#/$defs/id" },
       "uniqueItems": true
     },
+    "music": { "$ref": "defs.schema.json#/$defs/music" },
     "episodes": { "description": "The episodes directory.", "type": "string", "minLength": 1 },
     "renders": { "description": "The renders directory.", "type": "string", "minLength": 1 },
     "library": { "description": "The project library directory, searched before this package.", "type": "string", "minLength": 1 },
