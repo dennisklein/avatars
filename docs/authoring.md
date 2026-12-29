@@ -94,6 +94,7 @@ longer) and builds the presenter, the captions and the audio.
 | `code` | `cornerR`, or `mini` with `wide: true` | `push` | a file copied from the docs, with lines that light up or appear on cue |
 | `terminal` | `cornerR`; with `wide: true` the small `mini` bubble; `avatar: "none"` hides her | `push` | commands typed on cue and their output |
 | `canvas` | `mini` | `push` | one continuous picture: things travel between places and the camera follows |
+| `effect` | `mini` | `push` | a command on the left and what it changes on the right |
 | `outro` | full size on the left (`left`), waves and winks | `blur` | thanks, the brand's links and what to watch next |
 | `custom(kind, o)` | unchanged | `push` | anything else: returns `{ el, t }` to fill by hand |
 
@@ -269,6 +270,14 @@ Give the viewer the whole picture (`to: "all"`) before you go close again.
 carry the middle of an episode. A node can hold a terminal.
 [Its README](../scenes/canvas/README.md) has every option.
 
+### effect
+
+Use it when a command changes something that its output does not show. The
+terminal types the command, and `changes` with `cause: true` draw an arrow from
+it to the part that changes; what follows from that is a change without a
+cause, on a later word. `nodes` sit on a grid as in a diagram.
+[Its README](../scenes/effect/README.md) has an example and every option.
+
 ### outro
 
 Always the last scene, before `.done()`. The card has a `title` ("Thanks for
@@ -337,7 +346,7 @@ The gestures:
 | `shrug` | an open question, or something nobody knows |
 
 `point` and `present` aim at a named thing. Diagram nodes and groups are named
-by their `id`, and so are the nodes, items and edges of a canvas,
+by their `id`, and so are the nodes, items and edges of a canvas or an effect,
 also while the camera moves; bullets by an `id` you give them, else `bullet-1`, `bullet-2`
 and so on; `object` names anything else. A CSS selector or `[x, y]` in page
 pixels works too:

@@ -212,7 +212,7 @@ every theme, and `sheet --theme` draws an avatar on the theme's page.
 `full`, `left`, `cornerR`, `cornerL`, `mini`, each `{ frame: { left, top,
 width, height, borderRadius }, stage: { width, left, top }, ring }`) and the
 geometry the scenes need (`scenes.diagram`, `scenes.code`, `scenes.terminal`,
-`scenes.canvas`;
+`scenes.canvas`, `scenes.effect`;
 each scene's README has a "Geometry" section). Scenes throw without their
 geometry. `format.tokens.json` must define `format.width` and
 `format.height` (`core/core.css` sizes the page with them), plus size tokens

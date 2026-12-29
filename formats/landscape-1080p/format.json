@@ -58,6 +58,11 @@
       "margin": 50,
       "zoom": [0.5, 2],
       "dots": 80
+    },
+    "effect": {
+      "terminal": { "left": 80, "top": 280, "width": 840, "height": 540, "max": 32, "min": 18 },
+      "area": { "x": 1010, "y": 280, "w": 850, "h": 540 },
+      "card": { "width": 320, "height": 124, "tall": 180, "stack": 230, "gap": 26 }
     }
   }
 }

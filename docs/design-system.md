@@ -176,7 +176,7 @@ optional `format.css`). The library has `landscape-1080p`, 1920×1080.
   drawn; its height follows the base canvas) and `ring`, the opacity of the
   round backdrop and ring. Scenes ask for shots by name: `hidden`, `hero`,
   `full`, `left`, `cornerR`, `cornerL`, `mini`.
-- `scenes` holds the geometry of the diagram, code, terminal and canvas scenes: the
+- `scenes` holds the geometry of the diagram, code, terminal, canvas and effect scenes: the
   areas they lay out in per shot, node metrics, font limits and gaps. The
   scenes throw without it.
 

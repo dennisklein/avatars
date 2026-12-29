@@ -1,0 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Effect scene: canvas.css styles its picture. */
+.scene-effect .cv-terminal .term { box-shadow: var(--av-effect-terminal-shadow); }

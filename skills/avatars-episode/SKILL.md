@@ -36,7 +36,7 @@ The library provides the mechanics; the project decides the content.
 
   ```bash
   AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas outro
+  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect outro
   cat "$AV/scenes/terminal/README.md"   # options, presenter shot, transition, tokens
   cat "$AV/avatars/<avatar>/CHARACTER.md"
   ```
@@ -117,6 +117,7 @@ Pick scenes by what the viewer needs to see:
 | `terminal` | commands and their output | lines up to about 62 columns keep the full-size font; `running: true` on a server's step leaves out the next prompt |
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
 | `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
+| `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene |
 | `outro` | always last: thanks, the brand's links, what comes next | `next` names what to watch or read next |
 | `custom(kind, o)` | anything else (a table, a chat, a comparison) | see "Custom scenes" |
 
@@ -229,8 +230,8 @@ Acting is part of the job, not decoration:
   glance tells something.
 - Gestures on cue words: `gestures: { word: "thumbs-up" }` or
   `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
-  `point: true` on a bullet, a diagram node, or a node or change of a
-  canvas. The names are `wave point
+  `point: true` on a bullet, a diagram node, or a node or change of a canvas or
+  effect. The names are `wave point
   present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
   names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.

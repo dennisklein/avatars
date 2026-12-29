@@ -731,6 +731,8 @@ presets and the geometry the scenes need:
 - `scenes.canvas`: `areas` per shot, `titledTop`, the default sizes of `card`,
   `place`, `terminal` (with `max` and `min`) and `item`, `head`, `pad`, `gap`,
   `edgeGap`, `margin`, `zoom` `[smallest, largest]` and `dots`.
+- `scenes.effect`: `terminal` (`left`, `top`, `width`, `height`, `max`,
+  `min`), `area` and `card` (`width`, `height`, `tall`, `stack`, `gap`).
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
@@ -874,7 +876,7 @@ the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`canvas`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`canvas`, `effect`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context (`examples/demo/episodes/tour`
@@ -885,7 +887,8 @@ All its times are resolved while it is built, and one renderer computes the
 camera, nodes, items, edges and changes from `t`; it adds no tweens to the
 timeline. Every node, item and edge is an `object` whose position follows the
 camera. The view goes from one rectangle of the world to another inside the
-hull of both, with an even change of the zoom's logarithm.
+hull of both, with an even change of the zoom's logarithm. The effect scene is
+a canvas whose world is the page, with a terminal in it.
 
 ## Voice
 
