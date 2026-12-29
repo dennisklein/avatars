@@ -143,13 +143,29 @@ line) and reports:
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
   contrast pairs below their minimum with this episode's tokens; fixture
-  narration; lines never said; more than 2.5 s without narration; an
+  narration; lines never said; more than 2.5 s without narration;
+  monotony (below); an
   episode id that differs from the directory; no page that embeds the
   episode; ungrounded terminal and code lines.
 
 Without `--quick` it also runs `hyperframes lint` and writes two stills per
 chapter, in the middle and just before the next chapter, as contact sheets
 into `episodes/<id>/snapshots/`. Look at them before rendering.
+
+### Monotony
+
+An episode can be correct and still lose its viewers, because one layout
+carries most of it. `check` warns before the render:
+
+| Warning | Limit | What helps |
+| --- | --- | --- |
+| one layout without another | 30 s | another scene in between, or a camera move on a `canvas` |
+| one layout for most of the episode | half of it, from 60 s on | show some of it as a `canvas`, an `effect` or a `diagram` |
+| nothing changes beside the presenter | 10 s | a cue (`at`) on something the line names, or a shorter line |
+
+A layout is a scene's kind; each camera view of a canvas counts as a layout of
+its own. The third warning compares the picture every half second, in the
+project's own scenes too. A large presenter, as in `talk`, counts as movement.
 
 ### Grounding
 

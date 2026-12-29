@@ -1165,9 +1165,16 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration between two
-  lines, a `window.__episode.id` that differs from the directory, no page
+  lines, monotony (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
+
+Monotony is one layout for more than 30 s without another, one layout for
+more than half of an episode of at least 60 s, or more than 10 s in which
+nothing changes but the presenter, unless the presenter fills most of the
+height. `check` finds the last by seeking through the page in steps of 0.5 s
+and comparing the markup of the visible scenes, so it also covers scenes of
+the project. Cursors, the drifting grid and captions do not count.
 
 It prints the timeline (chapters and the start of every line) and, without
 `--quick`, runs `hyperframes lint` and writes two stills per chapter (in the

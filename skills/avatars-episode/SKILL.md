@@ -129,7 +129,8 @@ recap what the episode showed, never a new fact), then the outro, whose line
 names what comes next.
 
 Keep scenes between about 5 and 20 seconds; split a long explanation over
-several scenes rather than letting one slide hang. A terminal that only shows
+several scenes rather than letting one slide hang. Change the layout every 15
+seconds or so: do not tell a whole episode in terminals. A terminal that only shows
 silent commands is mostly empty, so keep it short or give it several
 commands. Fast-forward long waits with a badge (`{ ff: "⏩ ~40 s later" }`)
 instead of showing them; like output, a stated duration needs the sources or
@@ -303,6 +304,7 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `console: diagram …: nodes … overlap`, `… reaches outside the diagram area`, `groups … overlap` | change `grid`, `pos` or `width`; with many columns, `shot: "mini"` gives the diagram the full width |
 | `text cut off in a node: …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
 | `console: canvas …: …` | nodes overlap or an item does not fit: change `pos` or `size`; a view is too small to read: move the nodes closer together |
+| `monotony: …` | one layout stays too long or nothing changes: put another scene in between, turn a terminal into an `effect` or a `canvas`, or cue something the line names |
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |
 | `command not on the episode's pages …`, `output line not on …`, `line of <file> not on …` | copy it from the page: the episode is wrong, not the page. If the page is wrong, fix the page in the same change |
 | `no page under … embeds …` | embed the episode on its page (step 6) |

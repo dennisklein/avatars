@@ -13,6 +13,7 @@ The Node test suites of the package, run with `npm test`
 | `validate.test.mjs` | schema validation of the package and `examples/demo`, the messages for `fixtures/broken`, line ids, Kokoro presets and token comments |
 | `fixture-voice.test.mjs` | fixture narration: deterministic, plausible timings, the voice tool's files, line ids it refuses |
 | `runtime.test.mjs` | runtime scripts in a Node vm: unknown moods warn and show as neutral, terminal marks |
+| `monotony.test.mjs` | `cli/lib/monotony.mjs`: long runs of one layout, its share of an episode, still pictures |
 | `source-rules.test.mjs` | no clocks, randomness, timers or network in runtime code; colours from tokens; SPDX lines; JSON; no project names; plugin version; `npm pack` leaves generated files out |
 | `cli.test.mjs` | exit codes and messages of the command line, `avatars new` and the titles it refuses, what `render`, `publish` and `gallery` refuse, WebVTT escaping |
 | `browser.test.mjs` | presenters of every avatar, look and theme in Chrome; seek-order determinism of the demo episodes (`cli/tools/frame-diff.mjs`); render workers that start inside back-to-back moves; shots, intro and the warnings of scenes and moods; `avatars check --quick` on the demo and on a new project, with its wordmark and stale-narration checks |

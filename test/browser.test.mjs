@@ -274,6 +274,18 @@ describe("in a browser", { skip: SKIP }, () => {
           changes: [{ on: "mid", state: "ok", text: "full", at: "b:bullet", until: "c:command", cause: "left" }],
           camera: [{ to: "left" }, { to: "mid", at: "b:one", chapter: "Mid" }, { to: "all", at: "c:Now" }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      crowded: `.intro({ title: "Crowded", say: "a" })
+        .canvas({ chapter: "Crowded", say: "b", camera: [{ to: "all" }],
+          nodes: [{ id: "p", place: true, size: [300, 150], pos: [0, 0] }, { id: "q", pos: [100, 0] }, { id: "far", pos: [5000, 0] }],
+          items: [{ id: "x", in: "p" }, { id: "y", in: "p" }] })
+        .effect({ chapter: "Effect", shot: "cornerR", title: "Effect", say: "c", steps: [{ cmd: "ls", at: "c:one" }], nodes: [{ id: "n" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      still: `.intro({ title: "Still", say: "a" })
+        .slide({ chapter: "Slide", title: "Slide", say: ["b", "c", "d", "b", "c", "d", "b", "c", "d", "b", "c", "d"] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      mood: `.intro({ title: "Mood", say: "a" })
+        .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
+        .outro({ chapter: "Bye", say: "e" })`,
     };
     before(() => {
       root = path.join(tmp.path, "edges");
@@ -439,6 +451,22 @@ describe("in a browser", { skip: SKIP }, () => {
       } finally {
         await page.close();
       }
+    });
+
+    test("check reports crowded canvases, a presenter over an effect, and monotony", () => {
+      const r = runCli(["check", "crowded", "still", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: (console|monotony): /.test(l)).map((l) => l.slice(11));
+      const expected = [
+        /^console: canvas "Crowded": item "y" does not fit in "p"/,
+        /^console: canvas "Crowded": nodes "p" and "q" overlap/,
+        /^console: canvas "Crowded": the camera shows everything at zoom 0\.\d+, too small to read/,
+        /^console: effect "Effect": the cornerR presenter covers the picture/,
+        /^monotony: \d+ s of "slide" without another layout/,
+        /^monotony: nothing changes beside the presenter for \d+ s/,
+      ];
+      assert.equal(warnings.length, expected.length, warnings.join("\n"));
+      warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {
