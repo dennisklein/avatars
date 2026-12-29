@@ -59,7 +59,7 @@ core/                    runtime of every episode: browser scripts, core.css, to
   schemas/               JSON Schemas of every manifest
 tokens/                  primitive tokens: color, font, radius, shadow and motion .tokens.json
 themes/<id>/             theme.json and theme.tokens.json: midnight, daylight
-formats/<id>/            format.json and format.tokens.json (format.css optional): landscape-1080p
+formats/<id>/            format.json and format.tokens.json (format.css optional): landscape-1080p, portrait-1080x1920
 icons/<pack>/            one SVG per icon: core, tech
 scenes/<id>/             <id>.js, <id>.css, tokens.json, README.md; code/highlight/<lang>.js
 rigs/svg/                rig.js and bases/<id>/{base.json, base.js}: anime-600x800
@@ -737,9 +737,11 @@ presets and the geometry the scenes need:
   any other shot; `{ x, y, w, h }`), `node` (`width`, `height`, `tall`,
   `pad`, `label`), `groupLabel` `[dx, dy]`, `edgeGap` `[start, end]` and
   `slack` `[x, y]` (how far a box may reach outside its area before a
-  warning).
+  warning). `transpose: true` turns a grid that is wider than tall on its
+  diagonal (columns become rows), unless the diagram draws raw `svg`.
 - `scenes.code`: `areas` (`cornerR`, `wide`), `untitledTop`, `line` (the
-  line-height factor), `max` and `min` (font px), `gap` and `noteGap`.
+  line-height factor), `max` and `min` (font px), `gap` and `noteGap`;
+  `stack: true` puts panels above each other, not side by side.
 - `scenes.terminal`: `normal` and `wide`, each `{ left, top, width, height,
   max, min }`.
 - `scenes.canvas`: `areas` per shot, `titledTop`, the default sizes of `card`,
@@ -752,7 +754,13 @@ presets and the geometry the scenes need:
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
-format is `landscape-1080p` (1920×1080).
+formats are `landscape-1080p` (1920×1080) and `portrait-1080x1920`, for
+phones: content above, the presenter below. The portrait format sets smaller
+type in its tokens and places CSS-positioned parts in its `format.css`.
+
+An episode page states the canvas of its format in the viewport meta and in
+`data-width` and `data-height` on `#root`; `check` reports an error when they
+differ. The templates take the size from the project's format.
 
 Icons are `icons/<pack>/<name>.svg` with `viewBox="0 0 24 24"`; the CLI keeps
 their inner markup, later packs override earlier ones, and the scenes stroke

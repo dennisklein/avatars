@@ -56,14 +56,17 @@
     if (!hunks) throw new Error(`diff "${name}": before and after are the same`);
 
     const notes = o.notes || [];
+    // Notes stand beside the window, or below it where the format says so.
+    const below = !!G.note.below;
     const noteW = notes.length ? G.note.width : 0;
-    const width = area.w - (noteW ? noteW + G.note.gap : 0);
+    const width = area.w - (noteW && !below ? noteW + G.note.gap : 0);
+    const notesH = below ? notes.length * (G.note.height + G.note.gap) : 0;
     const bar = T.num("window.bar-height");
     const padY = T.num("code.pad-y");
     const sign = T.num("diff.sign-width");
     const cols = Math.max(20, ...rows.map((r) => r.text.length));
     const fitW = Math.floor((width - sign - 2 * T.num("code.pad-x")) / (cols * T.num("font.mono-advance")));
-    const fitH = Math.floor((area.h - bar - 2 * padY) / (rows.length * G.line));
+    const fitH = Math.floor((area.h - notesH - bar - 2 * padY) / (rows.length * G.line));
     const font = Math.max(G.min, Math.min(G.max, fitW, fitH));
     if (fitW < G.min || fitH < G.min) console.warn(`diff "${name}": ${rows.length} lines of ${cols} columns do not fit at ${G.min}px; shorten the file or show a part of it`);
     const lh = r1(font * G.line);
@@ -79,13 +82,16 @@
     for (const [text, what] of [[o.before, "before"], [o.after, "after"]]) ctx.shown.push({ out: linesOf(text).join("\n"), at: f.t, code: `${o.file || "diff"} (${what})` });
 
     // Notes beside their hunk, where it stands once every line is open.
-    const noteEls = notes.map((n) => {
+    const noteEls = notes.map((n, i) => {
       const hunk = n.hunk || 1;
       const mine = rows.map((r, i) => (r.hunk === hunk ? i : -1)).filter((i) => i >= 0);
       if (!mine.length) throw new Error(`diff "${name}": a note names hunk ${hunk}, but the change has ${hunks}`);
-      const y = area.y + bar + padY + ((mine[0] + mine[mine.length - 1] + 1) / 2) * lh - G.note.height / 2;
-      const el = h("div", { class: "code-note diff-note", style: `left:${area.x + width + G.note.gap}px;top:${r1(y)}px;max-width:${noteW}px` }, [ctx.icon(n.icon || "check"), h("span", { text: n.text })]);
-      ctx.object(n.id || `note-${hunk}`, { x: area.x + width + G.note.gap + noteW / 2, y: y + G.note.height / 2 });
+      const x = below ? area.x : area.x + width + G.note.gap;
+      const y = below
+        ? area.y + bar + 2 * padY + rows.length * lh + G.note.gap + i * (G.note.height + G.note.gap)
+        : area.y + bar + padY + ((mine[0] + mine[mine.length - 1] + 1) / 2) * lh - G.note.height / 2;
+      const el = h("div", { class: "code-note diff-note", style: `left:${x}px;top:${r1(y)}px;max-width:${noteW}px` }, [ctx.icon(n.icon || "check"), h("span", { text: n.text })]);
+      ctx.object(n.id || `note-${hunk}`, { x: x + noteW / 2, y: y + G.note.height / 2 });
       return el;
     });
     f.el.append(...noteEls);

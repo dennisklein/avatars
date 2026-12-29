@@ -44,7 +44,7 @@ both from the page. The file does not scroll: show the part that matters.
 
 From the format (`format.json` `scenes.diff`): `areas` per shot, the `line`
 height factor, the font limits `max` and `min`, and the `note` chips
-(`width`, `height`, `gap` to the window).
+(`width`, `height`, `gap` to the window; `below: true` puts them under it).
 
 ## Tokens
 

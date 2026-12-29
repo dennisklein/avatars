@@ -39,9 +39,16 @@
       defs.append(svg("marker", { id: `${sid}-arrow${suffix}`, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4.5, markerHeight: 4.5, orient: "auto-start-reverse" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: color })]));
 
     // Nodes (a node with a second line is taller).
-    const nodes = (o.nodes || []).map((n, i) => Object.assign({ id: `n${i}`, pos: [i, 0] }, n));
-    const cols = (o.grid && o.grid[0]) || Math.max(1, ...nodes.map((n) => Math.floor(n.pos[0]) + 1));
-    const rows = (o.grid && o.grid[1]) || Math.max(1, ...nodes.map((n) => Math.floor(n.pos[1]) + 1));
+    let nodes = (o.nodes || []).map((n, i) => Object.assign({ id: `n${i}`, pos: [i, 0] }, n));
+    let cols = (o.grid && o.grid[0]) || Math.max(1, ...nodes.map((n) => Math.floor(n.pos[0]) + 1));
+    let rows = (o.grid && o.grid[1]) || Math.max(1, ...nodes.map((n) => Math.floor(n.pos[1]) + 1));
+    // Where the format asks (a narrow canvas), a grid wider than tall turns on
+    // its diagonal: columns become rows. Raw art cannot turn, so it stays.
+    const turn = !!G.transpose && cols > rows && !o.svg;
+    if (turn) {
+      nodes = nodes.map((n) => Object.assign({}, n, { pos: [n.pos[1], n.pos[0]] }));
+      [cols, rows] = [rows, cols];
+    }
     const items = [];
     for (const n of nodes) {
       const w = n.width || o.nodeWidth || NODE.width;
@@ -92,7 +99,8 @@
       const b = box[e.to];
       if (!a || !b) throw new Error(`diagram "${name}": edge ${e.from} → ${e.to} names no node or group "${a ? e.to : e.from}"`);
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const bend = e.bend || 0;
+      // The turn mirrors the grid, so a bend changes its side.
+      const bend = (turn ? -1 : 1) * (e.bend || 0);
       const q = [(a.x + b.x) / 2 - ((b.y - a.y) / len) * bend, (a.y + b.y) / 2 + ((b.x - a.x) / len) * bend];
       const p0 = exit(a, q[0], q[1], G.edgeGap[0]);
       const p1 = exit(b, q[0], q[1], G.edgeGap[1]);

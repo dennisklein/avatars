@@ -128,7 +128,7 @@ describe("writeFixtureVoice", () => {
     const root = copyProject(DEMO, path.join(tempDir(t), "demo"));
     const snapshot = () => {
       const out = {};
-      for (const id of ["acting", "change", "explain", "record", "tour", "wardrobe"]) {
+      for (const id of ["acting", "change", "explain", "record", "short", "tour", "wardrobe"]) {
         const dir = path.join(root, "episodes", id, "assets", "voice");
         for (const f of readdirSync(dir)) out[`${id}/${f}`] = readFileSync(path.join(dir, f), "utf8");
       }
@@ -136,9 +136,9 @@ describe("writeFixtureVoice", () => {
     };
     let r = runCli(["fixture-voice", "--all", "--project", root]);
     assert.equal(r.status, 0, outputOf(r));
-    assert.equal(r.stdout, "fixture voice: episodes/acting\nfixture voice: episodes/change\nfixture voice: episodes/explain\nfixture voice: episodes/record\nfixture voice: episodes/tour\nfixture voice: episodes/wardrobe\n");
+    assert.equal(r.stdout, "fixture voice: episodes/acting\nfixture voice: episodes/change\nfixture voice: episodes/explain\nfixture voice: episodes/record\nfixture voice: episodes/short\nfixture voice: episodes/tour\nfixture voice: episodes/wardrobe\n");
     const first = snapshot();
-    r = runCli(["fixture-voice", "acting", "change", "explain", "record", "tour", "wardrobe", "--project", root]);
+    r = runCli(["fixture-voice", "acting", "change", "explain", "record", "short", "tour", "wardrobe", "--project", root]);
     assert.equal(r.status, 0, outputOf(r));
     assert.deepEqual(snapshot(), first);
   });

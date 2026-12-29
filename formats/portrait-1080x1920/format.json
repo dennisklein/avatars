@@ -1,0 +1,124 @@
+{
+  "id": "portrait-1080x1920",
+  "title": "Portrait 1080×1920",
+  "description": "Phones and short clips: content above, the presenter below.",
+  "width": 1080,
+  "height": 1920,
+  "shots": {
+    "hidden": { "frame": { "left": 90, "top": 1940, "width": 900, "height": 1020, "borderRadius": 0 }, "stage": { "width": 900, "left": 0, "top": 40 }, "ring": 0 },
+    "hero": { "frame": { "left": 90, "top": 900, "width": 900, "height": 1020, "borderRadius": 0 }, "stage": { "width": 900, "left": 0, "top": 40 }, "ring": 0 },
+    "full": { "frame": { "left": 0, "top": 820, "width": 1080, "height": 1100, "borderRadius": 0 }, "stage": { "width": 940, "left": 70, "top": 36 }, "ring": 0 },
+    "left": { "frame": { "left": 90, "top": 900, "width": 900, "height": 1020, "borderRadius": 0 }, "stage": { "width": 900, "left": 0, "top": 40 }, "ring": 0 },
+    "cornerR": { "frame": { "left": 690, "top": 1390, "width": 330, "height": 330, "borderRadius": 165 }, "stage": { "width": 412, "left": -41, "top": -13 }, "ring": 1 },
+    "cornerL": { "frame": { "left": 60, "top": 1390, "width": 330, "height": 330, "borderRadius": 165 }, "stage": { "width": 412, "left": -41, "top": -13 }, "ring": 1 },
+    "mini": { "frame": { "left": 860, "top": 1540, "width": 180, "height": 180, "borderRadius": 90 }, "stage": { "width": 225, "left": -22, "top": -7 }, "ring": 1 },
+    "duoL": { "frame": { "left": 0, "top": 1000, "width": 540, "height": 920, "borderRadius": 0 }, "stage": { "width": 600, "left": -30, "top": 40 }, "ring": 0 },
+    "duoR": { "frame": { "left": 540, "top": 1000, "width": 540, "height": 920, "borderRadius": 0 }, "stage": { "width": 600, "left": -30, "top": 40 }, "ring": 0 }
+  },
+  "scenes": {
+    "diagram": {
+      "areas": {
+        "cornerR": { "x": 60, "y": 340, "w": 960, "h": 1000 },
+        "cornerL": { "x": 60, "y": 340, "w": 960, "h": 1000 },
+        "wide": { "x": 60, "y": 340, "w": 960, "h": 1100 }
+      },
+      "node": { "width": 260, "height": 84, "tall": 112, "pad": 22, "label": 34 },
+      "groupLabel": [22, 12],
+      "edgeGap": [10, 12],
+      "slack": [30, 10],
+      "transpose": true
+    },
+    "code": {
+      "areas": {
+        "cornerR": { "x": 40, "y": 340, "w": 1000, "h": 1020 },
+        "wide": { "x": 40, "y": 340, "w": 1000, "h": 1140 }
+      },
+      "untitledTop": 200,
+      "line": 1.45,
+      "max": 32,
+      "min": 18,
+      "gap": 24,
+      "noteGap": 14,
+      "stack": true
+    },
+    "browser": {
+      "normal": { "left": 40, "top": 220, "width": 1000, "height": 1120 },
+      "wide": { "left": 30, "top": 200, "width": 1020, "height": 1300 }
+    },
+    "terminal": {
+      "normal": { "left": 40, "top": 220, "width": 1000, "height": 1120, "max": 32, "min": 18 },
+      "wide": { "left": 30, "top": 200, "width": 1020, "height": 1300, "max": 30, "min": 16 }
+    },
+    "canvas": {
+      "areas": {
+        "cornerR": { "x": 40, "y": 120, "w": 1000, "h": 1240 },
+        "cornerL": { "x": 40, "y": 120, "w": 1000, "h": 1240 },
+        "wide": { "x": 40, "y": 120, "w": 1000, "h": 1380 }
+      },
+      "titledTop": 300,
+      "card": { "width": 320, "height": 120 },
+      "place": { "width": 480, "height": 420 },
+      "terminal": { "width": 840, "height": 480, "max": 28, "min": 16 },
+      "item": { "width": 280, "height": 96 },
+      "head": 66,
+      "pad": 28,
+      "gap": 18,
+      "edgeGap": [8, 14],
+      "margin": 40,
+      "zoom": [0.5, 2],
+      "dots": 80
+    },
+    "effect": {
+      "terminal": { "left": 40, "top": 300, "width": 1000, "height": 500, "max": 32, "min": 18 },
+      "area": { "x": 40, "y": 840, "w": 1000, "h": 520 },
+      "card": { "width": 320, "height": 124, "tall": 180, "stack": 230, "gap": 26 }
+    },
+    "sequence": {
+      "areas": {
+        "cornerR": { "x": 40, "y": 340, "w": 1000, "h": 1010 },
+        "wide": { "x": 40, "y": 340, "w": 1000, "h": 1140 }
+      },
+      "head": { "width": 230, "height": 104, "gap": 20 },
+      "row": [66, 140],
+      "bar": 26,
+      "loop": [90, 40]
+    },
+    "diff": {
+      "areas": {
+        "cornerR": { "x": 40, "y": 340, "w": 1000, "h": 1000 },
+        "wide": { "x": 40, "y": 340, "w": 1000, "h": 1140 }
+      },
+      "line": 1.55,
+      "max": 34,
+      "min": 18,
+      "note": { "width": 1000, "height": 62, "gap": 24, "below": true }
+    },
+    "quiz": {
+      "area": { "x": 60, "y": 360, "w": 960, "h": 720 },
+      "option": { "height": 140, "gap": 28 },
+      "ring": { "x": 465, "y": 1150, "size": 150 }
+    },
+    "board": {
+      "areas": {
+        "cornerR": { "x": 40, "y": 340, "w": 1000, "h": 1000 },
+        "wide": { "x": 40, "y": 340, "w": 1000, "h": 1140 }
+      },
+      "box": { "width": 360, "height": 200 }
+    },
+    "chart": {
+      "areas": {
+        "cornerR": { "x": 160, "y": 480, "w": 860, "h": 760 },
+        "wide": { "x": 160, "y": 480, "w": 860, "h": 900 }
+      }
+    },
+    "compare": {
+      "area": { "x": 60, "y": 340, "w": 960 },
+      "gap": 30,
+      "stack": true
+    },
+    "dialog": {
+      "host": { "x": 40, "y": 260, "width": 760 },
+      "guest": { "x": 280, "y": 640, "width": 760 }
+    }
+  }
+}

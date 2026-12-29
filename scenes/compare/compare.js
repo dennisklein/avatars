@@ -28,7 +28,7 @@
       });
       return h("div", { class: "cmp-col" + (c.accent ? " accent" : "") }, [head, ...rows]);
     });
-    f.el.append(h("div", { class: "cmp", style: `left:${G.area.x}px;top:${G.area.y}px;width:${G.area.w}px;gap:${G.gap}px;grid-template-columns:repeat(${cols.length}, 1fr)` }, cols));
+    f.el.append(h("div", { class: "cmp", style: `left:${G.area.x}px;top:${G.area.y}px;width:${G.area.w}px;gap:${G.gap}px;grid-template-columns:repeat(${G.stack ? 1 : cols.length}, 1fr)` }, cols));
     for (const it of items) if (it.name) ctx.object(it.name, it.el);
     S.enter(tl, cols, f.t + 0.7, { stagger: 0.15 });
     for (const it of items) tl.set(it.el, { opacity: 0 }, 0);

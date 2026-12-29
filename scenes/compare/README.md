@@ -34,7 +34,7 @@ theirs. A column or row with a cue draws a glance.
 ## Geometry
 
 From the format (`format.json` `scenes.compare`): the `area` of the columns
-and the `gap` between them.
+and the `gap` between them; `stack: true` puts the columns above each other.
 
 ## Tokens
 

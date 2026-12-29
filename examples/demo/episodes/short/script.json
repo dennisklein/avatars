@@ -1,0 +1,9 @@
+{
+  "lines": [
+    { "id": "intro", "text": "One tip for your next video, in half a minute." },
+    { "id": "pick", "text": "Wide videos fit a documentation page. Tall videos fit a phone." },
+    { "id": "quiz", "text": "Which line in episode dot json makes a video tall?" },
+    { "id": "why", "text": "The format. The scenes move into one column, and I stand below them." },
+    { "id": "outro", "text": "That's it. Try it on your next clip!" }
+  ]
+}
