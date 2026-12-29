@@ -31,6 +31,7 @@ const DEFAULTS = {
   lexicons: ["en-us/core"],
   icons: ["core", "tech"],
   scenes: [],
+  music: null,
   episodes: "episodes",
   renders: "renders",
   library: "library",
@@ -315,6 +316,16 @@ function lexiconFiles(project, cfg, avatarLexicon, lang) {
   return out;
 }
 
+// The music bed's settings from avatars.json or episode.json, or null. `true`
+// takes every default.
+export const MUSIC_STYLES = ["lofi", "bright", "ambient", "drive"];
+export function musicSettings(m) {
+  if (!m) return null;
+  const s = Object.assign({ style: "lofi", level: -24, duck: 8, accents: true }, m === true ? {} : m);
+  if (!MUSIC_STYLES.includes(s.style)) throw new Error(`music.style is "${s.style}" (one of ${MUSIC_STYLES.join(", ")})`);
+  return s;
+}
+
 // The recordings (recordings/<name>.cast) and captures
 // (captures/<name>/capture.json) of an episode, by name. The page cannot read
 // files, so the bundle carries them.
@@ -343,6 +354,8 @@ export function resolveEpisode(project, id) {
   const ep = existsSync(epFile) ? readJson(epFile) : {};
   const cfg = Object.assign({}, project.config);
   for (const k of ["theme", "format"]) if (ep[k]) cfg[k] = ep[k];
+  // An episode turns the music on, off or changes its settings.
+  if (ep.music !== undefined) cfg.music = ep.music && Object.assign({}, typeof project.config.music === "object" ? project.config.music : {}, ep.music === true ? {} : ep.music);
   const castCfg = mergeCast(project.config.cast, ep.cast);
 
   const themeDir = path.dirname(need(project, `themes/${cfg.theme}/theme.json`, "theme").path);
@@ -437,6 +450,7 @@ export function resolveEpisode(project, id) {
     bases: acc.bases,
     parts: acc.parts,
     scenes: sceneIds,
+    music: musicSettings(cfg.music),
     recordings: readRecordings(dir),
     captures: readCaptures(dir),
     js,

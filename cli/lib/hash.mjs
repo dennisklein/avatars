@@ -16,10 +16,11 @@ import { voiceKeys } from "./voice.mjs";
 // Part of every hash: change it when the same inputs should render anew.
 const VERSION = "avatars-render/1";
 const PUBLISH = fileURLToPath(new URL("./publish.mjs", import.meta.url));
+const MUSIC = fileURLToPath(new URL("./music.mjs", import.meta.url));
 // Generated or local-only paths inside an episode: skipped by name anywhere,
 // or by their path from the episode directory.
 const SKIP_NAMES = new Set(["node_modules", "vendor", "renders", "snapshots", ".hyperframes"]);
-const SKIP_PATHS = new Set(["assets/voice"]);
+const SKIP_PATHS = new Set(["assets/voice", "assets/music"]);
 
 const statOrNull = (p) => {
   try {
@@ -62,5 +63,6 @@ export function renderHash(r) {
   field("voice", JSON.stringify(voiceKeys(r)));
   field("hyperframes", hyperframesVersion());
   field("publish", readFileSync(PUBLISH));
+  if (r.music) field("music", readFileSync(MUSIC));
   return h.digest("hex").slice(0, 16);
 }

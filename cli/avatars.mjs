@@ -18,6 +18,7 @@ import { ciEpisode } from "./lib/ci.mjs";
 import { writeFixtureVoice } from "./lib/fixture-voice.mjs";
 import { DEMO, buildGallery } from "./lib/gallery.mjs";
 import { renderHash } from "./lib/hash.mjs";
+import { prepareMusic } from "./lib/music.mjs";
 import { episodeIds, findProjectRoot, isFile, loadProject, readJson, resolveEpisode } from "./lib/project.mjs";
 import { publishEpisode } from "./lib/publish.mjs";
 import { hyperframes, python, run } from "./lib/run.mjs";
@@ -41,6 +42,7 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
   fixture-voice ID...                  synthetic narration without TTS
   record ID [NAME...]                  run recordings/<name>.json for real, keep <name>.cast
   capture ID [NAME...]                 drive a browser through captures/<name>.json, keep stills
+  music ID...                          the music bed, assets/music/bed.wav
   lint ID...                           HyperFrames lint
   check ID... [--quick]                timeline, warnings, narration, grounding,
                                        project checks, lint, contact sheets
@@ -227,7 +229,7 @@ async function main(argv) {
   }
 
   const NEEDS = { voice: "script.json", phonemes: "script.json", "fixture-voice": "script.json" };
-  const KNOWN = ["vendor", "voice", "phonemes", "fixture-voice", "lint", "check", "render", "publish", "hash", "ci"];
+  const KNOWN = ["vendor", "voice", "phonemes", "fixture-voice", "lint", "check", "render", "publish", "hash", "ci", "music"];
   if (!KNOWN.includes(cmd)) throw new UsageError(`unknown command "${cmd}"`);
   if (cmd === "ci" && !opt.store) throw new UsageError("ci needs --store DIR");
   const project = projectOf(opt);
@@ -258,16 +260,29 @@ async function main(argv) {
         if (!(await checkEpisode(project, id, { quick: opt.quick }))) failed++;
         break;
       case "render": {
-        refreshVendor(resolveEpisode(project, id));
+        const r = resolveEpisode(project, id);
+        refreshVendor(r);
         requireVoiced(dir, id);
+        await prepareMusic(r);
         const out = path.join(project.rendersDir, `${id}.mp4`);
         hyperframes(["render", "-q", opt.draft ? "draft" : "standard", "-o", out], dir);
         break;
       }
       case "publish": {
-        refreshVendor(resolveEpisode(project, id));
+        const r = resolveEpisode(project, id);
+        refreshVendor(r);
         requireVoiced(dir, id);
+        await prepareMusic(r);
         await publishEpisode(dir, id, outDirs(project, opt));
+        break;
+      }
+      case "music": {
+        const r = resolveEpisode(project, id);
+        if (!r.music) throw new Error(`${id}: no music; set "music" in avatars.json or episode.json`);
+        refreshVendor(r);
+        requireVoiced(dir, id);
+        const made = await prepareMusic(r);
+        console.log(`music: ${relTo(project, path.join(dir, "assets/music/bed.wav"))}${made ? "" : " (unchanged)"}`);
         break;
       }
       case "hash":

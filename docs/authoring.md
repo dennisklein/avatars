@@ -304,6 +304,25 @@ out) and `next`, what to watch or read next. The lines start in `joy` and
 turn `happy` early in the last line; she waves near the end of the last line
 (`wave: <time>` moves it, `wave: false` leaves it out) and winks after it.
 
+## Music
+
+`"music": true` in `avatars.json` (or an episode's `episode.json`) adds a bed
+that is synthesized from the episode itself, so it needs no licence: its
+energy follows the scenes, key clicks, clicks and chimes mark their events,
+and it is lowered while the narration speaks. `render`, `publish` and `ci`
+write `assets/music/bed.wav`; `avatars music <id>` writes it alone, to listen
+to. Settings:
+
+```json
+"music": { "style": "lofi", "level": -24, "duck": 8, "accents": true }
+```
+
+`style` is `lofi`, `bright`, `ambient` or `drive`; `level` is the bed's
+loudness in dB below full scale; `duck` is how far it drops under the voice,
+in dB. A scene's `energy` (0 calm to 3 full) overrides the default of its
+kind, a step's `sound` or the builder's `.sound(at, kind)` adds an accent
+(`key`, `enter`, `click`, `tick`, `whoosh`, `done`, `fail`).
+
 ## Narration and acting
 
 `say` is a line id, `{ id, mood, cues, look, gap }` or a list of those:

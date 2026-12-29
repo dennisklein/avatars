@@ -221,7 +221,8 @@ instead of typing it: write `recordings/<name>.json` and run
 (`browser({ capture: "name" })`). Both act for real, so show the user the spec
 before you run anything that changes more than a temporary directory, and look
 at the result for secrets before you commit it. The scene READMEs have the
-formats.
+formats. `"music": true` in `avatars.json` or `episode.json` adds the music
+bed.
 
 ### 5. Acting
 

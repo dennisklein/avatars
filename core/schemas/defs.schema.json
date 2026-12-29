@@ -52,6 +52,17 @@
       "type": "string",
       "minLength": 1
     },
+    "music": {
+      "description": "The music bed: true or settings to turn it on, false or null for none.",
+      "type": ["object", "boolean", "null"],
+      "properties": {
+        "style": { "enum": ["lofi", "bright", "ambient", "drive"] },
+        "level": { "description": "Loudness of the bed, dB RMS below full scale.", "type": "number", "minimum": -60, "maximum": -6 },
+        "duck": { "description": "How far the bed is lowered under the narration, dB.", "type": "number", "minimum": 0, "maximum": 40 },
+        "accents": { "description": "Key clicks, clicks, chimes and whooshes on the scenes' events.", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
     "castMember": {
       "description": "A presenter of an episode: the avatar, its look, and palette and part option overrides.",
       "type": "object",

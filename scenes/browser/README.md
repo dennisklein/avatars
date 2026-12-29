@@ -76,6 +76,8 @@ the previous step, default 0.6). Marks are those of the still on screen.
 | `{ zoom: mark, scale }` | move the camera to an element; `{ zoom: false }` shows the whole page |
 | `{ lens: mark, until, scale }` | dim the page and enlarge an element |
 
+A step may also take `sound: "done"` or `"fail"`, an accent of the music bed.
+
 ## Geometry and tokens
 
 `format.json` `scenes.browser`: the `normal` and `wide` rectangles; the

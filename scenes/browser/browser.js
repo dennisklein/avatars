@@ -103,6 +103,7 @@
         if (ctx.shot !== "hidden") ctx.glance(at, 1.2, -0.8, 0);
         if (st.click != null) {
           clicks.push({ at: at + 0.7, x, y });
+          ctx.sound(at + 0.7, "click");
           prevEnd = at + 1;
           if (st.then != null) {
             show(at + 0.85, st.then);
@@ -128,6 +129,7 @@
         lenses.push({ at, until, rect: rect(st.lens), id: current, scale: st.scale });
         prevEnd = Math.max(prevEnd, until);
       }
+      if (st.sound) ctx.sound(at, st.sound);
     }
 
     // ---- the window ----

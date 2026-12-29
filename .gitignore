@@ -6,6 +6,7 @@ __pycache__/
 # Generated per episode by the CLI (vendor, voice, check) and by renders.
 **/vendor/
 **/assets/voice/
+**/assets/music/
 **/snapshots/
 renders/
 **/renders/

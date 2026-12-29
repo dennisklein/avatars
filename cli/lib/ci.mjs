@@ -9,6 +9,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { renderHash } from "./hash.mjs";
+import { prepareMusic } from "./music.mjs";
 import { resolveEpisode } from "./project.mjs";
 import { MEDIA, publishEpisode } from "./publish.mjs";
 import { refreshVendor } from "./vendor.mjs";
@@ -28,6 +29,7 @@ export async function ciEpisode(project, id, { store, used, out }) {
     rmSync(tmp, { recursive: true, force: true });
     voiceEpisode(r);
     refreshVendor(r);
+    await prepareMusic(r);
     await publishEpisode(r.dir, id, { static: tmp, data: tmp });
     // An entry without its manifest is a leftover of an interrupted run.
     rmSync(entry, { recursive: true, force: true });

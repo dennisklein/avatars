@@ -58,7 +58,7 @@ lexicon.json       pronunciations of this project's words
 episodes/<id>/     script.json, index.html, hyperframes.json, episode.json (optional)
 ```
 
-The CLI writes `vendor/`, `assets/voice/` and `snapshots/` into episodes and
+The CLI writes `vendor/`, `assets/voice/`, `assets/music/` and `snapshots/` into episodes and
 `renders/` and `publish/` into the project, and `avatars ci` keeps its render
 store in `.avatars-store/`; `.gitignore` leaves them out.
 

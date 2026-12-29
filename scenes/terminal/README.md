@@ -53,6 +53,7 @@ character is typed; default 0.3, and the first step without `at` follows
   (default `terminal.ff-hold`);
 - `{ mark: "text", until }`: highlight every occurrence of `text`;
 - `{ clear: true }`: clear the screen;
+- `sound: "done"` or `"fail"` on any step: an accent of the music bed;
 - `running: true` on a step leaves out the fresh prompt after it, for a
   command that keeps running, such as a server.
 
@@ -106,7 +107,7 @@ Linux, macOS or WSL.
 the recorded timing and colours. Output that takes longer than
 `terminal.max-real` seconds (6, or the step's `maxReal`) is compressed, and a
 badge says how much. Without a `run` step every command plays. `mark`, `ff`,
-`clear` work as above; `cmd`, `out` and `prompt` do not mix with a
+`clear` and `sound` work as above; `cmd`, `out` and `prompt` do not mix with a
 recording. The font fits the recorded `cols` and `rows`. A recording made
 with `asciinema rec` plays too: its `m` markers separate the commands.
 

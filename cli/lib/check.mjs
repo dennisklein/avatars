@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 import { launch, openEpisode } from "./browser.mjs";
 import { groundingPages, ungrounded } from "./grounding.mjs";
 import { STEP, monotony, samplePicture } from "./monotony.mjs";
+import { prepareMusic } from "./music.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
@@ -232,7 +233,10 @@ export async function checkEpisode(project, id, opts = {}) {
     // Fixture narration (fixture-voice) has timings but no audio files.
     const fixture = new Set(await page.evaluate(() => Object.keys(window.AVATAR_LINES || {}).filter((k) => window.AVATAR_LINES[k] && window.AVATAR_LINES[k].fixture)));
     const silent = (f) => {
-      const m = /^assets\/voice\/(.+)\.wav$/.exec(path.relative(dir, f).split(path.sep).join("/"));
+      const rel = path.relative(dir, f).split(path.sep).join("/");
+      // The music bed is made from this page's timeline, after it loads.
+      if (r.music && rel === "assets/music/bed.wav") return true;
+      const m = /^assets\/voice\/(.+)\.wav$/.exec(rel);
       return m && fixture.has(m[1]);
     };
     if (fixture.size) warnings.push(`${fixture.size} lines have fixture narration without audio; run: avatars voice ${id} before rendering`);
@@ -317,6 +321,11 @@ export async function checkEpisode(project, id, opts = {}) {
   }
 
   if (!opts.quick) {
+    try {
+      await prepareMusic(r, ep);
+    } catch (e) {
+      errors.push(`music: ${e.message}`);
+    }
     try {
       hyperframes(["lint"], dir);
     } catch {

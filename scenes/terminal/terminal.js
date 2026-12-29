@@ -97,6 +97,12 @@
   }
   S.terminal = terminal;
 
+  // Key clicks while a command is typed, and one for its Enter.
+  function typingSounds(ctx, cmd, at, cps, enter) {
+    for (let j = 0; j < cmd.length; j += 2) ctx.sound(at + (j + 1) / cps, "key");
+    ctx.sound(enter, "enter");
+  }
+
   // A scene that plays a recording of `avatars record` (Avatars.data.recordings)
   // instead of typed output. Steps: { run: n } plays the nth command of the
   // recording; { mark }, { ff } and { clear } work as for typed steps.
@@ -135,9 +141,11 @@
       if (st.mark) marks.push({ at, text: st.mark, until: st.until != null ? ctx.time(st.until) : null });
       if (st.ff) badges.push({ at, text: st.ff, hold: st.hold || T.num("terminal.ff-hold") });
       if (st.clear) clears.push([at, "\x1b[H\x1b[2J"]);
+      if (st.sound) ctx.sound(at, st.sound);
     }
     const plan = A.vt.schedule(runs, { cps, maxReal: T.num("terminal.max-real") });
     plan.feed = plan.feed.concat(clears).sort((a, b) => a[0] - b[0]);
+    for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
 
     // Fit the font to the recorded screen.
     const advance = T.num("font.mono-advance");
@@ -176,6 +184,8 @@
         if (st.until != null) step.until = ctx.time(st.until);
         delete step.after;
         delete step.delay;
+        if (st.cmd != null) typingSounds(ctx, st.cmd, at, cps, at + st.cmd.length / cps);
+        if (st.sound) ctx.sound(at, st.sound);
         prevEnd = st.cmd != null ? at + st.cmd.length / cps : at;
         if (st.cmd != null && glance) glance(at, Math.max(0.8, st.cmd.length / cps + 0.4));
         return step;

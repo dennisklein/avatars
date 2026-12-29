@@ -49,6 +49,7 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 | Project | a consumer: configuration, brand, lexicon, checks and episodes | outside this repository (`examples/demo/` is one) |
 | Recording | a real shell session as an asciicast v3 file, made by `avatars record` from a spec | `episodes/<id>/recordings/` |
 | Capture | stills of a web page with the positions of named elements, made by `avatars capture` from a spec | `episodes/<id>/captures/` |
+| Music bed | sound synthesized from an episode's timeline, lowered under the narration | `assets/music/`, generated |
 | Episode | one video: `script.json` (narration), `index.html` (a chain of scene calls), optional `episode.json` | the project (`episodes/<id>/`) |
 
 ## Repository layout
@@ -237,6 +238,7 @@ manifest.
   bases:  { "anime-600x800": { /* base.json */ } },
   parts:  { "hair/long-bangs": { /* part.json */ }, ... },
   // only when the episode has them
+  music: { style: "lofi", level: -24, duck: 8, accents: true },
   recordings: { session: { cols, rows, title, intro, commands: [{ cmd, events: [[seconds, text]] }] } },
   captures: { status: { viewport: [w, h], shots: { name: { images, every?, marks: { name: [x, y, w, h] }, address } } } },
 }
@@ -919,6 +921,20 @@ The bundle carries the parsed recordings and captures as
 `scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
 and the scene options.
 
+## Music
+
+`music` in `avatars.json` or `episode.json` (`true`, or `{ style, level,
+duck, accents }`) turns the bed on; `false` or `null` turns it off for an
+episode. `done()` then adds `<audio id="music-bed"
+src="assets/music/bed.wav">` over the whole episode. Every page publishes
+`window.__episode.sound = { energy: [[t, 0..3]], accents: [[t, kind]],
+speech: [[start, end]] }`, and `cli/lib/music.mjs` synthesizes the file from
+that plan with a fixed seed: a bed in one of four styles whose energy follows
+the scenes, accents (`key`, `enter`, `click`, `tick`, `whoosh`, `done`,
+`fail`), and ducking under the speech. `render`, `publish`, `ci`, `gallery
+--videos` and a full `check` write it; the render hash of an episode with
+music covers `music.mjs`.
+
 ## Voice
 
 The voice tool (`voice/avatar_voice.py`) turns `script.json` into one WAV and
@@ -1064,6 +1080,7 @@ other unknown keys are errors.
   "lexicons": ["en-us/core", "./lexicon.json"],
   "icons": ["core", "tech"],
   "scenes": [],
+  "music": null,
   "episodes": "episodes",
   "renders": "renders",
   "library": "library",
@@ -1077,7 +1094,7 @@ other unknown keys are errors.
 Every key is optional. The defaults: the host `sindy` in its default look,
 `midnight`, `landscape-1080p`, no brand, lexicons `["en-us/core"]`, icons
 `["core", "tech"]`, no project scenes, the directories `episodes`, `renders`
-and `library`, no tokens, no grounding, no checks, and `publish` into
+and `library`, no music, no tokens, no grounding, no checks, and `publish` into
 `publish/` for both.
 
 - A cast entry is `{ avatar, look, palette, options, voice }`: `palette`
@@ -1092,6 +1109,7 @@ and `library`, no tokens, no grounding, no checks, and `publish` into
   come from the package.
 - `lexicons` entries that start with `./` or `../` (or are absolute) are
   project files; the others are library packs.
+- `music` turns on the music bed ("Music" above).
 - `scenes` lists project scenes by id; each needs `<id>.js` and may have
   `<id>.css` and `tokens.json`.
 - `episodes/<id>/episode.json` (optional) overrides `cast` (merged per role
@@ -1133,6 +1151,7 @@ without one.
 | `fixture-voice ID…` | synthetic narration with plausible timings and no audio, for tests and layout work |
 | `record ID [NAME…]` | run `recordings/<name>.json`, write `<name>.cast` |
 | `capture ID [NAME…]` | run `captures/<name>.json`, write `captures/<name>/` |
+| `music ID…` | write `assets/music/bed.wav` |
 | `lint ID…` | HyperFrames lint |
 | `check ID… [--quick]` | manifests, fonts, contrast, timeline, warnings, narration, grounding, project checks; without `--quick` also lint and contact sheets |
 | `render ID… [--draft]` | `renders/<id>.mp4` with burned-in captions; needs voiced narration |
@@ -1168,7 +1187,7 @@ ids are lowercase letters, digits, dots, dashes and underscores.
 symbolic link counts as the file or directory it points to; dangling links
 and links back to a directory above are left out; skipping `vendor`,
 `renders`, `snapshots`, `.hyperframes` and `node_modules` anywhere, and
-`assets/voice`); the vendor files in bundle order; the JSON of the voice
+`assets/voice` and `assets/music`); the vendor files in bundle order; the JSON of the voice
 tool's `keys` for the episode (`{}` without lines); the HyperFrames version;
 and the source of `cli/lib/publish.mjs`.
 Nothing in it depends on where the project or the package are checked out,

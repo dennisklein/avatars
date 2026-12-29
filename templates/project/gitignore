@@ -4,6 +4,7 @@ node_modules/
 .hyperframes/
 **/vendor/
 **/assets/voice/
+**/assets/music/
 **/snapshots/
 renders/
 publish/
