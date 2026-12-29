@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"captions","type":"boolean","label":"Burned-in captions","default":true}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<title>Demo: a tall video</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/avatars.js"></script>
+<script src="assets/voice/lines.js"></script>
+<link rel="stylesheet" href="vendor/avatars.css" />
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("vendor/fonts/inter-400.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("vendor/fonts/inter-600.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700 800; src: url("vendor/fonts/inter-800.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("vendor/fonts/jetbrains-mono-400.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("vendor/fonts/jetbrains-mono-700.woff2") format("woff2"); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920"></div>
+<script>
+  // A portrait clip for phones: episode.json picks the format, and the page
+  // declares its size. The same scenes lay out in one column.
+  const tl = gsap.timeline({ paused: true });
+  Episode.create({ tl, id: "short", title: "Demo: a tall video", series: "Demo" })
+    .intro({ chapter: "One tip", kicker: "Demo", title: "Make it tall", say: "intro" })
+    .compare({
+      chapter: "Two shapes",
+      title: "Pick the shape",
+      say: "pick",
+      columns: [
+        { title: "landscape", icon: "globe", rows: [{ text: "for a page" }, { text: "1920 × 1080" }], at: "pick:wide" },
+        { title: "portrait", icon: "user", accent: true, rows: [{ text: "for a phone" }, { text: "1080 × 1920" }], at: "pick:tall" },
+      ],
+    })
+    .quiz({
+      chapter: "A question",
+      title: "Which line makes it tall?",
+      say: { id: "quiz", mood: "smug" },
+      options: ['"theme"', '"format"', '"cast"'],
+      answer: 2,
+      then: "why",
+    })
+    .outro({ chapter: "Wrap-up", say: "outro" })
+    .done();
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
