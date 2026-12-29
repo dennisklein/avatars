@@ -231,7 +231,7 @@ needs neither FFmpeg, the voice model nor a browser and skips setting them
 up:
 
 ```yaml
-- uses: actions/setup-node@<commit> # v7.0.0
+- uses: actions/setup-node@<commit> # v7.1.0
   with:
     node-version: 22
 - run: npm ci
