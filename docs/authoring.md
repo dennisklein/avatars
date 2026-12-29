@@ -17,7 +17,7 @@ npx avatars new episode first-steps --title "First steps"
 ```
 
 copies the episode template: an intro, a talk, a slide and an outro over four
-lines. `examples/demo/episodes/tour/` uses every scene, and each scene's
+lines. `examples/demo/episodes/tour/` and `change/` use every scene, and each scene's
 `README.md` in `scenes/<id>/` lists all its options. This guide covers what
 they share.
 

@@ -119,7 +119,7 @@ voice/           the text-to-speech tool (Python, Kokoro-82M)
 lexicons/        pronunciation packs en-us/core and en-us/hpc
 cli/             the avatars command and tools
 templates/       project and episode templates
-examples/demo/   a complete project with the episodes tour and wardrobe
+examples/demo/   a complete project with the episodes tour, change, acting and wardrobe
 gallery/         the pages of avatar sheets and the gallery
 site/            the documentation site and its explainer videos
 integrations/    Hugo shortcode, GitHub Actions composite action, Claude Code plugin

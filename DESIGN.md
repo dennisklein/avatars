@@ -66,7 +66,7 @@ voice/                   avatar_voice.py, engines/, requirements.txt, tests/ (Py
 lexicons/<lang>/         pronunciation packs: en-us/core.json, en-us/hpc.json, en-gb variants
 cli/                     avatars.mjs, lib/ (the commands), tools/ (frame-diff, mouth-stats, shot)
 templates/               project/ and episode/, copied by avatars new
-examples/demo/           a neutral project with two episodes; CI and the gallery use it
+examples/demo/           a neutral project with four episodes; CI and the gallery use it
 gallery/                 index.html, sheet.html, base.css, gallery.css and gallery.js: the pages avatars gallery and avatars sheet fill
 site/                    the documentation site: build.mjs, lib/, its pages and styles, and videos/, the project of its explainer videos
 integrations/            hugo/ (shortcode, stylesheet), github/render/ (composite action), claude-code/ (plugin setup)
@@ -87,9 +87,11 @@ and `.avatars-store/`, the render store of `ci`), `README.md`, `lexicon.json`,
 The brand's `wordmark` is the placeholder `brand`, short enough for the
 intro beside the presenter. `templates/episode` holds `script.json`,
 `index.html` and `hyperframes.json`. `examples/demo` is a project with the
-brand "Demo" and links on example.org, and two episodes: `tour` (every library
-scene, a scene registered by the page, terminal sessions of the `avatars`
-command, grounding against `docs/tour.md`) and `wardrobe` (its `episode.json`
+brand "Demo" and links on example.org, and four episodes: `tour` (a scene
+registered by the page and most library scenes, terminal sessions of the `avatars`
+command, grounding against `docs/tour.md`), `change` (one
+continuous picture with `canvas`, then `effect`), `acting` (Benny with every
+gesture) and `wardrobe` (its `episode.json`
 switches to the `blazer-glasses` look and the `daylight` theme).
 
 ## Runtime

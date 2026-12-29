@@ -55,7 +55,7 @@ describe("projects", () => {
 
   test("episodeIds lists directories with an index.html or a script.json", () => {
     assert.deepEqual(episodeIds(project), ["basic"]);
-    assert.deepEqual(episodeIds(loadProject(path.join(REPO, "examples", "demo"))), ["acting", "tour", "wardrobe"]);
+    assert.deepEqual(episodeIds(loadProject(path.join(REPO, "examples", "demo"))), ["acting", "change", "tour", "wardrobe"]);
   });
 
   test("an unknown episode is an error", () => {
