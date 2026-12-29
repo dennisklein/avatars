@@ -14,55 +14,16 @@
   @font-face { font-family: "Inter"; font-weight: 700 800; src: url("vendor/fonts/inter-800.woff2") format("woff2"); }
   @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("vendor/fonts/jetbrains-mono-400.woff2") format("woff2"); }
   @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("vendor/fonts/jetbrains-mono-700.woff2") format("woff2"); }
-
-  /* The compare scene (registered in the script below): two columns of short
-     rows. It uses only tokens, so it follows the episode's theme. */
-  .cmp { position: absolute; left: 120px; top: 300px; width: 1300px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .cmp-col { display: flex; flex-direction: column; padding: 30px 36px 14px; border-radius: var(--av-radius-4xl); background: var(--av-slide-bullet-bg); border: 2px solid var(--av-color-border); }
-  .cmp-col.accent { border-color: var(--av-color-accent); }
-  .cmp-head { display: flex; align-items: center; gap: 22px; padding-bottom: 22px; }
-  .cmp-head .icon { flex: none; width: 68px; height: 68px; border-radius: var(--av-radius-2xl); display: grid; place-items: center; background: var(--av-icon-bg); }
-  .cmp-head .icon svg { width: 40px; height: 40px; }
-  .cmp-name { font-family: var(--av-font-mono); font-size: var(--av-font-size-2xl); font-weight: var(--av-font-weight-bold); color: var(--av-color-text-strong); }
-  .cmp-row { display: flex; align-items: center; gap: 18px; padding: 20px 0; border-top: 2px solid var(--av-color-border-subtle); font-size: var(--av-font-size-lg); color: var(--av-color-text); }
-  .cmp-dot { flex: none; width: 12px; height: 12px; border-radius: var(--av-radius-circle); background: var(--av-color-text-muted); }
-  .cmp-col.accent .cmp-dot { background: var(--av-color-accent); }
 </style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080"></div>
 <script>
-  // The demo tour: how a project makes a video with this library, using every
-  // library scene and a scene of its own. docs/tour.md embeds the episode and
+  // The demo tour: how a project makes a video with this library, using most
+  // library scenes. docs/tour.md embeds the episode and
   // repeats every file and terminal line shown here; avatars check compares
   // them (grounding in avatars.json). The terminal session is a real run in a
   // project made by `avatars new project`.
-
-  // A scene of the page's own: two columns of rows on the slide frame, which
-  // brings the chapter label, title, corner shot, narration and cue timing.
-  //   .compare({ chapter, title, say, columns: [{ title, icon, accent, at, rows: [{ text, at }] }] })
-  Avatars.scenes.register("compare", function compare(ctx, o) {
-    const f = ctx.slideFrame("compare", o);
-    const items = [];
-    const cols = (o.columns || []).map((c) => {
-      const head = ctx.h("div", { class: "cmp-head" }, [ctx.icon(c.icon), ctx.h("div", { class: "cmp-name", text: c.title })]);
-      items.push({ spec: c, el: head });
-      const rows = (c.rows || []).map((r) => {
-        const row = ctx.h("div", { class: "cmp-row" }, [ctx.h("span", { class: "cmp-dot" }), document.createTextNode(r.text)]);
-        items.push({ spec: r, el: row });
-        return row;
-      });
-      return ctx.h("div", { class: "cmp-col" + (c.accent ? " accent" : "") }, [head, ...rows]);
-    });
-    f.el.append(ctx.h("div", { class: "cmp" }, cols));
-    Scenes.enter(ctx.tl, cols, f.t + 0.7, { stagger: 0.15 });
-    f.narrate();
-    items.forEach((it, i) => {
-      const at = f.cue(it.spec, i);
-      Scenes.enter(ctx.tl, it.el, at, { y: 24 });
-      if (it.spec.at != null) ctx.glance(at, 0.8, -0.6, 0.1);
-    });
-  });
 
   // avatars.json of this project.
   const PROJECT = [
