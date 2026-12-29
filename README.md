@@ -54,7 +54,8 @@ npx avatars publish first-steps         # web video (AV1, Opus), poster, WebVTT 
 `npx avatars fixture-voice first-steps` gives an episode made-up timings
 without the speech model, which is enough for `check` while you lay out
 scenes; `render` and `publish` need the real voice.
-[docs/authoring.md](docs/authoring.md) explains how to write an episode and
+[docs/how-it-works.md](docs/how-it-works.md) explains the stack,
+[docs/authoring.md](docs/authoring.md) how to write an episode and
 [docs/pipeline.md](docs/pipeline.md) how to publish it on a docs site and
 render it in CI.
 
