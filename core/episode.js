@@ -62,7 +62,7 @@
   // The accents of the music bed, and how busy it is under each kind of scene
   // (0 calm .. 3 full); a scene's `energy` option overrides that.
   const SOUNDS = ["key", "enter", "click", "tick", "whoosh", "done", "fail"];
-  const ENERGY = { intro: 0.5, outro: 0.5, talk: 1, slide: 1.5, diagram: 2, code: 2, terminal: 2, "terminal-wide": 2, browser: 2, canvas: 1.5, effect: 2 };
+  const ENERGY = { intro: 0.5, outro: 0.5, talk: 1, slide: 1.5, diagram: 2, code: 2, terminal: 2, "terminal-wide": 2, browser: 2, canvas: 1.5, effect: 2, sequence: 1.5, diff: 2, quiz: 1, board: 1.5, chart: 1.5, compare: 1.5, dialog: 1 };
 
   // Words match cues ignoring case and punctuation, as in Scenes.planner.
   const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -138,18 +138,34 @@
     const shots = []; // { t, name }: the shot from each move's start
     const sounds = []; // [time, kind]: accents for the music bed
     const energy = []; // [scene start, 0..3]: how busy the music is
+    const pauses = []; // { start, end }: silences a scene means, for `avatars check`
+    // Presenters beside the host, by role: their acting tracks and the frames
+    // scenes placed them in. The host's tracks are the arrays above.
+    const guests = new Map();
     let shotName = null;
     let shotEnd = 0; // when the last presenter move ends
     let sceneCount = 0;
 
     // Layers above the scenes: presenter, name tag, captions, fade.
-    const stage = h("div", { class: "presenter-stage" });
-    const front = h("div", { class: "presenter-stage" });
-    const frame = h("div", { class: "presenter-frame", "data-role": "host" }, [
-      h("div", { class: "presenter-crop" }, [h("div", { class: "presenter-bg" }), stage]),
-      h("div", { class: "presenter-ring" }),
-      h("div", { class: "presenter-front" }, [front]),
-    ]);
+    function presenterFrame(role) {
+      const stage = h("div", { class: "presenter-stage" });
+      const front = h("div", { class: "presenter-stage" });
+      const frame = h("div", { class: "presenter-frame", "data-role": role }, [
+        h("div", { class: "presenter-crop" }, [h("div", { class: "presenter-bg" }), stage]),
+        h("div", { class: "presenter-ring" }),
+        h("div", { class: "presenter-front" }, [front]),
+      ]);
+      return { frame, stage, front };
+    }
+    const { frame, stage, front } = presenterFrame("host");
+    const hostTracks = { expressions, gaze, gestures };
+    // The acting tracks of a role; the host's without one.
+    function tracksOf(role) {
+      if (!role || role === "host") return hostTracks;
+      if (!(data.cast && data.cast[role])) throw new Error(`the cast has no role "${role}" (roles: ${Object.keys(data.cast || {}).join(", ")})`);
+      if (!guests.has(role)) guests.set(role, { expressions: [{ t: 0, name: "happy" }], gaze: [{ t: 0, x: 0, y: 0 }], gestures: [], frames: [] });
+      return guests.get(role);
+    }
     const captionsEl = h("div", { id: "captions" });
     const blackout = h("div", { id: "blackout" });
     root.appendChild(frame);
@@ -179,23 +195,25 @@
     };
 
     // ---- acting ----
-    const feel = (at, mood, blend) => expressions.push({ t: time(at), name: mood, blend });
-    const look = (at, x, y) => gaze.push({ t: time(at), x, y: y || 0 });
-    // o: { side: "left" | "right", count: 1..5, at: what the gesture aims at }.
+    const feel = (at, mood, blend, role) => tracksOf(role).expressions.push({ t: time(at), name: mood, blend });
+    const look = (at, x, y, role) => tracksOf(role).gaze.push({ t: time(at), x, y: y || 0 });
+    // o: { side: "left" | "right", count: 1..5, at: what the gesture aims at,
+    // role: who makes it (default the host) }.
     const gesture = (at, name, dur, o) => {
       o = o || {};
       const g = { t: time(at), name, dur: dur || 2.2 };
       if (o.side) g.side = o.side;
       if (o.count != null) g.count = o.count;
       if (o.at != null) g.target = target(o.at);
-      gestures.push(g);
+      tracksOf(o.role).gestures.push(g);
+      return g;
     };
-    const wave = (at, dur) => gesture(at, "wave", dur || 2.2);
+    const wave = (at, dur, role) => {
+      gesture(at, "wave", dur || 2.2, { role });
+    };
     // Point at something on screen and look at it, then back to the camera.
-    const point = (at, what, dur) => {
-      gesture(at, "point", dur, { at: what });
-      const g = gestures[gestures.length - 1];
-      g.look = true;
+    const point = (at, what, dur, role) => {
+      gesture(at, "point", dur, { at: what, role }).look = true;
     };
 
     // ---- what is on screen ----
@@ -249,7 +267,8 @@
     }
     // The gestures as the performer takes them: in the shot on screen while
     // they are held, aimed in base units, with the arm on the content's side.
-    function stagedGestures() {
+    function stagedGestures(who) {
+      const { frame, shots, gestures, gaze } = who;
       const base = S.baseOf(frame);
       const width = (data.format && data.format.width) || root.offsetWidth;
       const [fx, fy] = (base.anchors && base.anchors.face && base.anchors.face.center) || [0, 0];
@@ -276,7 +295,7 @@
             gaze.push({ t: g.t, to });
             // Back to the camera, unless another target follows.
             const back = g.t + Math.min(g.dur, 1.2);
-            if (!gestures.some((o) => o !== g && o.look && o.t >= g.t && o.t <= back)) look(back, 0, 0);
+            if (!gestures.some((o) => o !== g && o.look && o.t >= g.t && o.t <= back)) gaze.push({ t: back, x: 0, y: 0 });
           }
         } else if (!out.side && (g.name === "point" || g.name === "present")) {
           out.side = s.frame.left + s.frame.width / 2 > width / 2 ? "left" : "right";
@@ -291,6 +310,29 @@
       look(t, x == null ? -0.7 : x, y == null ? 0.1 : y);
       look(t + (hold || 0.8), 0, 0);
     };
+    // Glance at a place on the page, from where the host's shot stands.
+    const glanceTo = (at, p, hold) => {
+      const shot = data.format && data.format.shots && data.format.shots[shotName];
+      if (!shot || shotName === "hidden") return;
+      const c = shot.frame;
+      const to = (v, far, lo, hi) => Math.max(lo, Math.min(hi, v / far));
+      glance(at, hold, to(p.x - c.left - c.width / 2, 1400, -0.9, 0.9), to(p.y - c.top - c.height / 2, 900, -0.5, 0.3));
+    };
+    // A silence the scene means, such as time to think.
+    const pause = (start, end) => {
+      pauses.push({ start: time(start), end: time(end) });
+    };
+    // A second presenter inside `parent` (a scene's section), standing in the
+    // shot `name`. It speaks the narration lines of its role.
+    function addPresenter(role, parent, name) {
+      if (role === "host") throw new Error("the host is on every scene; name another role of the cast");
+      const who = tracksOf(role);
+      const view = presenterFrame(role);
+      parent.appendChild(view.frame);
+      S.shot(tl, view.frame, name, 0);
+      who.frames.push(Object.assign(view, { shot: name, parent }));
+      return view.frame;
+    }
 
     function say(items, defaultMood, gap) {
       const list = [].concat(items || []);
@@ -299,14 +341,20 @@
         const spec = typeof item === "string" ? { id: item } : item;
         const last = i === list.length - 1;
         const s = P.say(spec.id, { gap: spec.gap != null ? spec.gap : last ? (gap != null ? gap : 0.2) : 0.25 });
-        if (spec.mood || defaultMood) feel(s.start, spec.mood || defaultMood);
-        for (const [word, mood] of Object.entries(spec.cues || {})) feel(`${spec.id}:${word}`, mood);
-        for (const [word, x] of Object.entries(spec.look || {})) look(`${spec.id}:${word}`, x === "camera" ? 0 : x);
+        // A line of another role is that presenter's acting.
+        const role = s.line.role;
+        if (role && role !== "host") {
+          const scene = scenes[scenes.length - 1];
+          if (!tracksOf(role).frames.some((f) => f.parent === scene)) console.warn(`line "${spec.id}" is spoken by the ${role}, who is not on screen (the dialog scene shows both)`);
+        }
+        if (spec.mood || defaultMood) feel(s.start, spec.mood || defaultMood, undefined, role);
+        for (const [word, mood] of Object.entries(spec.cues || {})) feel(`${spec.id}:${word}`, mood, undefined, role);
+        for (const [word, x] of Object.entries(spec.look || {})) look(`${spec.id}:${word}`, x === "camera" ? 0 : x, 0, role);
         // { word: "count" } or { word: { name, dur, side, count, at } }
         for (const [word, g] of Object.entries(spec.gestures || {})) {
-          if (typeof g === "string") gesture(`${spec.id}:${word}`, g);
-          else if (g.name === "point") point(`${spec.id}:${word}`, g.at, g.dur);
-          else gesture(`${spec.id}:${word}`, g.name, g.dur, g);
+          if (typeof g === "string") gesture(`${spec.id}:${word}`, g, undefined, { role });
+          else if (g.name === "point") point(`${spec.id}:${word}`, g.at, g.dur, role);
+          else gesture(`${spec.id}:${word}`, g.name, g.dur, Object.assign({ role }, g));
         }
         out.push(s);
       });
@@ -409,13 +457,23 @@
       // The music bed that the CLI writes before a render (avatars.json
       // "music"); the narration's <audio> elements are mixed over it.
       if (data.music) root.appendChild(h("audio", { id: "music-bed", src: "assets/music/bed.wav", "data-start": "0", "data-duration": END.toFixed(3) }));
-      const acts = stagedGestures(); // adds glances, so before the gaze is used
-      const host = A.createPresenter("host", stage, { speech: P.speech(), expressions, gaze, gestures: acts, seed: opts.seed || member.seed || 11, maxDuration: END + 5 }, { front });
-      const list = [host.render, ...renderers];
+      // Staging adds glances, so it comes before the gaze is used.
+      const acts = stagedGestures({ frame, shots, gestures, gaze });
+      const host = A.createPresenter("host", stage, { speech: P.speech("host"), expressions, gaze, gestures: acts, seed: opts.seed || member.seed || 11, maxDuration: END + 5 }, { front });
+      const list = [host.render];
+      for (const [role, who] of guests) {
+        for (const view of who.frames) {
+          const own = who.gaze.slice();
+          const staged = stagedGestures({ frame: view.frame, shots: [{ t: 0, name: view.shot }], gestures: who.gestures, gaze: own });
+          const guest = A.createPresenter(role, view.stage, { speech: P.speech(role), expressions: who.expressions, gaze: own, gestures: staged, maxDuration: END + 5 }, { front: view.front });
+          list.push(guest.render);
+        }
+      }
+      list.push(...renderers);
       // Docs renders turn burned-in captions off and ship a WebVTT track instead.
       if (S.vars({ captions: true }).captions) list.push(S.captions(captionsEl, P.said));
       S.clock(tl, END, list);
-      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, layouts, terminal: shown, sounds, energy });
+      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, layouts, pauses, terminal: shown, sounds, energy });
       return tl;
     }
 
@@ -435,12 +493,15 @@
       feel,
       look,
       glance,
+      glanceTo,
       gesture,
       point,
       object,
       wave,
       sound,
       say,
+      pause,
+      addPresenter,
       begin,
       slideFrame,
       chapterLabel,
@@ -492,6 +553,7 @@
       })),
       lines: meta.said.map((s) => ({ id: s.id, text: s.line.text, start: r3(s.start), end: r3(s.end) })),
       layouts: (meta.layouts || []).map((l) => ({ name: l.name, start: r3(l.start) })),
+      pauses: (meta.pauses || []).map((p) => ({ start: r3(p.start), end: r3(p.end) })),
       terminal: meta.terminal || [],
       // What the music bed is made from (avatars music).
       sound: {

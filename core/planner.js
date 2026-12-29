@@ -54,8 +54,11 @@
         return item;
       },
       said,
-      speech() {
-        return said.map((s) => ({ offset: s.start, visemes: s.line.visemes, envelope: s.line.envelope }));
+      // The speech of one role's lines, or of all without a role.
+      speech(role) {
+        return said
+          .filter((s) => !role || (s.line.role || "host") === role)
+          .map((s) => ({ offset: s.start, visemes: s.line.visemes, envelope: s.line.envelope }));
       },
       // Framework-owned <audio> clips, one per spoken line.
       audio(root, dir) {

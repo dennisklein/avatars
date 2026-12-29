@@ -285,7 +285,10 @@ export async function checkEpisode(project, id, opts = {}) {
     }
   }
   for (let i = 1; i < ep.lines.length; i++) {
-    const gap = ep.lines[i].start - ep.lines[i - 1].end;
+    // Less the silence a scene means (a quiz's time to think).
+    const [from, to] = [ep.lines[i - 1].end, ep.lines[i].start];
+    const meant = (ep.pauses || []).reduce((sum, p) => sum + Math.max(0, Math.min(p.end, to) - Math.max(p.start, from)), 0);
+    const gap = to - from - meant;
     if (gap > DEAD_AIR) warnings.push(`${gap.toFixed(1)} s without narration before "${ep.lines[i].id}" at ${clock(ep.lines[i].start)}`);
   }
 

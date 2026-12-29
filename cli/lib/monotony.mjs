@@ -31,7 +31,7 @@ export function samplePicture(step) {
   tl.pause();
   for (let i = 0; i * step < duration; i++) {
     tl.totalTime(i * step);
-    const frame = document.querySelector(".presenter-frame");
+    const frame = document.querySelector('.presenter-frame[data-role="host"]');
     const box = frame && frame.getBoundingClientRect();
     const large = !!box && box.height > 0.6 * height && box.top < height;
     const scenes = [...document.querySelectorAll(".scene")].filter((s) => getComputedStyle(s).visibility !== "hidden");

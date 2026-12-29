@@ -43,7 +43,7 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 | Part | a drawable piece filling one or more slots, painted with palette roles | `parts/<category>/<name>/`, `avatars/<id>/parts/<name>/` |
 | Avatar | an instructor: identity parts, palette, moods, temperament, voice, character bible | `avatars/<id>/` |
 | Look | one dressing of an avatar: wardrobe parts plus colourways, palette and options | `avatars/<id>/looks/<name>.json` |
-| Cast | the presenters of an episode by role (`host`) | `avatars.json`, `episode.json` |
+| Cast | the presenters of an episode by role (`host`, and others such as `guest`) | `avatars.json`, `episode.json` |
 | Voice preset | engine, voice blend, speed, language and pitch of an avatar | `avatars/<id>/voice.json` |
 | Lexicon | pronunciation overrides, merged in layers | `lexicons/<lang>/<pack>.json`, `avatars/<id>/lexicon.json`, the project |
 | Project | a consumer: configuration, brand, lexicon, checks and episodes | outside this repository (`examples/demo/` is one) |
@@ -189,6 +189,7 @@ id="s<n>-<kind>">` per scene in order (`kind` is the scene name;
   rig's `<svg>`), `.presenter-ring` and `.presenter-front` (a second
   `.presenter-stage` with the arms and symbols, which reach past the frame);
 - the talk scene's name tag `.lower-third`;
+  a `dialog` section holds a second `.presenter-frame` for its guest;
 - `#captions`, a `.cap-box` of `span.cap-w` words, `.on` once spoken;
 - `#blackout`, the final fade;
 - one `<audio id="vo-<line>" data-start data-duration>` per spoken line,
@@ -201,9 +202,9 @@ are part of the episode CSS contract: pages may style them.
 
 `done()` publishes `window.__episode = { id, title, duration, chapters:
 [{ title, start }], cues: [{ start, end, text }], lines: [{ id, text, start,
-end }], layouts: [{ name, start }], terminal }` for the CLI: chapters for the
+end }], layouts: [{ name, start }], pauses: [{ start, end }], terminal }` for the CLI: chapters for the
 player, caption cues for WebVTT, line spans, the layouts for the monotony check
-(a scene's kind, and `<kind>:<targets>` after a camera move) and the terminal and code content (`terminal`: `{ cmd, at }`
+(a scene's kind, `<kind>:<targets>` after a camera move and `quiz:answer`), the silences a scene means and the terminal and code content (`terminal`: `{ cmd, at }`
 and `{ out, at, code? }` items) for `avatars check`. A page may add
 `window.__episode.presenter = { name, disclosure }` for the published
 manifest.
@@ -247,8 +248,8 @@ manifest.
 
 The narration is `window.AVATAR_LINES` from `assets/voice/lines.js`, or the
 `lines` option of `Episode.create`. `Scenes.planner(lines)` lays lines out on
-the timeline with a cursor: `t`, `at(t)`, `wait(d)`, `say(id, { gap })` →
-`{ id, line, start, end, word(q, n), wordEnd(q, n) }`, `said`, `speech()` and
+the timeline with a cursor (a line's `role` names who speaks it): `t`, `at(t)`, `wait(d)`, `say(id, { gap })` →
+`{ id, line, start, end, word(q, n), wordEnd(q, n) }`, `said`, `speech(role)` and
 `audio(root, dir)`. `Scenes.clock(tl, duration, renderers)` adds one tween
 that calls every renderer with the timeline time, so per-frame content
 (presenter, captions, terminals) renders at any seek.
@@ -830,7 +831,10 @@ The scene context:
 | `h(tag, attrs, children)`, `svg(tag, attrs, children)` | create HTML and SVG elements (`attrs`: `class`, `text`, `html`, `style` or attributes) |
 | `icon(name)` | an icon tile element |
 | `time(ref)`, `lineEnd(id)` | resolve a time reference, end of a said line |
-| `feel(at, mood, blend)`, `look(at, x, y)`, `glance(at, hold, x, y)`, `gesture(at, name, dur, o)`, `point(at, what, dur)`, `wave(at, dur)` | acting |
+| `feel(at, mood, blend, role)`, `look(at, x, y, role)`, `glance(at, hold, x, y)`, `gesture(at, name, dur, o)`, `point(at, what, dur, role)`, `wave(at, dur, role)` | acting; `role` (also `o.role`) is another presenter than the host |
+| `glanceTo(at, { x, y }, hold)` | the host glances at a place on the page |
+| `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
+| `pause(start, end)` | a silence the scene means, which `check` does not count as dead air |
 | `object(name, what)` | name something on screen, so gestures can aim at it |
 | `say(items, mood, gap)` | narrate lines (`docs/authoring.md`) |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
@@ -890,8 +894,12 @@ Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
 `canvas`, `effect`, `browser`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
-builder and gets the full scene context (`examples/demo/episodes/tour`
-registers `compare` on `ctx.slideFrame`).
+builder and gets the full scene context.
+
+A line whose `script.json` entry names a `role` is spoken by that role of the
+cast: its mouth moves with it, and the moods, gaze and gestures of its `say`
+item are that presenter's. A `dialog` scene shows the host and one such
+presenter.
 
 The canvas scene draws one picture in world pixels and moves a camera over it.
 All its times are resolved while it is built, and one renderer computes the
@@ -1226,7 +1234,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   not list, text cut off in nodes of a diagram or a canvas, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
-  script lines never said, more than 2.5 s without narration between two
+  script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two
   lines, monotony (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
