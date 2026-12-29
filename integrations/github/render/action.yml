@@ -52,7 +52,7 @@ runs:
         CACHE_KEY: ${{ inputs.cache-key-prefix }}
       run: |
         if ! pkg=$(node -p "require('path').dirname(require.resolve('@dennisklein/avatars/package.json'))"); then
-          echo "::error::@dennisklein/avatars is not installed in ${PWD}; set up Node 22 and run npm ci there first"
+          echo "::error::@dennisklein/avatars is not installed in ${PWD}; set up Node 22.19 or later and run npm ci there first"
           exit 1
         fi
         # HyperFrames as the package resolves it, as cli/lib/run.mjs does.
@@ -83,7 +83,7 @@ runs:
 
     - name: Set up Python
       id: python
-      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 

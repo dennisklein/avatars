@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Tutorial videos of {{title}}, made with the avatars library",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19"
   },
   "scripts": {
     "voice-setup": "avatars voice-setup",

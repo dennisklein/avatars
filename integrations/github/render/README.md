@@ -41,7 +41,7 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 - A Linux runner with `apt-get` (`ubuntu-24.04`, whose FFmpeg has every
   encoder needed), or `install-ffmpeg: "false"` and FFmpeg with libx264,
   libsvtav1 and libopus on the `PATH`.
-- Node 22 and the project's npm dependencies installed in the project
+- Node 22.19 or later and the project's npm dependencies installed in the project
   directory before the action runs (`actions/setup-node`, then `npm ci`).
 - `publish` in `avatars.json` pointing where the site expects the files, and
   at least one episode with an `index.html`.
@@ -118,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -141,7 +141,7 @@ jobs:
         working-directory: docs
         run: hugo --minify --destination "$RUNNER_TEMP/site"
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
 
