@@ -25,6 +25,7 @@ AVATARS_VOICE_CACHE sets the model directory (default ~/.cache/avatars-voice).
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -39,8 +40,10 @@ from engines import EngineError, Timing
 
 CACHE = Path(os.environ.get("AVATARS_VOICE_CACHE") or Path.home() / ".cache" / "avatars-voice").expanduser()
 # Part of every cache key: change it when this tool turns the same input into other audio or line JSON.
-FORMAT = "avatar-voice/1"
+FORMAT = "avatar-voice/2"
 ENVELOPE_FPS = 100
+LOUDNESS = -18.0  # LUFS of every line (ITU-R BS.1770)
+CEILING = 0.89  # highest sample of a line, -1 dBFS
 SAMPLE = "Hi there! Let's build something together, one step at a time. Ready? Let's go!"
 
 # Phoneme -> viseme (see VISEMES in core/performer.js). Kokoro's vocabulary also
@@ -370,6 +373,75 @@ def pitch_shift(audio, sr, semitones):
     return np.pad(out, (0, len(audio) - len(out)))
 
 
+def k_weighted(audio, sr):
+    """The audio as BS.1770 loudness hears it: a high shelf, then a high pass."""
+    np = numpy()
+
+    def biquad(f0, q, b, z):
+        k = math.tan(math.pi * f0 / sr)
+        a = (1 + k / q + k * k, 2 * (k * k - 1), 1 - k / q + k * k)
+        return np.polyval(b(k)[::-1], z) / np.polyval(a[::-1], z)
+
+    def shelf(k, q=0.7071752, gain=10 ** (3.99984385 / 20)):
+        mid = gain**0.4996667742
+        return (gain + mid * k / q + k * k, 2 * (k * k - gain), gain - mid * k / q + k * k)
+
+    def pass_high(k, q=0.5003270):
+        a0 = 1 + k / q + k * k
+        return (a0, -2 * a0, a0)
+
+    n = len(audio) + sr  # room for the filters to ring out
+    z = np.exp(-2j * np.pi * np.fft.rfftfreq(n))
+    h = biquad(1681.9744510, 0.7071752, shelf, z) * biquad(38.1354709, 0.5003270, pass_high, z)
+    return np.fft.irfft(np.fft.rfft(audio, n) * h, n)[: len(audio)]
+
+
+def loudness(audio, sr):
+    """Integrated loudness in LUFS: 400 ms blocks, pauses gated out. None for silence."""
+    np = numpy()
+    if not len(audio):
+        return None
+    power = k_weighted(audio, sr) ** 2
+    size, hop = min(len(power), int(0.4 * sr)), int(0.1 * sr)
+    blocks = np.array([power[i : i + size].mean() for i in range(0, len(power) - size + 1, hop)])
+    blocks = blocks[blocks > 10 ** ((-70 + 0.691) / 10)]
+    if not len(blocks):
+        return None
+    blocks = blocks[blocks > blocks.mean() / 10]  # 10 LU under the mean
+    return float(-0.691 + 10 * np.log10(blocks.mean()))
+
+
+def limit(audio, sr):
+    """Turn down only the few milliseconds around a peak above the ceiling."""
+    np = numpy()
+    size = max(1, sr // 1000)
+    padded = np.pad(np.abs(audio), (0, -len(audio) % size))
+    gain = np.minimum(1.0, CEILING / np.maximum(padded.reshape(-1, size).max(axis=1), 1e-9))
+    if not len(gain) or gain.min() >= 1:
+        return audio
+
+    def spread(x, r, f):
+        return f(np.lib.stride_tricks.sliding_window_view(np.pad(x, r, mode="edge"), 2 * r + 1), axis=1)
+
+    # The minimum reaches further than the average, so no block gets more than it may.
+    smooth = spread(spread(gain, 5, np.min), 4, np.mean)
+    at = np.arange(len(smooth)) * size + (size - 1) / 2
+    return np.clip(audio * np.interp(np.arange(len(audio)), at, smooth), -CEILING, CEILING)
+
+
+def level(audio, sr):
+    """Every line equally loud: gain to LOUDNESS, peaks held under CEILING."""
+    np = numpy()
+    now = loudness(audio, sr)
+    if now is None:
+        return audio
+    gain = LOUDNESS - now
+    for _ in range(3):  # the limiter takes a little loudness back
+        out = limit(audio * 10 ** (gain / 20), sr)
+        gain += LOUDNESS - loudness(out, sr)
+    return out.astype(np.float32)
+
+
 def with_ext(base, ext):
     # Not Path.with_suffix: a dot in a line id is part of its name.
     return base.parent / (base.name + ext)
@@ -381,9 +453,7 @@ def render(voice, text, base, lead=0.0, tail=0.15):
     items, phonemes, audio, sr, timings = voice.synth(text)
     if voice.preset.get("pitch"):
         audio = pitch_shift(audio, sr, voice.preset["pitch"])
-    peak = float(np.max(np.abs(audio))) if len(audio) else 0
-    if peak > 0:
-        audio = audio * (0.89 / peak)  # -1 dBFS peak
+    audio = level(audio, sr)
     pad0 = np.zeros(int(lead * sr), dtype=np.float32)
     pad1 = np.zeros(int(tail * sr), dtype=np.float32)
     audio = np.concatenate([pad0, audio, pad1])

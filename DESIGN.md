@@ -959,8 +959,9 @@ and contain no `/`, `\`, `?`, `#` or `%`, because the page loads
 cache key as `hash`), then `index.json` (`[{ id, duration, text }]`) and
 `lines.js` (`window.AVATAR_LINES = { id: line JSON without phonemes }`).
 Lines whose key and WAV are unchanged are not voiced again; `--force` voices
-every line. The audio is normalised to a -1 dBFS peak and ends with 0.15 s of
-silence. Every engine produces the same line JSON:
+every line. Every line has the same integrated loudness, -18 LUFS (ITU-R
+BS.1770); a limiter holds its samples under -1 dBFS, so one sharp peak does
+not make a line quieter. The audio ends with 0.15 s of silence. Every engine produces the same line JSON:
 
 ```json
 {
