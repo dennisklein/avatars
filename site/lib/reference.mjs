@@ -176,6 +176,8 @@ them.
 ${table(["Viseme", ...shape.map(code)], Object.entries(v.visemes).map(([n, m]) => [code(n), ...shape.map((k) => num(m, k))]))}
 ## Gestures
 
+{{embed:gestures}}
+
 A base lists the gestures that it can draw. Call one with
 \`.gesture("intro:Hi", "wave")\`.
 
@@ -189,6 +191,7 @@ their meaning.
 ${table(["Key", "Default"], Object.entries(v.temperament).map(([k, n]) => [code(k), code(JSON.stringify(n))]))}`,
     embeds: {
       moods: () => `<div class="poses">${Object.keys(v.moods).map((m) => pose({ mood: m }, m)).join("")}</div>`,
+      gestures: () => `<div class="poses">${[...new Set(bases.flatMap((b) => b.gestures))].map((g) => pose({ mood: "happy", gesture: g }, g)).join("")}</div>`,
       visemes: () => `<div class="poses mouths">${Object.keys(v.visemes).map((m) => pose({ mood: "neutral", viseme: m }, m)).join("")}</div>`,
     },
   };

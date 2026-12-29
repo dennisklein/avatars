@@ -77,7 +77,7 @@ function stage(model, links) {
       <div class="actions" data-actions></div>
       <p class="caption" data-caption aria-live="polite"></p>
       <figure class="snippet"><figcaption>Use this look in <code>avatars.json</code></figcaption><pre><code data-snippet></code></pre></figure>
-      <p class="more" data-more>${links.avatar ? `<a data-avatar-link href="${esc(links.avatar(a.id))}">Parts, palette and voice</a>` : ""}<a data-sheet="expr" href="#">Mood sheet (PNG)</a><a data-sheet="visemes" href="#">Mouth sheet (PNG)</a></p>
+      <p class="more" data-more>${links.avatar ? `<a data-avatar-link href="${esc(links.avatar(a.id))}">Parts, palette and voice</a>` : ""}<a data-sheet="expr" href="#">Mood sheet (PNG)</a><a data-sheet="visemes" href="#">Mouth sheet (PNG)</a><a data-sheet="gestures" href="#">Gesture sheet (PNG)</a></p>
     </form>
   </div>
 </section>`;

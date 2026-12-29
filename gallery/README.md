@@ -19,6 +19,7 @@ The command writes:
 | `gallery.json` | what the page shows, as data |
 | `avatars/<avatar>-<look>-expr.png` | the avatar in every mood |
 | `avatars/<avatar>-<look>-visemes.png` | the avatar with every mouth shape |
+| `avatars/<avatar>-<look>-gestures.png` | the avatar with every gesture, in a wide shot and in the bubble |
 | `live/avatars.js` | the presenter runtime with every avatar and look in every theme |
 | `live/<avatar>.webm` | with `--videos`: the avatar's voice sample |
 | `episodes/<theme>/<episode>/scene-<n>-<scene>.jpg` | a still of each scene of each demo episode |
