@@ -1,0 +1,102 @@
+# canvas
+
+One continuous picture. Nodes stand in a world larger than the page, items
+travel between them, and the camera moves over it all. There is no cut, so the
+viewer sees that the thing that leaves one place is the thing that arrives at
+the next. One canvas can carry several chapters.
+
+```js
+.canvas({
+  chapter: "Two orders",
+  say: ["order", "cook", "serve"],
+  nodes: [
+    { id: "shell", pos: [0, 0], terminal: { title: "~/shop — bash", steps: [{ cmd: "make order", at: "order:order" }] } },
+    { id: "queue", title: "Queue", text: "first in, first out", place: true, pos: [840, 0] },
+    { id: "kitchen", title: "Kitchen", icon: "gear", pos: [1400, 0] },
+  ],
+  edges: [{ from: "shell", to: "queue" }, { from: "queue", to: "kitchen", flow: { at: "cook:cook" } }],
+  items: [
+    { id: "a", title: "order 1", in: "shell", at: "order:two" },
+    { id: "b", title: "order 2", in: "shell", at: "order:two+0.2" },
+  ],
+  moves: [
+    { item: ["a", "b"], to: "queue", at: "order:queue" },
+    { item: "a", to: "kitchen", at: "cook:first" },
+  ],
+  changes: [{ on: "kitchen", state: "accent", text: "busy", at: "cook:first+1", until: "serve:ready" }],
+  camera: [
+    { to: "shell" },
+    { to: ["shell", "queue"], at: "order:queue" },
+    { to: "all", at: "cook:first", chapter: "The kitchen" },
+  ],
+})
+```
+
+| | |
+| --- | --- |
+| Presenter | `mini`; the camera keeps its targets clear of `cornerR` and `cornerL` too |
+| Default transition in | `push` |
+
+## Options
+
+`chapter`, `label`, `say`, `mood` (`neutral`), `lead`, `transition`,
+`transitionDur`, `shot`, an optional `title` over the picture, and:
+
+| Option | Meaning |
+| --- | --- |
+| `nodes` | what stands in the world, see below |
+| `edges` | `[{ from, to, id, label, dashed, accent, arrow: "end" \| "none", at, flow }]`: curves between nodes; without `at` an edge comes with its later node; `flow: true` or `{ at, until, back, every }` runs dots along it |
+| `items` | `[{ id, title, text, icon, in, slot, size, plain, progress: { at, until }, at }]`: what travels; `in` names its first node, `plain: true` draws only text, `progress` fills a bar in the second line's place |
+| `moves` | `[{ item, to, at, dur, slot, stagger, arc }]`: `item` is an id or a list of ids, which leave `stagger` seconds (0.25) apart; `arc` is the height of the path in px |
+| `changes` | `[{ on, at, until, state, title, text, icon, cause }]`: a node, item or edge swells once and changes; see below |
+| `camera` | `[{ to, at, dur, zoom, margin, chapter }]`: `to` is a node id, a list of ids or `"all"`; the first entry, without `at`, is where the scene starts (default `"all"`); `chapter` starts a chapter as the camera leaves |
+
+All ids of a canvas are different, and each names its thing for `point`,
+`present` and `gestures`, which follow it under the camera. `point: true` on a
+node, a move or a change points at it in place of the glance.
+
+### Nodes
+
+`{ id, title, text, icon, pos: [x, y], size: [w, h], accent, at }`. `pos` is
+the centre in world pixels, one page pixel at zoom 1. A node without `at` is
+there from the start.
+
+- A **card** is a box with an icon and a title. It takes in an item that moves
+  to it, and an item that starts `in` it comes out when it moves. A card whose
+  height is more than 60 % of its width stacks its content.
+- A **place** (`place: true`) has its title above it and shows the items in it,
+  in rows from the top. An item takes the first free slot, or `slot`.
+- A **terminal** (`terminal: { title, steps, prompt, cps }`, with the steps of
+  the [terminal scene](../terminal/README.md)) shows items at its bottom.
+
+### Changes
+
+`state` is `accent`, `info`, `ok`, `warn`, `danger` or `off` (dimmed) and lasts
+until `until` or the next state. `title`, `text` and `icon` replace the
+thing's own until `until`; `title` and `text` need no state. `cause` is the id
+of a node: an arrow runs from it to the changed node, which changes when the
+arrow arrives. The arrow goes around nodes that stand in between. An edge is called `<from>-<to>` unless it has an `id`.
+
+A camera move or a move of an item never starts before the previous one of the
+same thing ends. The scene logs a warning for nodes that overlap, items that do
+not fit in their place and a view that is too small to read; a name that is not
+on the canvas is an error.
+
+## Geometry
+
+From the format (`format.json` `scenes.canvas`): `areas` per shot, the part of
+the page the camera fits its targets into, with `titledTop` as its top when
+there is a `title`; the default sizes of a `card`, `place`, `terminal` (with
+font limits) and `item`; `head`, the height of a title above a node; `pad` and
+`gap` of the slots; `edgeGap`; `margin` around the camera's targets; `zoom`,
+the smallest readable and the largest; and `dots`, the step of the ground.
+
+## Tokens
+
+`canvas.node-*`, `canvas.place-*`, `canvas.title-*`, `canvas.text-*`,
+`canvas.icon-radius`, `canvas.item-*`, `canvas.plain-color`, `canvas.bar`,
+`canvas.bar-bg`, `canvas.edge`, `canvas.edge-accent`, `canvas.flow`,
+`canvas.flow-every`, `canvas.flow-speed`, `canvas.cause`, `canvas.cause-dur`,
+`canvas.label-*`, `canvas.state-*`, `canvas.dot`, `canvas.camera-dur`,
+`canvas.move-dur`; shared: `icon.*`, `window.*`, `terminal.*`, `chapter.*`,
+`slide-title.*`.

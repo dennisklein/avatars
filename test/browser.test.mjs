@@ -264,8 +264,15 @@ describe("in a browser", { skip: SKIP }, () => {
         .terminal({ chapter: "Term", shot: "cornerL", say: "c", steps: [{ cmd: "ls", at: "c:one" }] })
         .code({ chapter: "Code", shot: "cornerL", title: "Code", file: "x.yaml", lang: "yaml", text: "a: 1", say: "d" })
         .outro({ chapter: "Bye", say: "e" })`,
-      mood: `.intro({ title: "Mood", say: "a" })
-        .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
+      // A canvas: an item goes to a place and into a card, under a camera.
+      picture: `.intro({ title: "Picture", say: "a" })
+        .canvas({ chapter: "Picture", say: ["b", "c"],
+          nodes: [{ id: "left", place: true, pos: [0, 0] }, { id: "mid", place: true, title: "Mid", pos: [900, 300] }, { id: "right", pos: [1700, 0] }],
+          edges: [{ from: "left", to: "mid" }, { from: "mid", to: "right", at: "c:terminal", flow: true }],
+          items: [{ id: "x", in: "left" }, { id: "y", in: "left" }],
+          moves: [{ item: ["x", "y"], to: "mid", at: "b:slide" }, { item: "x", to: "right", at: "c:one" }],
+          changes: [{ on: "mid", state: "ok", text: "full", at: "b:bullet", until: "c:command", cause: "left" }],
+          camera: [{ to: "left" }, { to: "mid", at: "b:one", chapter: "Mid" }, { to: "all", at: "c:Now" }] })
         .outro({ chapter: "Bye", say: "e" })`,
     };
     before(() => {
@@ -394,6 +401,44 @@ describe("in a browser", { skip: SKIP }, () => {
       }
       const differ = seen.shots.styles.filter((st, i) => st !== seen.plain.styles[i]);
       assert.deepEqual(differ.slice(0, 3), [], `${differ.length} of ${seen.shots.styles.length} times differ from the episode without shot`);
+    });
+
+    test("a canvas moves items between its nodes under the camera", async () => {
+      const { page, log } = await open("picture");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const got = await page.evaluate(() => {
+          const ep = window.__episode;
+          const tl = window.__timelines.main;
+          const line = (id) => ep.lines.find((l) => l.id === id);
+          const [left, mid] = document.querySelectorAll(".cv-place");
+          const [x, y] = document.querySelectorAll(".cv-item");
+          const inside = (a, b) => {
+            const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+            return p.left >= q.left && p.right <= q.right && p.top >= q.top && p.bottom <= q.bottom;
+          };
+          const look = (t) => {
+            tl.totalTime(t);
+            const b = mid.getBoundingClientRect();
+            return { left: [x, y].map((i) => inside(i, left)), mid: [x, y].map((i) => inside(i, mid)), x: +x.style.opacity, text: mid.querySelector(".cv-text").textContent, centre: [(b.left + b.right) / 2, (b.top + b.bottom) / 2].map(Math.round), label: document.querySelector(".scene-canvas .chapter b").textContent };
+          };
+          tl.pause();
+          const times = [line("b").start, line("b").end, line("c").end];
+          return { frames: times.map(look), chapters: ep.chapters.map((c) => c.title), layouts: ep.layouts.map((l) => l.name) };
+        });
+        const [start, mid, end] = got.frames;
+        assert.deepEqual([start.left, start.mid], [[true, true], [false, false]]);
+        assert.deepEqual([mid.left, mid.mid], [[false, false], [true, true]]);
+        assert.equal(end.x, 0, "the card took the item in");
+        assert.deepEqual([start.text, mid.text, end.text], ["", "full", ""]);
+        assert.deepEqual([start.label, mid.label], [" · Picture", " · Mid"]);
+        // The place and the title above it fill the camera's view.
+        assert.equal(mid.centre[0], 960);
+        assert.deepEqual(got.chapters, ["Intro", "Picture", "Mid", "Bye"]);
+        assert.deepEqual(got.layouts, ["intro", "canvas", "canvas:mid", "canvas:all", "outro"]);
+      } finally {
+        await page.close();
+      }
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

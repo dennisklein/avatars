@@ -36,7 +36,7 @@ The library provides the mechanics; the project decides the content.
 
   ```bash
   AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-  ls "$AV/scenes"                       # intro talk slide diagram code terminal outro
+  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas outro
   cat "$AV/scenes/terminal/README.md"   # options, presenter shot, transition, tokens
   cat "$AV/avatars/<avatar>/CHARACTER.md"
   ```
@@ -116,6 +116,7 @@ Pick scenes by what the viewer needs to see:
 | `code` | a config or source file, built up or highlighted on cue | copy the file verbatim (`check` compares it like output); up to about 14 lines per panel stay readable, `wide: true` for long lines |
 | `terminal` | commands and their output | lines up to about 62 columns keep the full-size font; `running: true` on a server's step leaves out the next prompt |
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
+| `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
 | `outro` | always last: thanks, the brand's links, what comes next | `next` names what to watch or read next |
 | `custom(kind, o)` | anything else (a table, a chat, a comparison) | see "Custom scenes" |
 
@@ -228,7 +229,8 @@ Acting is part of the job, not decoration:
   glance tells something.
 - Gestures on cue words: `gestures: { word: "thumbs-up" }` or
   `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
-  `point: true` on a bullet or a diagram node. The names are `wave point
+  `point: true` on a bullet, a diagram node, or a node or change of a
+  canvas. The names are `wave point
   present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
   names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.
@@ -298,7 +300,8 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `console: code …: N columns do not fit …` | `wide: true`, fewer panels, or leave out long lines (never shorten them) |
 | `console: cue "line:word" matches N words …` | the cue picked the first match; write `line:word#0` if that is right, or a longer prefix |
 | `console: diagram …: nodes … overlap`, `… reaches outside the diagram area`, `groups … overlap` | change `grid`, `pos` or `width`; with many columns, `shot: "mini"` gives the diagram the full width |
-| `text cut off in a diagram node: …` | widen the node (`width`) or shorten the title; 260 px fit about 11 characters |
+| `text cut off in a node: …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
+| `console: canvas …: …` | nodes overlap or an item does not fit: change `pos` or `size`; a view is too small to read: move the nodes closer together |
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |
 | `command not on the episode's pages …`, `output line not on …`, `line of <file> not on …` | copy it from the page: the episode is wrong, not the page. If the page is wrong, fix the page in the same change |
 | `no page under … embeds …` | embed the episode on its page (step 6) |
@@ -503,6 +506,7 @@ skill).
 | `page error: word "x" not found in: …` | the cue must be the start of a word in that line (case and punctuation ignored); `x#1` for the second match |
 | `page error: bad time reference "…"` | write `"line:word"`, `"line:word#n"`, `"line:word+0.5"` or seconds |
 | `page error: diagram …: group … names no node …`, `edge … names no node or group …`, `pulse names no node …` | ids in `around`, `from`, `to` and `pulse` must be node ids (edges also take group ids) |
+| `page error: canvas …: … names no node …`, `a move names no item …`, `a change names nothing on the canvas …` | `from`, `to`, `in`, `cause` and `camera` take node ids, `item` item ids, `on` any id (an edge is `<from>-<to>`) |
 | `page error: diagram …: reveal "x" matches nothing in its svg` | the selector must match an element inside the diagram's `svg` |
 | `page error: code: mark "…" matches no line` | the mark's `text` must occur in a line of the panel, or `line` must exist |
 | `page error: unknown shot …`, `unknown transition …` | see the builder reference in step 4 |

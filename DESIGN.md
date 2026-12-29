@@ -216,7 +216,7 @@ manifest.
 | `Avatars.transitions` | `core/transitions.js` | `register(name, fn)`, `get(name)`, `names()`; built in: `push`, `iris`, `blur`; `fn(tl, from, to, at, dur, opt)` |
 | `Avatars.scenes` | `core/episode.js` | `register(name, build)`, `get(name)`, `names()` |
 | `Avatars.highlight` | `core/episode.js` | `register(lang, fn)`, `get(lang)`, `names()` and the helpers `esc(text)`, `span(cls, text)`, `splitComment(line, re)`; `fn(line)` returns HTML with spans of class `k` (keys), `s` (strings), `c` (comments), `w` (keywords), `p` (punctuation); `scenes/code/highlight/` registers `yaml`, `sh`, `c`, `conf`, `json` and `text` (the fallback) |
-| `Scenes` | core files and the terminal scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars` (`episode.js`); `terminal` (`scenes/terminal/terminal.js`) |
+| `Scenes` | core files, the terminal and the canvas scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`) |
 | `Episode` | `core/episode.js` | `create(opts)`, `icon(name)`, `ICON_PATHS` (the same object as `Avatars.data.icons`; a page may add icons to it) |
 
 `Avatars.data`:
@@ -728,6 +728,9 @@ presets and the geometry the scenes need:
   line-height factor), `max` and `min` (font px), `gap` and `noteGap`.
 - `scenes.terminal`: `normal` and `wide`, each `{ left, top, width, height,
   max, min }`.
+- `scenes.canvas`: `areas` per shot, `titledTop`, the default sizes of `card`,
+  `place`, `terminal` (with `max` and `min`) and `item`, `head`, `pad`, `gap`,
+  `edgeGap`, `margin`, `zoom` `[smallest, largest]` and `dots`.
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
@@ -871,11 +874,18 @@ the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`canvas`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context (`examples/demo/episodes/tour`
 registers `compare` on `ctx.slideFrame`).
+
+The canvas scene draws one picture in world pixels and moves a camera over it.
+All its times are resolved while it is built, and one renderer computes the
+camera, nodes, items, edges and changes from `t`; it adds no tweens to the
+timeline. Every node, item and edge is an `object` whose position follows the
+camera. The view goes from one rectangle of the world to another inside the
+hull of both, with an even change of the zoom's logarithm.
 
 ## Voice
 
@@ -1148,7 +1158,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), failing project checks, and without `--quick` a failing lint
   or snapshot;
 - warnings: console warnings and errors, gestures the presenter's base does
-  not list, text cut off in diagram nodes, a brand wordmark in the intro
+  not list, text cut off in nodes of a diagram or a canvas, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration between two

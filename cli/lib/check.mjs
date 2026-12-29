@@ -209,9 +209,9 @@ export async function checkEpisode(project, id, opts = {}) {
     warnings.push(...gestureProblems(presenters, r));
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll(".dnode .t1, .dnode .t2")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
+      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
     );
-    for (const text of clipped) warnings.push(`text cut off in a diagram node: "${text}"; widen the node (width) or shorten the text`);
+    for (const text of clipped) warnings.push(`text cut off in a node: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
     // The intro draws the brand's wordmark at a fixed size beside the hero shot's presenter.
     const hero = ((r.format.shots || {}).hero || {}).frame;
     const marks = await page.evaluate(() =>

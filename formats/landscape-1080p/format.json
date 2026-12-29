@@ -39,6 +39,25 @@
     "terminal": {
       "normal": { "left": 100, "top": 150, "width": 1340, "height": 700, "max": 34, "min": 22 },
       "wide": { "left": 60, "top": 120, "width": 1800, "height": 800, "max": 30, "min": 18 }
+    },
+    "canvas": {
+      "areas": {
+        "cornerR": { "x": 60, "y": 120, "w": 1400, "h": 770 },
+        "cornerL": { "x": 460, "y": 120, "w": 1400, "h": 770 },
+        "wide": { "x": 60, "y": 120, "w": 1800, "h": 770 }
+      },
+      "titledTop": 260,
+      "card": { "width": 320, "height": 120 },
+      "place": { "width": 480, "height": 420 },
+      "terminal": { "width": 840, "height": 480, "max": 28, "min": 16 },
+      "item": { "width": 280, "height": 96 },
+      "head": 66,
+      "pad": 28,
+      "gap": 18,
+      "edgeGap": [8, 14],
+      "margin": 50,
+      "zoom": [0.5, 2],
+      "dots": 80
     }
   }
 }

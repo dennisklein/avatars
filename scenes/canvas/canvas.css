@@ -1,0 +1,62 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The picture of the canvas and effect scenes: a world that the camera moves
+   and scales as a whole. Positions and sizes inside it are world pixels. */
+.cv-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.cv-dots { position: absolute; inset: 0; background-image: radial-gradient(circle at 0 0, var(--av-canvas-dot) 1.6px, var(--av-grid-fade) 2px), radial-gradient(circle at 100% 0, var(--av-canvas-dot) 1.6px, var(--av-grid-fade) 2px), radial-gradient(circle at 0 100%, var(--av-canvas-dot) 1.6px, var(--av-grid-fade) 2px), radial-gradient(circle at 100% 100%, var(--av-canvas-dot) 1.6px, var(--av-grid-fade) 2px); }
+
+/* Nodes: cards, places that hold items, and terminals. */
+.cv-node { position: absolute; border-radius: var(--av-canvas-node-radius); background: var(--av-canvas-node-bg); border: 3px solid var(--av-canvas-node-border); box-shadow: var(--av-canvas-node-shadow); }
+.cv-node.accent { border-color: var(--av-canvas-node-accent); }
+.cv-place { background: var(--av-canvas-place-bg); box-shadow: none; }
+.cv-terminal { background: none; border: 0; box-shadow: none; }
+.cv-terminal .term { inset: 0; }
+.cv-head { position: absolute; left: 6px; right: 0; display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+.cv-head .cv-title { font-size: var(--av-canvas-place-title-size); }
+.cv-title { font-size: var(--av-canvas-title-size); font-weight: var(--av-canvas-title-weight); color: var(--av-canvas-title-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-text { font-size: var(--av-canvas-text-size); color: var(--av-canvas-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-text:empty { display: none; }
+.cv-txt { position: relative; flex: 1; min-width: 0; }
+.cv-card { display: flex; align-items: center; gap: 18px; padding: 0 22px; }
+.cv-card .icon, .cv-item .icon { position: relative; flex: none; width: 56px; height: 56px; border-radius: var(--av-canvas-icon-radius); display: grid; place-items: center; background: var(--av-icon-bg); }
+.cv-card .icon svg, .cv-item .icon svg { width: 36px; height: 36px; }
+.cv-card.stack { flex-direction: column; justify-content: center; gap: 10px; padding: 0 10px; text-align: center; }
+.cv-card.stack .cv-txt { flex: none; max-width: 100%; }
+
+/* Items: the things that travel. */
+.cv-item { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: var(--av-canvas-item-radius); background: var(--av-canvas-item-bg); border: 3px solid var(--av-canvas-item-border); box-shadow: var(--av-canvas-node-shadow); }
+.cv-item .cv-title { font-size: var(--av-canvas-item-size); line-height: 1.15; color: var(--av-canvas-item-color); }
+.cv-item .icon { width: 46px; height: 46px; }
+.cv-item .icon svg { width: 30px; height: 30px; }
+.cv-item.plain { padding: 0; background: none; border: 0; box-shadow: none; }
+.cv-item.plain .cv-title { font-family: var(--av-font-mono); color: var(--av-canvas-plain-color); }
+.cv-bar { height: 14px; margin: 8px 0; border-radius: var(--av-radius-pill); background: var(--av-canvas-bar-bg); overflow: hidden; }
+.cv-bar i { display: block; height: 100%; width: 0; border-radius: var(--av-radius-pill); background: var(--av-canvas-bar); }
+
+.cv-text + .cv-bar { position: absolute; left: 0; right: 0; bottom: 0; }
+
+/* States: a tint over the box, or a coloured line over an edge. */
+.cv-tint { position: absolute; inset: -3px; border-radius: inherit; border: 4px solid var(--av-canvas-state); opacity: 0; }
+.cv-tint::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--av-canvas-state); opacity: var(--av-canvas-state-fill); }
+.cv-terminal .cv-tint { z-index: 1; border-radius: var(--av-window-radius); }
+.cv-terminal .cv-tint::before { content: none; }
+.cv-state-accent { --av-canvas-state: var(--av-canvas-state-accent); }
+.cv-state-info { --av-canvas-state: var(--av-canvas-state-info); }
+.cv-state-ok { --av-canvas-state: var(--av-canvas-state-ok); }
+.cv-state-warn { --av-canvas-state: var(--av-canvas-state-warn); }
+.cv-state-danger { --av-canvas-state: var(--av-canvas-state-danger); }
+
+/* Edges and causes. */
+.cv-wires { position: absolute; left: 0; top: 0; overflow: visible; }
+.cv-line { fill: none; stroke-width: 5; stroke-linecap: round; stroke: var(--av-canvas-edge); }
+.cv-arrow { fill: var(--av-canvas-edge); }
+.cv-edge.dashed > .cv-line { stroke-dasharray: 14 13; }
+.cv-edge.accent .cv-line { stroke: var(--av-canvas-edge-accent); }
+.cv-edge.accent .cv-arrow { fill: var(--av-canvas-edge-accent); }
+.cv-edge g[class^="cv-state-"] .cv-line { stroke: var(--av-canvas-state); }
+.cv-edge g[class^="cv-state-"] .cv-arrow { fill: var(--av-canvas-state); }
+.cv-flow { fill: var(--av-canvas-flow); }
+.cv-cause .cv-line { stroke: var(--av-canvas-cause); stroke-width: 6; }
+.cv-cause .cv-arrow { fill: var(--av-canvas-cause); }
+.cv-label-at { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; }
+.cv-label { flex: none; padding: 4px 16px; border-radius: var(--av-radius-pill); background: var(--av-canvas-label-bg); border: 2px solid var(--av-canvas-label-border); font-size: var(--av-canvas-text-size); font-weight: var(--av-font-weight-semibold); color: var(--av-canvas-label-color); white-space: nowrap; }
