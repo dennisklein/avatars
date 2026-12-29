@@ -126,3 +126,9 @@ jobs:
 
       - name: Check
         run: node cli/avatars.mjs check --all --quick --project examples/demo
+
+      - name: Check the explainer videos
+        run: |
+          node cli/avatars.mjs validate --project site/videos
+          node cli/avatars.mjs fixture-voice --all --project site/videos
+          node cli/avatars.mjs check --all --quick --project site/videos
