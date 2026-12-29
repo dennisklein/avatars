@@ -5,7 +5,7 @@
 // notched lapels, shoulder and armhole seams, a button at the break point
 // and one below, a breast welt pocket on the viewer's right (where an emblem
 // patch sits just under it) with an optional pocket square, hip pocket
-// flaps, and the sleeve with the top's cuff on the waving arm. Shots show
+// flaps, and sleeves with the top's cuffs on the arms. Shots show
 // the body down to about y 700, so everything that matters is above it.
 (function (global) {
   "use strict";
@@ -90,16 +90,21 @@
       el("path", { d: "M386,650 L472,641 L473,648 L387,657 Z", fill: c("top.dark"), stroke: c("top.dark"), "stroke-width": 1.5, "stroke-linejoin": "round" }, top);
       el("path", { d: "M388,650 L470,641.5", fill: "none", stroke: c("top.seam"), "stroke-width": 1.2, opacity: 0.6 }, top);
 
-      // Sleeve of the waving arm (pivot at the elbow below frame): the top's
-      // cuff shows past the blazer's hem.
-      const sleeve = ctx.slot("sleeve");
-      el("path", { d: "M-28,-292 L28,-292 L29,-316 L-29,-316 Z", fill: c("top.inner"), stroke: c("top.inner-shade"), "stroke-width": 1.5, "stroke-linejoin": "round" }, sleeve);
-      el("path", { d: "M-27,-298 L27,-298", fill: "none", stroke: c("top.inner-shade"), "stroke-width": 2 }, sleeve);
-      el("path", { d: "M-34,0 C-36,-120 -30,-220 -29,-292 L30,-292 C31,-220 40,-120 40,0 Z", fill: ctx.url("cloth") }, sleeve);
-      el("path", { d: "M-30,-280 L30,-280", fill: "none", stroke: c("top.dark"), "stroke-width": 2, opacity: 0.6 }, sleeve);
-      el("path", { d: "M14,-4 C14,-110 12,-210 12,-280", fill: "none", stroke: c("top.seam"), "stroke-width": 2, opacity: 0.5 }, sleeve);
-      for (const y of [-252, -264]) el("circle", { cx: 20, cy: y, r: 3.2, fill: c("top.button") }, sleeve);
-      el("path", { d: "M-29,-292 L30,-292", fill: "none", stroke: c("top.dark"), "stroke-width": 3, "stroke-linecap": "round" }, sleeve);
+      // Sleeves: shoulder and elbow at the origin, the wrist at the cuff's; the
+      // top's cuff shows past the blazer's hem.
+      const line = { stroke: c("top.dark"), "stroke-width": 2.5, "stroke-linejoin": "round" };
+      for (const suffix of ["", "-left"]) {
+        // The upper arm has no line at the shoulder, where it joins the torso.
+        el("path", { d: "M-40,10 L-38,-100 L38,-100 L40,10 Z", fill: c("top.base") }, ctx.slot("upper-arm" + suffix));
+        el("path", Object.assign({ d: "M-40,10 L-38,-100 M38,-100 L40,10", fill: "none" }, line), ctx.slot("upper-arm" + suffix));
+        const sleeve = ctx.slot("sleeve" + suffix);
+        el("path", Object.assign({ d: "M-33,-172 C-35,-110 -40,-50 -40,0 A40,40 0 0 0 40,0 C40,-50 35,-110 33,-172 Z", fill: c("top.base") }, line), sleeve);
+        el("path", { d: "M-19,-156 C-21,-110 -25,-60 -25,-14", fill: "none", stroke: c("top.seam"), "stroke-width": 2, "stroke-linecap": "round", opacity: 0.6 }, sleeve);
+        const cuff = ctx.slot("cuff" + suffix);
+        el("rect", { x: -30, y: -14, width: 60, height: 24, rx: 5, fill: c("top.inner"), stroke: c("top.inner-shade"), "stroke-width": 1.5 }, cuff);
+        el("rect", Object.assign({ x: -34, y: -2, width: 68, height: 22, rx: 4, fill: c("top.base") }, line), cuff);
+        for (const y of [5, 14]) el("circle", { cx: 23, cy: y, r: 3.2, fill: c("top.button"), stroke: c("top.seam"), "stroke-width": 1 }, cuff);
+      }
     },
   });
 })(typeof window !== "undefined" ? window : globalThis);

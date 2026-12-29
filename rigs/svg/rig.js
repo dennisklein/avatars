@@ -9,6 +9,9 @@
 //   const view = Avatars.rigs.svg.create(container, member, performer);
 //   view.render(3.2);
 //
+// With a `front` container the rig adds a second <svg> of the same canvas
+// there, for what the base draws outside a cropped frame (arms, symbols).
+//
 // This file also holds the registries that base.js and part.js files fill;
 // it loads before them.
 (function (global) {
@@ -43,7 +46,7 @@
   let instanceCount = 0;
   const slug = (s) => String(s).replace(/[^A-Za-z0-9_-]+/g, "-");
 
-  function create(container, member, performer) {
+  function create(container, member, performer, front) {
     const data = A.data || {};
     const base = (data.bases || {})[member.base];
     if (!base) throw new Error(`base "${member.base}" of ${member.avatar} is not in Avatars.data.bases`);
@@ -51,8 +54,11 @@
     const marks = (data.brand && data.brand.marks) || {};
     const pid = `${slug(member.avatar || "avatar")}${instanceCount++}`;
 
-    const svg = el("svg", { viewBox: `0 0 ${base.canvas[0]} ${base.canvas[1]}`, width: "100%", height: "100%", "aria-label": member.name || member.avatar }, null);
+    const canvas = { viewBox: `0 0 ${base.canvas[0]} ${base.canvas[1]}`, width: "100%", height: "100%" };
+    const svg = el("svg", Object.assign({ "aria-label": member.name || member.avatar }, canvas), null);
     svg.style.overflow = "visible";
+    const frontSvg = front ? el("svg", Object.assign({ "aria-hidden": "true" }, canvas), null) : svg;
+    frontSvg.style.overflow = "visible";
     const defs = el("defs", {}, svg);
 
     // The clip paths the base's layers use (base.json "clips"); a part fills them.
@@ -62,6 +68,7 @@
     // The base builds its bones and slot groups; it keeps what apply needs on ctx.
     const baseCtx = {
       svg,
+      front: frontSvg,
       defs,
       el,
       id: (name) => `${pid}-base-${name}`,
@@ -108,6 +115,7 @@
     }
 
     container.appendChild(svg);
+    if (front) front.appendChild(frontSvg);
     render(0);
     return { render, svg };
   }

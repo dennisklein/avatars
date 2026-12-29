@@ -48,6 +48,9 @@
       this.push("gaze", { x, y });
     }
     gesture(name) {
+      // One gesture at a time: this one ends the last.
+      const last = this.presenter.tracks.gestures.at(-1);
+      if (last) last.dur = Math.min(last.dur || Infinity, this.now() - last.t) || 0.001;
       this.push("gestures", { name });
     }
     hold(viseme) {

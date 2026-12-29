@@ -1,0 +1,13 @@
+{
+  "id": "nose/anime-soft",
+  "category": "nose",
+  "title": "Anime nose with a side line and a shadow",
+  "fits": ["anime-600x800"],
+  "slots": ["nose"],
+  "roles": ["skin.line", "skin.shade"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

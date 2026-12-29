@@ -1,0 +1,7 @@
+{
+  "default": "benny",
+  "sample": "Hello, I'm Benny. Today we'll build something together, one step at a time. Ready? Let's begin!",
+  "presets": {
+    "benny": { "engine": "kokoro", "mix": { "bm_george": 1 }, "speed": 1.05, "lang": "en-gb" }
+  }
+}

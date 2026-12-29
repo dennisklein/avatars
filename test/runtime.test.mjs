@@ -39,9 +39,28 @@ describe("performer", () => {
 
   test("the library's moods and the cast's own moods do not warn", () => {
     const { A, warnings } = runtime();
-    const names = [...Object.keys(A.performer.MOODS), "sleepy"];
-    A.performer.create({ expressions: names.map((name, i) => ({ t: i, name })), moods: { sleepy: { eye: 0.3 } } });
+    const names = [...Object.keys(A.performer.MOODS), "proud"];
+    A.performer.create({ expressions: names.map((name, i) => ({ t: i, name })), moods: { proud: { eye: 0.3 } } });
     assert.deepEqual(warnings, []);
+  });
+
+  test("one gesture at a time: a gesture ends where the next one starts", () => {
+    const { A } = runtime();
+    const p = A.performer.create({ gestures: [{ t: 1, name: "wave", dur: 3 }, { t: 2, name: "count", count: 3 }] });
+    const at = (t) => p.poseAt(t).gestures.map((g) => [g.name, g.dur, g.count]);
+    assert.deepEqual(JSON.parse(JSON.stringify([at(0.9), at(1.9), at(2), at(3.9)])), [[], [["wave", 1, null]], [["count", 1.8, 3]], []]);
+  });
+
+  test("aimed gestures in close succession join and move between their targets", () => {
+    const { A } = runtime();
+    const point = (t, x, side = "left") => ({ t, name: "point", dur: 1, side, aim: () => [x, 0] });
+    const p = A.performer.create({ gestures: [point(1, -100), point(2.3, -300), point(6, -100), point(7.1, 900, "right")] });
+    const at = (t) => p.poseAt(t).gestures[0];
+    assert.equal(at(2.2).held, true, "the arm stays up in the gap");
+    assert.deepEqual([...at(2.3).aim], [-100, 0], "it starts at the first target");
+    assert.deepEqual([...at(3.2).aim], [-300, 0]);
+    assert.equal(at(3.2).held, undefined);
+    assert.equal(at(6.5).held, undefined, "the other arm does not join");
   });
 });
 

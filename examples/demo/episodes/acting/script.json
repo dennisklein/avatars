@@ -1,0 +1,12 @@
+{
+  "lines": [
+    { "id": "intro", "text": "Hello, I'm Benny! Let's see what a presenter can do." },
+    { "id": "hands", "text": "I can point at a title. Or I can simply present it." },
+    { "id": "point", "text": "In the corner, my arm comes out of the bubble. First the name, then the file, then the time." },
+    { "id": "count", "text": "A script has three parts, and I can count them." },
+    { "id": "flow", "text": "I also point at a named box. The script starts here, and the video ends there." },
+    { "id": "moods", "text": "Moods help too. I can be excited. Or confused. Very determined. A little sad. Quite embarrassed. Or simply sleepy." },
+    { "id": "think", "text": "Which one fits your next line? I can't tell you that." },
+    { "id": "outro", "text": "But you'll find it. Good luck with your first scene!" }
+  ]
+}

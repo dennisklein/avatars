@@ -1,0 +1,13 @@
+{
+  "id": "hands/anime",
+  "category": "hands",
+  "title": "Anime hands",
+  "fits": ["anime-600x800"],
+  "slots": ["hand", "hand-left"],
+  "roles": ["skin.base", "skin.line"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

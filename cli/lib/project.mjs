@@ -13,7 +13,7 @@ import { compile, parseColor, resolveRef } from "./tokens.mjs";
 export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
 
-export const IDENTITY = ["body", "face", "eyes", "brows", "mouth", "nose"];
+export const IDENTITY = ["body", "face", "eyes", "brows", "mouth", "nose", "hands", "symbols"];
 export const WARDROBE = ["hair", "tops", "eyewear", "headwear", "accessories"];
 export const CATEGORIES = [...IDENTITY, ...WARDROBE];
 // Categories a cast member may wear more than one part of.
@@ -276,13 +276,33 @@ export function resolveCast(project, castCfg, tokens, marks = {}) {
   return { cast, avatars, acc, files, warnings };
 }
 
-function lexiconFiles(project, cfg, avatarLexicon) {
+// The language of the preset a voiced episode uses: the cast entry's, else the
+// script's, else the default one. The voice tool reports broken files.
+function voiceLang(voiceFile, preset, episodeDir) {
+  try {
+    const voices = JSON.parse(readFileSync(voiceFile, "utf8"));
+    let name = preset;
+    const script = path.join(episodeDir, "script.json");
+    if (!name && existsSync(script)) name = JSON.parse(readFileSync(script, "utf8")).voice;
+    return ((voices.presets || {})[name || voices.default] || {}).lang || "en-us";
+  } catch {
+    return "en-us";
+  }
+}
+
+// The lexicon files in merge order. A pack is followed by its variant in the
+// voice's language (en-us/core by en-gb/core), which holds only the entries
+// that differ.
+function lexiconFiles(project, cfg, avatarLexicon, lang) {
   const out = [];
   let inserted = false;
   const isFile = (e) => e.startsWith("./") || e.startsWith("../") || path.isAbsolute(e);
   for (const e of cfg.lexicons || []) {
     if (!isFile(e)) {
       out.push(need(project, `lexicons/${e}.json`, `lexicon pack ${e}`).path);
+      const [packLang, ...pack] = e.split("/");
+      const variant = packLang !== lang && locate(project, `lexicons/${lang}/${pack.join("/")}.json`);
+      if (variant) out.push(variant.path);
       continue;
     }
     if (!inserted && avatarLexicon) out.push(avatarLexicon);
@@ -399,7 +419,7 @@ export function resolveEpisode(project, id) {
     css,
     fonts,
     gsap: require.resolve("gsap/dist/gsap.min.js"),
-    voice: { voices: voiceFile, preset: castCfg.host.voice || null, lexicons: lexiconFiles(project, cfg, avatarLexicon) },
+    voice: { voices: voiceFile, preset: castCfg.host.voice || null, lexicons: lexiconFiles(project, cfg, avatarLexicon, voiceLang(voiceFile, castCfg.host.voice, dir)) },
     warnings,
   };
 }

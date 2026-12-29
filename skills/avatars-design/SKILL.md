@@ -51,7 +51,7 @@ package. Everything below applies there too, with `npx avatars …` instead of
 
 | File | Contents |
 | --- | --- |
-| `avatar.json` | `id`, `name`, `pronunciation` (IPA), `base`, `rig`, `identity` (body, face, eyes, brows, mouth, nose parts), `palette`, `moods`, `temperament`, `seed`, `look` (the default), `voice`, `lexicon`, `disclosure` |
+| `avatar.json` | `id`, `name`, `pronunciation` (IPA), `base`, `rig`, `identity` (body, face, eyes, brows, mouth, nose, hands, symbols parts), `palette`, `moods`, `temperament`, `seed`, `look` (the default), `voice`, `lexicon`, `disclosure` |
 | `CHARACTER.md` | the canon that scripts, art and voice stay consistent with: personality and writing voice, look (identity colours by role), looks, expressions (when to use each mood), gestures and gaze, voice, pronunciation, disclosure |
 | `voice.json` | presets and the `default` one (`avatars-voice` skill) |
 | `lexicon.json` | the avatar's name and words of the character, nothing of a project |
@@ -72,9 +72,11 @@ Steps:
    look's `palette` and the cast entry's, later wins.
 4. **Moods.** `moods` overrides the expression parameters (`brow`,
    `browTilt`, `eye`, `squint`, `happyEyes`, `smile`, `mouthOpen`, `blush`,
-   `pupil`, `winkL`, `winkR`) per mood and parameter; all eight moods of
+   `pupil`, `winkL`, `winkR`, and the symbols `sparkle`, `question`, `resolve`,
+   `tear`, `sweat`, `doze`) per mood and parameter; all moods of
    the vocabulary (`neutral happy joy surprised thinking concerned smug
-   wink`) must read as themselves, and the avatar may add more.
+   wink excited confused determined sad embarrassed sleepy`) must read as
+   themselves, and the avatar may add more.
 5. **Temperament.** Motion constants over `TEMPERAMENT` (`DESIGN.md` lists
    them). Tune lip sync with `lipKernel` and `lipGain` until the median
    mouth opening (p50) of a line voiced with the avatar's preset is about
@@ -107,7 +109,7 @@ Avatars.bases.register("<id>", {
 });
 ```
 
-Both get `{ svg, defs, el, id, url, clip, math, base, member }`. A base
+Both get `{ svg, front, defs, el, id, url, clip, math, base, member }`. A base
 lists only the gestures it animates; `apply` ignores the others, and
 `avatars check` warns about them. Parts that fit another base are other parts.
 
@@ -115,7 +117,7 @@ lists only the gestures it animates; `apply` ignores the others, and
 
 `parts/<category>/<name>/part.json` and `part.js`, or
 `avatars/<avatar>/parts/<name>/` for a part of one avatar. Categories:
-identity `body face eyes brows mouth nose`, wardrobe `hair tops eyewear
+identity `body face eyes brows mouth nose hands symbols`, wardrobe `hair tops eyewear
 headwear accessories`; a cast member wears one part per category, except
 `hair` and `accessories`.
 
@@ -136,7 +138,7 @@ or every avatar and look that wears the part must set it.
 
 ```js
 Avatars.parts.register("tops/hoodie", {
-  build(ctx) { /* draw into ctx.slot("top") and ctx.slot("sleeve"); return state */ },
+  build(ctx) { /* draw into ctx.slot("top"), ctx.slot("sleeve"), …; return state */ },
   update(ctx, pose, state) { /* optional, every frame */ },
 });
 ```
@@ -227,7 +229,8 @@ scenes in that order, then the project's) and to the library scenes in
 - `Avatars.scenes.register(name, build)` makes `name` a method of every
   builder; `build(ctx, o)` lays out the scene and returns nothing. Builder
   members (`tl`, `P`, `root`, `time`, `lineEnd`, `feel`, `look`, `wave`,
-  `gesture`, `glance`, `say`, `custom`, `done`) cannot be scene names.
+  `gesture`, `point`, `object`, `glance`, `say`, `custom`, `done`) cannot be
+  scene names. Name what the scene shows with `ctx.object`.
 - The scene context is in `DESIGN.md` ("Scenes") and `core/episode.js`:
   `begin(kind, o, defaults)` starts a scene (section, transition, shot,
   chapter) and `slideFrame(kind, o)` gives slide layouts the chapter label,
@@ -286,7 +289,8 @@ node cli/tools/frame-diff.mjs <episode> --project examples/demo
 ```
 
 Sheet modes: `expr` (every mood, then the avatar's own), `visemes` (every
-mouth shape), `gaze` (left, right, up, down right), `big` (full size,
+mouth shape), `gaze` (left, right, up, down right), `gestures` (each in a
+wide shot and in the bubble), `big` (full size,
 talking with a wave where the base supports it). Every cell uses seed 3 at a
 fixed time, so two sheets differ only by what you changed.
 

@@ -33,7 +33,7 @@ describe("exit codes", () => {
       [["ci", "--all", "--project", DEMO], "avatars: ci needs --store DIR"],
       [["gallery", "--out", "x", "--store", "s"], "avatars: gallery --store needs --videos"],
       [["sheet", "sindy"], "avatars: sheet AVATAR [--look L] [--mode M] [--theme T] -o PNG"],
-      [["sheet", "sindy", "--mode", "side", "-o", "x.png"], "avatars: --mode is one of expr, visemes, gaze, big"],
+      [["sheet", "sindy", "--mode", "side", "-o", "x.png"], "avatars: --mode is one of expr, visemes, gaze, gestures, big"],
       [["new", "thing", "x"], "avatars: new project DIR, or new episode ID"],
       [["validate", "extra"], "avatars: validate takes no arguments"],
       [["vendor", "--bogus"], "avatars: Unknown option '--bogus'"],

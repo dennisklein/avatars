@@ -20,9 +20,11 @@ html, body { width: var(--av-format-width); height: var(--av-format-height); ove
 .chapter .dot { width: 10px; height: 10px; border-radius: var(--av-chapter-dot-radius); background: var(--av-chapter-dot); }
 
 /* Presenter frame: backdrop and ring show in the round shots. */
-.presenter-frame { position: absolute; z-index: 10; overflow: hidden; }
+.presenter-frame { position: absolute; z-index: 10; }
+.presenter-crop { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
 .presenter-bg { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 40%, var(--av-presenter-backdrop-inner) 0%, var(--av-presenter-backdrop-outer) 70%); opacity: 0; }
 .presenter-ring { position: absolute; inset: 0; border-radius: inherit; border: 6px solid var(--av-presenter-ring); box-shadow: inset 0 0 0 3px var(--av-presenter-ring-inset); opacity: 0; z-index: 2; }
+.presenter-front { position: absolute; inset: 0; z-index: 3; }
 .presenter-stage { position: absolute; }
 
 /* Captions. */

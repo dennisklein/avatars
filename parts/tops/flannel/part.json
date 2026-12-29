@@ -1,0 +1,42 @@
+{
+  "id": "tops/flannel",
+  "category": "tops",
+  "title": "Open checked shirt over a T-shirt",
+  "description": "A checked flannel shirt worn open over a crew-neck T-shirt, with a soft collar, a button band and shoulder seams, on broad shoulders.",
+  "fits": ["anime-600x800"],
+  "slots": ["top", "upper-arm", "sleeve", "cuff", "upper-arm-left", "sleeve-left", "cuff-left"],
+  "roles": ["top.base", "top.light", "top.dark", "top.seam", "top.stripe", "top.stripe-fine", "top.button", "top.inner", "top.inner-shade"],
+  "defaults": {
+    "top.base": "#7f9cc0",
+    "top.light": "#efe6d8",
+    "top.dark": "#33415c",
+    "top.seam": "#5b7299",
+    "top.stripe": "#2f3b52",
+    "top.stripe-fine": "#d9825b",
+    "top.button": "#8a7355",
+    "top.inner": "{color.slate.900}",
+    "top.inner-shade": "{color.slate.700}"
+  },
+  "colourways": {
+    "river": {},
+    "forest": {
+      "top.base": "#5f8f7a",
+      "top.light": "#e8e4d2",
+      "top.dark": "#24453a",
+      "top.seam": "#3f6b59",
+      "top.stripe": "#23382f",
+      "top.stripe-fine": "#e0b252"
+    },
+    "ember": {
+      "top.base": "#b8564a",
+      "top.light": "#ecd9c8",
+      "top.dark": "#5a2320",
+      "top.seam": "#8a3a33",
+      "top.stripe": "#3a1f22",
+      "top.stripe-fine": "#f0c27a"
+    }
+  },
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

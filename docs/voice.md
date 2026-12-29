@@ -93,6 +93,9 @@ merge, later wins:
 1. **Library packs**, listed in `avatars.json` `lexicons` without `./`:
    `en-us/core` (general English and software terms) and `en-us/hpc` (HPC
    daemons, commands and libraries).
+   A preset in another language adds the pack's variant after it: with
+   `"lang": "en-gb"`, `en-gb/core` follows `en-us/core` and replaces
+   the words a British voice says otherwise. List only the `en-us` packs.
 2. **The avatar's lexicon** (`avatars/<id>/lexicon.json`), inserted after
    the packs: its name and words of the character.
 3. **The project's files**, listed with `./` (`./lexicon.json`): its product,
@@ -108,6 +111,8 @@ python3 "$AV/voice/avatar_voice.py" phonemes "system control"   # any text, no l
 
 Each row shows the word, its phonemes, their source (`lexicon` or `espeak`)
 and flags: `acronym`, `plural-lost`, `digits`, `symbols`, `jargon`, `silent`.
+A project entry is said as written by every voice; spell it for the avatar
+that speaks most, or give an episode with another avatar its own wording.
 Build a new entry from pieces the tool prints for words that sound right, and
 use only symbols it prints: the model silently drops the others.
 

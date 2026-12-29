@@ -19,6 +19,7 @@ The command writes:
 | `gallery.json` | what the page shows, as data |
 | `avatars/<avatar>-<look>-expr.png` | the avatar in every mood |
 | `avatars/<avatar>-<look>-visemes.png` | the avatar with every mouth shape |
+| `avatars/<avatar>-<look>-gestures.png` | the avatar with every gesture, in a wide shot and in the bubble |
 | `live/avatars.js` | the presenter runtime with every avatar and look in every theme |
 | `live/<avatar>.webm` | with `--videos`: the avatar's voice sample |
 | `episodes/<theme>/<episode>/scene-<n>-<scene>.jpg` | a still of each scene of each demo episode |
@@ -87,6 +88,7 @@ node cli/avatars.mjs sheet sindy --mode big --theme midnight -o big.png
 | `expr` (default) | every mood of the vocabulary (`Avatars.performer.MOODS`), then the avatar's own moods |
 | `visemes` | every viseme, held |
 | `gaze` | looking left, right, up, and down to the right |
+| `gestures` | every gesture of the base, in a wide shot and in the bubble |
 | `big` | neutral, and talking happily with a wave where the base supports it, at full size |
 
 Every cell renders the presenter with seed 3 at a fixed time, so sheets are

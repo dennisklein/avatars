@@ -38,7 +38,10 @@
   // brow: raise (-1 frown .. 1 raised), browTilt: inner-end tilt (+ = worried),
   // eye: openness multiplier, squint: lower-lid raise, happyEyes: ^^ arcs,
   // smile: mouth corner curve (-1..1), mouthOpen: resting jaw opening,
-  // blush: 0..1, pupil: pupil scale, winkL/winkR: force one eye closed.
+  // blush: 0..1 (above 1 adds blush lines), pupil: pupil scale, winkL/winkR:
+  // force one eye closed. The symbols beside the head, each 0..1: sparkle
+  // (stars), question (a question mark), resolve (short strokes), tear, sweat
+  // (a drop) and doze (rising z's).
   const MOODS = {
     neutral: { brow: 0, browTilt: 0, eye: 1, squint: 0.05, happyEyes: 0, smile: 0.35, mouthOpen: 0, blush: 0.35, pupil: 1 },
     happy: { brow: 0.35, browTilt: 0.1, eye: 0.95, squint: 0.3, happyEyes: 0, smile: 0.85, mouthOpen: 0.15, blush: 0.6, pupil: 1 },
@@ -48,8 +51,17 @@
     concerned: { brow: 0.1, browTilt: 0.7, eye: 0.95, squint: 0.1, happyEyes: 0, smile: -0.25, mouthOpen: 0, blush: 0.3, pupil: 1 },
     smug: { brow: -0.1, browTilt: -0.2, eye: 0.8, squint: 0.35, happyEyes: 0, smile: 0.7, mouthOpen: 0, blush: 0.5, pupil: 1 },
     wink: { brow: 0.3, browTilt: 0.1, eye: 1, squint: 0.2, happyEyes: 0, smile: 0.9, mouthOpen: 0.2, blush: 0.7, pupil: 1, winkR: 1 },
+    excited: { brow: 0.9, browTilt: 0.1, eye: 1.15, squint: 0, happyEyes: 0, smile: 1, mouthOpen: 0.8, blush: 0.9, pupil: 1.25, sparkle: 1 },
+    confused: { brow: 0.3, browTilt: 0.5, eye: 1, squint: 0.05, happyEyes: 0, smile: -0.5, mouthOpen: 0.12, blush: 0.2, pupil: 0.8, question: 1 },
+    determined: { brow: -0.9, browTilt: -0.9, eye: 0.92, squint: 0.35, happyEyes: 0, smile: 0.6, mouthOpen: 0, blush: 0.2, pupil: 1, resolve: 1 },
+    sad: { brow: 0.4, browTilt: 1.2, eye: 0.72, squint: 0.1, happyEyes: 0, smile: -1, mouthOpen: 0, blush: 0.2, pupil: 1.1, tear: 1 },
+    embarrassed: { brow: 0.4, browTilt: 0.8, eye: 0.8, squint: 0.4, happyEyes: 0, smile: 0.3, mouthOpen: 0.15, blush: 1.8, pupil: 0.9, sweat: 1 },
+    sleepy: { brow: -0.1, browTilt: 0.3, eye: 0.38, squint: 0.2, happyEyes: 0, smile: 0, mouthOpen: 0.3, blush: 0.2, pupil: 1, doze: 1 },
   };
-  const EXPR_KEYS = ["brow", "browTilt", "eye", "squint", "happyEyes", "smile", "mouthOpen", "blush", "pupil", "winkL", "winkR"];
+  const EXPR_KEYS = [
+    "brow", "browTilt", "eye", "squint", "happyEyes", "smile", "mouthOpen", "blush", "pupil", "winkL", "winkR",
+    "sparkle", "question", "resolve", "tear", "sweat", "doze",
+  ];
 
   // --------------------------------------------------------- temperament --
   // Motion constants of the reference avatar; an avatar overrides any of them.
@@ -81,6 +93,8 @@
 
   // Gestures without a duration last this long (s).
   const GESTURE_DUR = 1.8;
+  // Aimed gestures no further apart than this join (s).
+  const JOIN = 0.6;
 
   // Moods merged per mood and per parameter: later tables win.
   function mergeMoods(over) {
@@ -94,8 +108,9 @@
   // speech: one segment or an array of segments, each
   //   { offset, visemes: [[start, end, viseme, weight?], ...], envelope?: {fps, values} }
   // with viseme/envelope times relative to the segment's offset (seconds).
-  // expressions: [{ t, name, blend? }]  gaze: [{ t, x, y }]  (x,y in -1..1)
-  // gestures: [{ t, name, dur? }]
+  // expressions: [{ t, name, blend? }]  gaze: [{ t, x, y }]  (x,y in -1..1;
+  // { t, to } with a function of t returning { x, y } follows something)
+  // gestures: [{ t, name, dur?, side?, count?, aim?, near? }] (see gesturesAt)
   function normalizeTracks(opts) {
     let segs = opts.speech || [];
     if (!Array.isArray(segs)) segs = [segs];
@@ -114,7 +129,23 @@
     if (!expr.length || expr[0].t > 0) expr.unshift({ t: 0, name: "neutral" });
     const gaze = (opts.gaze || [{ t: 0, x: 0, y: 0 }]).slice().sort((a, b) => a.t - b.t);
     if (!gaze.length || gaze[0].t > 0) gaze.unshift({ t: 0, x: 0, y: 0 });
-    const gestures = (opts.gestures || []).slice().sort((a, b) => a.t - b.t);
+    // One gesture at a time: a gesture ends where the next one starts, so the
+    // arms lower before they rise again.
+    const gestures = (opts.gestures || []).map((g) => Object.assign({}, g, { dur: g.dur || GESTURE_DUR })).sort((a, b) => a.t - b.t);
+    // Two aimed gestures of one kind and arm in close succession join: the arm
+    // stays up and moves from one target to the next.
+    gestures.forEach((g, i) => {
+      const next = gestures[i + 1];
+      if (!next) return;
+      const same = g.name === next.name && g.side === next.side && !g.near === !next.near;
+      if (same && g.aim && next.aim && next.t <= g.t + g.dur + JOIN) {
+        g.dur = next.t - g.t;
+        g.held = true;
+        next.joined = g.aim;
+      } else {
+        g.dur = Math.min(g.dur, next.t - g.t);
+      }
+    });
     return { vis, envs, expr, gaze, gestures };
   }
 
@@ -250,12 +281,13 @@
       const gz = tracks.gaze;
       let i = 0;
       while (i + 1 < gz.length && gz[i + 1].t <= t) i++;
-      let x = gz[i].x;
-      let y = gz[i].y;
+      const at = (g) => (g.to ? g.to(t) : g);
+      let { x, y } = at(gz[i]);
       if (i > 0) {
         const k = smooth((t - gz[i].t) / T.gazeBlend);
-        x = lerp(gz[i - 1].x, x, k);
-        y = lerp(gz[i - 1].y, y, k);
+        const from = at(gz[i - 1]);
+        x = lerp(from.x, x, k);
+        y = lerp(from.y, y, k);
       }
       // Micro-saccades: stepped noise sampled every ~0.9s, eased quickly.
       const step = T.saccadeStep;
@@ -277,14 +309,29 @@
       return { rot: sway, y: nod, x: shift, yaw: clamp(gz.x * T.yawGaze + nShift(t * T.yawNoiseRate) * T.yawNoise, -1, 1) };
     }
 
-    // Active gestures: d is the time since the gesture started.
+    // Active gestures: d is the time since the gesture started. side is the
+    // arm ("left" or "right" as the viewer sees it), count the number of raised
+    // fingers, aim the target in base units ([x, y], or a function of t that
+    // returns one) and near asks for the poses that fit a round bubble. joined
+    // and held say that the arm is up already, and that it stays up.
     function gesturesAt(t) {
       const out = [];
       for (const g of tracks.gestures) {
-        const dur = g.dur || GESTURE_DUR;
         const d = t - g.t;
-        if (d < 0 || d > dur) continue;
-        out.push({ name: g.name, t: g.t, dur, d });
+        const dur = g.dur || GESTURE_DUR; // a live page adds gestures to the tracks
+        if (d < 0 || d >= dur) continue;
+        const active = { name: g.name, t: g.t, dur, d };
+        for (const key of ["side", "count", "near"]) if (g[key] != null) active[key] = g[key];
+        const at = (aim) => (typeof aim === "function" ? aim(t) : aim);
+        if (g.aim) active.aim = at(g.aim);
+        if (g.joined) {
+          const from = at(g.joined);
+          const k = smooth(d / 0.35);
+          active.aim = [lerp(from[0], active.aim[0], k), lerp(from[1], active.aim[1], k)];
+          active.joined = true;
+        }
+        if (g.held) active.held = true;
+        out.push(active);
       }
       return out;
     }

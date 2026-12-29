@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // `avatars gallery --out DIR`: the catalogue of the library. For every avatar
 // and look of this package and of the project's library it writes avatar
-// sheets (moods and mouth shapes) and a script that draws them live; if the
+// sheets (moods, mouth shapes and gestures) and a script that draws them live; if the
 // package has a demo project (examples/demo), it adds a still per scene and
 // contact sheets of each demo episode in every theme and, with --videos, the
 // published video of each voiced demo episode in every theme.
 //
 //   DIR/index.html                                             the page (gallery-page.mjs)
 //   DIR/gallery.json                                           what it shows, as data
-//   DIR/avatars/<avatar>-<look>-expr.png, -visemes.png
+//   DIR/avatars/<avatar>-<look>-expr.png, -visemes.png, -gestures.png
 //   DIR/live/avatars.js                                        the live presenters
 //   DIR/live/<avatar>.webm                                     (--videos) the avatar's voice sample
 //   DIR/episodes/<theme>/<episode>/scene-<n>-<scene>.jpg
@@ -39,7 +39,7 @@ import { snapshot, stillTimes } from "./stills.mjs";
 import { narrationProblem } from "./voice.mjs";
 
 export const DEMO = path.join(PKG, "examples", "demo");
-const SHEETS = ["expr", "visemes"];
+const SHEETS = ["expr", "visemes", "gestures"];
 
 const dirsIn = (d) =>
   existsSync(d)

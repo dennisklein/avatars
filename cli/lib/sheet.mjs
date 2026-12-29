@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de>
 // SPDX-License-Identifier: Apache-2.0
-// Avatar sheets: one avatar in one look in every mood, mouth shape or gaze
-// direction. gallery/sheet.html draws them from a temporary directory next
+// Avatar sheets: one avatar in one look in every mood, mouth shape, gaze
+// direction or gesture. gallery/sheet.html draws them from a temporary directory next
 // to a vendor bundle built for a cast of just that avatar, in a theme; the
 // brand marks are the project's if there is a project, else there are none.
 //
@@ -17,9 +17,9 @@ import { PKG, resolveEpisode } from "./project.mjs";
 import { fill } from "./templates.mjs";
 
 export const SHEET_PAGE = path.join(PKG, "gallery", "sheet.html");
-export const SHEET_MODES = ["expr", "visemes", "gaze", "big"];
-// Wide enough for four cells of 300 px or two of 600 px.
-const VIEWPORT = { width: 1300, height: 900 };
+export const SHEET_MODES = ["expr", "visemes", "gaze", "gestures", "big"];
+// Wide enough for four cells of 460 px.
+const VIEWPORT = { width: 1940, height: 900 };
 
 // The configuration of a project without one: this package alone.
 function bareProject(root) {

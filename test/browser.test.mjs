@@ -57,9 +57,9 @@ function renderFrames() {
     speech: { offset: 0.2, visemes: [[0, 0.3, "aa"], [0.3, 0.6, "oh"], [0.6, 0.9, "mbp"], [0.9, 1.4, "ee"], [1.4, 1.6, "nonsense"]] },
     expressions: [{ t: 0, name: "happy" }, { t: 1.5, name: "surprised" }, { t: 3, name: "wink" }, { t: 4.5, name: "concerned" }],
     gaze: [{ t: 0, x: -1, y: 0 }, { t: 2, x: 0.8, y: 0.4 }],
-    gestures: (base.gestures || []).map((name) => ({ t: 0.5, name, dur: 2 })),
+    gestures: (base.gestures || []).map((name, i) => ({ t: 0.5 + i * 2.2, name, dur: 2, near: i % 2 === 1, aim: [-400, 200] })),
   });
-  const times = [0, 0.35, 0.8, 1.6, 2.4, 3.3, 5.1, 9.7, 31.4];
+  const times = [0, 0.35, 0.8, 1.6, 2.4, 3.3, 5.1, 6.4, 7.9, 9.7, 12.5, 14.6, 31.4];
   const shown = (n) => {
     const attrs = [...n.attributes].map((a) => ` ${a.name}="${a.value}"`).join("");
     return `<${n.tagName}${attrs}>${[...n.children].map(shown).join("")}</${n.tagName}>`;
@@ -131,7 +131,7 @@ describe("in a browser", { skip: SKIP }, () => {
     assert.ok(result.sameBackward, `${what}: a frame depends on the frames rendered before it`);
     // The vocabulary and the pose of DESIGN.md ("Performer and pose").
     assert.deepEqual(result.poseKeys, ["blink", "breath", "expr", "gaze", "gestures", "head", "headLag", "mouth", "t"]);
-    assert.deepEqual(result.moods, ["neutral", "happy", "joy", "surprised", "thinking", "concerned", "smug", "wink"]);
+    assert.deepEqual(result.moods, ["neutral", "happy", "joy", "surprised", "thinking", "concerned", "smug", "wink", "excited", "confused", "determined", "sad", "embarrassed", "sleepy"]);
     assert.deepEqual(result.visemes, "sil mbp aa ah ee ih oh ou fv th cdg sz ch l r w".split(" "));
   };
 
@@ -213,7 +213,7 @@ describe("in a browser", { skip: SKIP }, () => {
     // Wardrobe's 2 s step puts neighbouring frames inside one caption phrase,
     // so state left over from a later frame of the same phrase shows. The
     // tour, twice as long, keeps a coarse step within the time budget.
-    for (const [id, step] of [["wardrobe", 2], ["tour", 15]]) {
+    for (const [id, step] of [["wardrobe", 2], ["tour", 15], ["acting", 3]]) {
       test(`${id} renders the same DOM in any seek order`, () => {
         const r = runNode(FRAME_DIFF, [id, "--project", root, "--step", String(step)], { timeout: 300000 });
         assert.equal(r.status, 0, outputOf(r));

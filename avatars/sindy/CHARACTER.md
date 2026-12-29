@@ -5,7 +5,7 @@ Sindy is an anime-style virtual presenter. Her name is pronounced like
 with; a project that casts her brings its own topic, brand and pronunciations.
 
 `avatars sheet sindy --mode expr -o sheet.png` renders her expression sheet
-(modes `expr`, `visemes`, `gaze`).
+(modes `expr`, `visemes`, `gaze`, `gestures`).
 
 ## Personality and writing voice
 
@@ -28,7 +28,7 @@ Her identity colours are fixed in `avatar.json`, by palette role:
 | Skin | `face/anime-oval`, `body/anime-slim`, `nose/anime-line` | `skin.base` `#fde8dc`, `skin.shade` `#f4c9b8` (neck and bang shadows), `skin.line` `#d99a86`, soft blush `skin.blush` `#fb7185` |
 | Hair | long with pointed bangs (`hair/long-bangs`) and one ahoge (`sindy/ahoge`) | teal `hair.base` `#0d9488` → `hair.light` `#2dd4bf` fading to sky-blue tips `hair.tip` `#38bdf8`; back hair from `hair.dark` `#0b5d57` to `hair.deep` `#0891b2`; strand lines `hair.dark`; angel-ring highlight `hair.shine` `#a5f3fc` |
 | Eyes | large, two highlights (`eyes/anime-large`) | iris gradient `eyes.iris-top` `#0c4a6e` → `eyes.iris-mid` `#0284c7` → `eyes.iris-low` `#5ee7f9`; pupil and iris outline `eyes.pupil` `#082f49`; `eyes.white` and `eyes.highlight` `#ffffff`; lower glint `eyes.glint` `#a5f3fc`; upper-lid shadow `eyes.lid-shadow` `#0c4a6e`; lashes `eyes.lash` `#1e2a3a` |
-| Brows | thin and tapered (`brows/anime-soft`) | `brows.color` `#0f4c48` |
+| Brows | tapered (`brows/anime-soft`) | `brows.color` `#0a3d3a` |
 | Mouth | `mouth/anime` | closed line `mouth.line` `#9a4552`, `mouth.inside` `#8f2a3c`, `mouth.tongue` `#e8798d`, `mouth.teeth` `#ffffff`, `mouth.outline` `#6b1f2c` |
 
 Hair is wardrobe in the part model, but its colours are her identity: they
@@ -60,11 +60,19 @@ same in every theme.
 | `concerned` | Warnings, common pitfalls |
 | `smug` | Small wins, a neat trick |
 | `wink` | Sign-off only |
+| `excited` | A new feature she loves (stars) |
+| `confused` | A question the viewer has too (a question mark) |
+| `determined` | Before a hard step (short strokes) |
+| `sad` | A failure, a removed feature (a tear) |
+| `embarrassed` | A mistake of her own (a drop of sweat) |
+| `sleepy` | Something slow, a long wait (z's) |
 
 ## Gestures and gaze
 
-- Gesture `wave`, for the intro and the outro: the arm rises, waves and
-  lowers (2.2 s by default, 2.4 s in the outro).
+- `wave` for the intro and the outro: the arm rises, waves and lowers (2.2 s
+  by default, 2.4 s in the outro). She points and presents often, gives a
+  `thumbs-up` for a success and counts short lists; `think` and `shrug` are
+  rare.
 - Gaze: she looks at content when it appears (`x < 0` when it is on the left
   of the screen), then back to the camera.
 - Idle motion is seeded (seed 11): blinks with an occasional double blink,

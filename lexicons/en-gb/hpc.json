@@ -1,0 +1,16 @@
+{
+  "_comment": "The entries of en-us/hpc that a British voice says otherwise. The CLI merges this pack right after en-us/hpc when the preset speaks en-gb; entries it leaves out sound the same in both.",
+  "words": {
+    "slurmctld": "slˈɜːm kəntɹˈəʊl dˈiː",
+    "sinfo": "ˈɛs ˈɪnfəʊ",
+    "sbatch": "ˈɛs bˈatʃ",
+    "scancel": "ˈɛs kˈansəl",
+    "scontrol": "ˈɛs kəntɹˈəʊl",
+    "salloc": "ˈɛs ˈalɒk",
+    "sattach": "ˈɛs ɐtˈatʃ",
+    "sacctmgr": "ˈɛs ɐkˈaʊnt mˈanɪdʒə",
+    "sackd": "sˈak dˈiː",
+    "slurm.conf": "slˈɜːm dˈɒt kˈɒnf",
+    "slurmctldhost": "slˈɜːm kəntɹˈəʊl dˈiː hˈəʊst"
+  }
+}

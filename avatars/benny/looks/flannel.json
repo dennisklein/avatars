@@ -1,0 +1,8 @@
+{
+  "id": "flannel",
+  "title": "Checked shirt over a dark T-shirt and panto glasses",
+  "wear": ["hair/short-swept", "hair/short-beard", "tops/flannel", "eyewear/panto-glasses"],
+  "colourways": { "tops/flannel": "river", "eyewear/panto-glasses": "ink" },
+  "palette": {},
+  "options": {}
+}

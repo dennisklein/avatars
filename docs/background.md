@@ -40,7 +40,7 @@ noise described in [pitfalls.md](pitfalls.md).
 The renders also show what does not work yet:
 
 - The avatar faces the camera. Head turns are faked with parallax, and the
-  only arm motion is the wave.
+  arms show only during a gesture.
 - Kokoro has no emotion control, and a voice can only be a blend of its stock
   voices.
 

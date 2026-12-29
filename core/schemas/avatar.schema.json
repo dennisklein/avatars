@@ -13,7 +13,7 @@
     "base": { "$ref": "defs.schema.json#/$defs/id" },
     "rig": { "description": "Default: svg.", "$ref": "defs.schema.json#/$defs/id" },
     "identity": {
-      "description": "Identity parts (body, face, eyes, brows, mouth, nose), worn before the look's parts.",
+      "description": "Identity parts (body, face, eyes, brows, mouth, nose, hands, symbols), worn before the look's parts.",
       "type": "array",
       "items": { "$ref": "defs.schema.json#/$defs/partId" },
       "minItems": 1,
@@ -50,7 +50,13 @@
         "blush": { "type": "number" },
         "pupil": { "type": "number" },
         "winkL": { "type": "number" },
-        "winkR": { "type": "number" }
+        "winkR": { "type": "number" },
+        "sparkle": { "type": "number" },
+        "question": { "type": "number" },
+        "resolve": { "type": "number" },
+        "tear": { "type": "number" },
+        "sweat": { "type": "number" },
+        "doze": { "type": "number" }
       },
       "additionalProperties": false
     },

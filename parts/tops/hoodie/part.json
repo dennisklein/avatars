@@ -3,7 +3,7 @@
   "category": "tops",
   "title": "Hoodie with drawstrings",
   "fits": ["anime-600x800"],
-  "slots": ["top", "sleeve"],
+  "slots": ["top", "upper-arm", "sleeve", "cuff", "upper-arm-left", "sleeve-left", "cuff-left"],
   "roles": ["top.base", "top.light", "top.dark", "top.inner", "top.seam", "top.trim", "top.trim-tip"],
   "defaults": {
     "top.base": "{color.slate.800}",

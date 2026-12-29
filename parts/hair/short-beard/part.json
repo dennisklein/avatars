@@ -1,0 +1,13 @@
+{
+  "id": "hair/short-beard",
+  "category": "hair",
+  "title": "Short beard with a moustache",
+  "fits": ["anime-600x800"],
+  "slots": ["blush"],
+  "roles": ["hair.beard"],
+  "defaults": {},
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

@@ -112,21 +112,22 @@
   }
   window.startHero = () => {
     const stage = new window.AvatarStage($("[data-hero]"));
-    stage.show(role(null, "hoodie"));
+    stage.show(role("sindy", "hoodie"));
     stage.follow();
     stage.gesture("wave");
   };
-  // One frame per pose: { avatar, look, mood, viseme }.
+  // One frame per pose: { avatar, look, mood, viseme, gesture },
+  // of Sindy unless it names an avatar.
   window.drawPoses = () => {
     for (const el of $$("[data-pose]")) {
       const d = JSON.parse(el.dataset.pose);
       const tracks = { seed: 3, expressions: [{ t: 0, name: d.mood }] };
       if (d.viseme) tracks.speech = { offset: 0, visemes: [[0, 1, d.viseme]] };
-      const p = window.Avatars.createPresenter(role(d.avatar, d.look), el, tracks);
+      if (d.gesture) tracks.gestures = [{ t: 0, name: d.gesture, dur: 1, aim: d.gesture === "point" ? [-500, -200] : undefined }];
+      const p = window.Avatars.createPresenter(role(d.avatar || "sindy", d.look), el, tracks);
       p.render(0.5);
-      // The face, or the whole figure of a look.
-      
-      p.svg.setAttribute("viewBox", d.viseme ? "190 300 220 220" : d.look ? "0 30 600 600" : "90 60 420 420");
+      // The mouth, the figure of a look or with its arms, or the head and its symbols.
+      p.svg.setAttribute("viewBox", d.viseme ? "190 300 220 220" : d.look ? "0 30 600 600" : d.gesture ? "-130 -80 880 880" : "20 10 560 560");
     }
   };
 })();

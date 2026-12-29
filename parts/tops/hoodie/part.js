@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Hoodie with drawstrings: the hood lying behind the neck, the torso with a
 // soft top light, the collar opening over an inner shirt, drawstrings with
-// tips, shoulder seams, and the sleeve with its cuff on the waving arm.
+// tips, shoulder seams, and the sleeves with their cuffs on the arms.
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
@@ -35,10 +35,19 @@
       el("path", { d: "M120,600 C150,580 180,570 214,566", fill: "none", stroke: c("top.seam"), "stroke-width": 3, opacity: 0.6 }, top);
       el("path", { d: "M480,600 C450,580 420,570 386,566", fill: "none", stroke: c("top.seam"), "stroke-width": 3, opacity: 0.6 }, top);
 
-      // Sleeve and cuff of the waving arm (pivot at the elbow below frame).
-      const sleeve = ctx.slot("sleeve");
-      el("path", { d: "M-34,0 C-36,-120 -30,-220 -28,-300 L28,-300 C30,-220 40,-120 40,0 Z", fill: ctx.url("cloth") }, sleeve);
-      el("path", { d: "M-30,-288 L30,-288 L32,-312 L-32,-312 Z", fill: c("top.dark") }, sleeve);
+      // Sleeves with ribbed cuffs: shoulder and elbow at the origin, the wrist
+      // at the cuff's.
+      const line = { stroke: c("top.dark"), "stroke-width": 3, "stroke-linejoin": "round" };
+      for (const suffix of ["", "-left"]) {
+        // The upper arm has no line at the shoulder, where it joins the torso.
+        // It has the colour of the torso's lower part, so the joint does not show.
+        el("path", { d: "M-40,10 L-38,-100 L38,-100 L40,10 Z", fill: c("top.base") }, ctx.slot("upper-arm" + suffix));
+        el("path", Object.assign({ d: "M-40,10 L-38,-100 M38,-100 L40,10", fill: "none" }, line), ctx.slot("upper-arm" + suffix));
+        const sleeve = ctx.slot("sleeve" + suffix);
+        el("path", Object.assign({ d: "M-32,-176 C-35,-110 -40,-50 -40,0 A40,40 0 0 0 40,0 C40,-50 35,-110 32,-176 Z", fill: c("top.light") }, line), sleeve);
+        el("path", { d: "M-20,-160 C-22,-110 -26,-60 -26,-14", fill: "none", stroke: c("top.seam"), "stroke-width": 3, "stroke-linecap": "round", opacity: 0.6 }, sleeve);
+        el("rect", { x: -36, y: -14, width: 72, height: 28, rx: 9, fill: c("top.dark"), stroke: c("top.seam"), "stroke-width": 1.5 }, ctx.slot("cuff" + suffix));
+      }
     },
   });
 })(typeof window !== "undefined" ? window : globalThis);

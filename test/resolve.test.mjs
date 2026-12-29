@@ -55,7 +55,7 @@ describe("projects", () => {
 
   test("episodeIds lists directories with an index.html or a script.json", () => {
     assert.deepEqual(episodeIds(project), ["basic"]);
-    assert.deepEqual(episodeIds(loadProject(path.join(REPO, "examples", "demo"))), ["tour", "wardrobe"]);
+    assert.deepEqual(episodeIds(loadProject(path.join(REPO, "examples", "demo"))), ["acting", "tour", "wardrobe"]);
   });
 
   test("an unknown episode is an error", () => {
@@ -249,6 +249,21 @@ describe("lexicons", () => {
   test("library packs, then the avatar's lexicon, then project files, in list order", () => {
     assert.deepEqual(resolve("basic").voice.lexicons, STUDIO_LEXICONS(lib("avatars/kit/lexicon.json")));
     assert.deepEqual(resolve("shadow").voice.lexicons, STUDIO_LEXICONS(pkg("avatars/sindy/lexicon.json")));
+  });
+
+  test("a pack is followed by its variant in the language of the preset", () => {
+    const demo = loadProject(path.join(REPO, "examples", "demo"));
+    const files = (id) => resolveEpisode(demo, id).voice.lexicons.map((f) => path.relative(REPO, f).split(path.sep).join("/"));
+    assert.deepEqual(files("acting"), ["lexicons/en-us/core.json", "lexicons/en-gb/core.json", "avatars/benny/lexicon.json", "examples/demo/lexicon.json"]);
+    assert.deepEqual(files("tour"), ["lexicons/en-us/core.json", "avatars/sindy/lexicon.json", "examples/demo/lexicon.json"]);
+  });
+
+  test("a variant holds only entries its en-us pack has, said otherwise", () => {
+    for (const pack of ["core", "hpc"]) {
+      const words = (lang) => JSON.parse(readFileSync(pkg(`lexicons/${lang}/${pack}.json`), "utf8")).words;
+      const us = words("en-us");
+      for (const [word, ph] of Object.entries(words("en-gb"))) assert.ok(us[word] && us[word] !== ph, `${pack}: ${word}`);
+    }
   });
 
   test("without project files the avatar's lexicon comes last", (t) => {

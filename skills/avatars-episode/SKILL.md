@@ -203,7 +203,8 @@ Builder reference (each scene's README has its own options):
   `"line:word-0.1"` with an offset, or plain seconds. They can only point at
   lines said in this or an earlier scene.
 - The builder also has `feel(at, mood, blend)`, `look(at, x, y)`,
-  `glance(at, hold, x, y)`, `wave(at, dur)`, `gesture(at, name, dur)`,
+  `glance(at, hold, x, y)`, `wave(at, dur)`, `gesture(at, name, dur, o)`,
+  `point(at, what, dur)`, `object(name, what)`,
   `time(ref)`, `lineEnd(id)`, `custom(kind, o)` and `done({ tail })`.
 - Icons are the file names in the project's icon packs (`avatars.json`
   `icons`; `ls "$AV/icons/core" "$AV/icons/tech"`, plus
@@ -214,7 +215,8 @@ Builder reference (each scene's README has its own options):
 Acting is part of the job, not decoration:
 
 - `mood` per line and `cues: { word: mood }` at the payoff word. Every avatar
-  renders `neutral happy joy surprised thinking concerned smug wink`, and its
+  renders `neutral happy joy surprised thinking concerned smug wink`, and
+  with a symbol `excited confused determined sad embarrassed sleepy`; its
   `CHARACTER.md` says when to use which (an avatar may add moods of its own;
   an unknown name shows as `neutral` and `avatars check` warns).
   As a rule: neutral while explaining, happy when a command succeeds, joy for
@@ -224,6 +226,11 @@ Acting is part of the job, not decoration:
   with a cue and at typed commands on their own; add `look: { word: x }` (x
   from -1, the left of the screen, to 1; `"camera"` looks back) only where a
   glance tells something.
+- Gestures on cue words: `gestures: { word: "thumbs-up" }` or
+  `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
+  `point: true` on a bullet or a diagram node. The names are `wave point
+  present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
+  names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.
   A gesture the avatar's base does not animate is ignored, and `check` warns.
 - Time on-screen events to the words that name them: a bullet at its
@@ -457,7 +464,7 @@ registers a builder method and gets the scene context:
 
 Episodes then call `.table({ chapter, title, say, rows: [{ cells, at }] })`.
 The context has `tl`, `P`, `h`, `svg`, `icon`, `time`, `lineEnd`, `feel`,
-`look`, `glance`, `gesture`, `wave`, `say`, `begin(kind, o, defaults)`,
+`look`, `glance`, `gesture`, `point`, `object`, `wave`, `say`, `begin(kind, o, defaults)`,
 `slideFrame(kind, o)`, `chapterLabel`, `windowBar`, `shot`, `setShot`,
 `renderers` (per-frame functions of `t`), `shown` (terminal and code content
 for the grounding check), `tokens`, `format`, `brand` and `presenter`; the
