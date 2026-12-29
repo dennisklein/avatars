@@ -210,23 +210,34 @@ export async function checkEpisode(project, id, opts = {}) {
     ep = await page.evaluate(() => window.__episode || null);
     const presenters = await page.evaluate(() => window.__avatarsPresenters || []);
     warnings.push(...gestureProblems(presenters, r));
+    // The renderer takes the canvas size from the page, the layout from the format.
+    const size = await page.evaluate(() => {
+      const root = document.querySelector("#root");
+      return root && [Number(root.dataset.width), Number(root.dataset.height)];
+    });
+    const { width, height } = r.format;
+    if (size && (size[0] !== width || size[1] !== height)) {
+      errors.push(`index.html is ${size[0]}x${size[1]} (data-width, data-height on #root), but the format is ${width}x${height}; set the same size there and in the viewport meta tag`);
+    }
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
     );
     for (const text of clipped) warnings.push(`text cut off in a node: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
-    // The intro draws the brand's wordmark at a fixed size beside the hero shot's presenter.
+    // The intro draws the brand's wordmark at a fixed size next to the hero shot's presenter.
     const hero = ((r.format.shots || {}).hero || {}).frame;
     const marks = await page.evaluate(() =>
       [...document.querySelectorAll(".scene-intro .wordmark")].map((e) => {
         const range = document.createRange();
         range.selectNodeContents(e);
         const box = range.getBoundingClientRect();
-        return { text: e.textContent, right: box.width ? box.right : null };
+        return { text: e.textContent, right: box.width ? box.right : null, top: box.top, bottom: box.bottom };
       })
     );
     for (const m of hero ? marks : []) {
-      if (m.right != null && m.right > hero.left + 0.5) {
+      if (m.right != null && m.right > r.format.width + 0.5) {
+        warnings.push(`wordmark "${m.text}" runs off the canvas (it ends at x=${Math.round(m.right)}, the canvas is ${r.format.width} wide); shorten brand.wordmark or set a smaller intro.wordmark-size in the brand's tokens`);
+      } else if (m.right != null && m.right > hero.left + 0.5 && m.bottom > hero.top + 0.5) {
         warnings.push(`wordmark "${m.text}" runs under the presenter (it ends at x=${Math.round(m.right)}, the presenter starts at x=${hero.left}); shorten brand.wordmark or set a smaller intro.wordmark-size in the brand's tokens`);
       }
     }

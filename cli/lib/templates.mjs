@@ -5,6 +5,7 @@
 //
 //   {{id}}          the project directory's name, or the episode id
 //   {{title}}       --title, else the id in words ("first-steps" -> "First steps")
+//   {{width}}, {{height}}  the format's canvas size in px
 //   {{font-faces}}  the theme's @font-face rules; on a line of its own, every
 //                   rule gets that line's indent
 //
@@ -40,7 +41,9 @@ export function fill(text, vars) {
     .replace(/^([ \t]*)\{\{font-faces\}\}[ \t]*$/gm, (_, indent) => fontFaceCss(vars.fonts, indent))
     .replace(/\{\{font-faces\}\}/g, () => fontFaceCss(vars.fonts, ""))
     .replace(/\{\{id\}\}/g, () => vars.id)
-    .replace(/\{\{title\}\}/g, () => vars.title);
+    .replace(/\{\{title\}\}/g, () => vars.title)
+    .replace(/\{\{width\}\}/g, () => String(vars.width))
+    .replace(/\{\{height\}\}/g, () => String(vars.height));
 }
 
 // Copy src into dst, filling placeholders in text files (no NUL bytes).
@@ -77,7 +80,9 @@ export function newProject(dir, opts = {}) {
   const theme = (existsSync(cfgFile) && readJson(cfgFile).theme) || "midnight";
   const themeFile = path.join(PKG, "themes", theme, "theme.json");
   if (!existsSync(themeFile)) throw new Error(`the project template uses theme "${theme}", which this package lacks`);
-  copyFilled(src, root, { id, title: opts.title || titleOf(id), fonts: fontsOf(readJson(themeFile)) });
+  const format = (existsSync(cfgFile) && readJson(cfgFile).format) || "landscape-1080p";
+  const { width, height } = readJson(path.join(PKG, "formats", format, "format.json"));
+  copyFilled(src, root, { id, title: opts.title || titleOf(id), width, height, fonts: fontsOf(readJson(themeFile)) });
   return root;
 }
 
@@ -90,6 +95,9 @@ export function newEpisode(project, id, opts = {}) {
   const theme = project.config.theme;
   const hit = locate(project, `themes/${theme}/theme.json`);
   if (!hit) throw new Error(`theme "${theme}" is in neither ${project.lib} nor the package`);
-  copyFilled(src, dir, { id, title: opts.title || titleOf(id), fonts: fontsOf(readJson(hit.path)) });
+  const format = locate(project, `formats/${project.config.format}/format.json`);
+  if (!format) throw new Error(`format "${project.config.format}" is in neither ${project.lib} nor the package`);
+  const { width, height } = readJson(format.path);
+  copyFilled(src, dir, { id, title: opts.title || titleOf(id), width, height, fonts: fontsOf(readJson(hit.path)) });
   return dir;
 }

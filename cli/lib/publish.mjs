@@ -98,7 +98,7 @@ export async function publishEpisode(dir, id, out, opts = {}) {
       "-c:a", "libopus", "-b:a", "64k", "-ac", "1", "-cues_to_front", "1", file("webm")]);
     // The poster frame must exist in short episodes too.
     const posterAt = Math.min(POSTER_AT, Math.max(0, ep.duration - 0.5));
-    ffmpeg(["-ss", String(posterAt), "-i", master, "-frames:v", "1", "-vf", "scale=1280:-2", "-q:v", "3", file("jpg")]);
+    ffmpeg(["-ss", String(posterAt), "-i", master, "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'", "-q:v", "3", file("jpg")]);
     writeFileSync(file("vtt"), webVtt(ep.cues));
     const manifest = manifestOf(ep, statSync(file("webm")).size, presenter);
     writeFileSync(path.join(out.data, `${id}.json`), JSON.stringify(manifest, null, 2) + "\n");
