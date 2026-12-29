@@ -28,7 +28,7 @@ Her identity colours are fixed in `avatar.json`, by palette role:
 | Skin | `face/anime-oval`, `body/anime-slim`, `nose/anime-line` | `skin.base` `#fde8dc`, `skin.shade` `#f4c9b8` (neck and bang shadows), `skin.line` `#d99a86`, soft blush `skin.blush` `#fb7185` |
 | Hair | long with pointed bangs (`hair/long-bangs`) and one ahoge (`sindy/ahoge`) | teal `hair.base` `#0d9488` → `hair.light` `#2dd4bf` fading to sky-blue tips `hair.tip` `#38bdf8`; back hair from `hair.dark` `#0b5d57` to `hair.deep` `#0891b2`; strand lines `hair.dark`; angel-ring highlight `hair.shine` `#a5f3fc` |
 | Eyes | large, two highlights (`eyes/anime-large`) | iris gradient `eyes.iris-top` `#0c4a6e` → `eyes.iris-mid` `#0284c7` → `eyes.iris-low` `#5ee7f9`; pupil and iris outline `eyes.pupil` `#082f49`; `eyes.white` and `eyes.highlight` `#ffffff`; lower glint `eyes.glint` `#a5f3fc`; upper-lid shadow `eyes.lid-shadow` `#0c4a6e`; lashes `eyes.lash` `#1e2a3a` |
-| Brows | thin and tapered (`brows/anime-soft`) | `brows.color` `#0f4c48` |
+| Brows | tapered (`brows/anime-soft`) | `brows.color` `#0a3d3a` |
 | Mouth | `mouth/anime` | closed line `mouth.line` `#9a4552`, `mouth.inside` `#8f2a3c`, `mouth.tongue` `#e8798d`, `mouth.teeth` `#ffffff`, `mouth.outline` `#6b1f2c` |
 
 Hair is wardrobe in the part model, but its colours are her identity: they

@@ -16,7 +16,7 @@ for your coding agent.
 
 | Sindy in the `hoodie` look | Sindy in the `blazer-glasses` look |
 | --- | --- |
-| ![Sindy's eight moods in a slate hoodie with an emblem patch and a hair clip](docs/images/sindy-hoodie.png) | ![Sindy's eight moods in a navy blazer and gold round glasses](docs/images/sindy-blazer-glasses.png) |
+| ![Sindy's moods in a slate hoodie with an emblem patch and a hair clip](docs/images/sindy-hoodie.png) | ![Sindy's moods in a navy blazer and gold round glasses](docs/images/sindy-blazer-glasses.png) |
 
 ## Quick start
 
