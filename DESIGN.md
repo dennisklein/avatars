@@ -730,7 +730,8 @@ presets and the geometry the scenes need:
   stage: { width, left, top }, ring }`, where the frame is the visible
   window, the stage inside it holds the presenter (its height follows the
   base canvas) and `ring` the opacity of the backdrop and ring. Shots:
-  `hidden`, `hero`, `full`, `left`, `cornerR`, `cornerL`, `mini`.
+  `hidden`, `hero`, `full`, `left`, `cornerR`, `cornerL`, `mini`, and `duoL`
+  and `duoR` for the dialog scene.
 - `scenes.diagram`: `areas` per shot (`cornerR`, `cornerL`, and `wide` for
   any other shot; `{ x, y, w, h }`), `node` (`width`, `height`, `tall`,
   `pad`, `label`), `groupLabel` `[dx, dy]`, `edgeGap` `[start, end]` and
@@ -745,6 +746,8 @@ presets and the geometry the scenes need:
   `edgeGap`, `margin`, `zoom` `[smallest, largest]` and `dots`.
 - `scenes.effect`: `terminal` (`left`, `top`, `width`, `height`, `max`,
   `min`), `area` and `card` (`width`, `height`, `tall`, `stack`, `gap`).
+- `scenes.sequence`, `diff`, `quiz`, `board`, `chart`, `compare` and
+  `dialog`: areas and metrics, described in each scene's README.
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
@@ -890,7 +893,9 @@ presenter from the acting tracks, the audio elements, the captions (unless
 the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
-Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`, `canvas`, `effect`, `browser`, `sequence`, `diff`, `quiz`, `board`, `chart`, `compare`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
+`canvas`, `effect`, `browser`, `sequence`, `diff`, `quiz`, `board`, `chart`, `compare`,
+`dialog`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context.

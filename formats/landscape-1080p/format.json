@@ -10,7 +10,9 @@
     "left": { "frame": { "left": 120, "top": 120, "width": 780, "height": 960, "borderRadius": 0 }, "stage": { "width": 780, "left": 0, "top": 40 }, "ring": 0 },
     "cornerR": { "frame": { "left": 1500, "top": 640, "width": 360, "height": 360, "borderRadius": 180 }, "stage": { "width": 450, "left": -45, "top": -14 }, "ring": 1 },
     "cornerL": { "frame": { "left": 60, "top": 640, "width": 360, "height": 360, "borderRadius": 180 }, "stage": { "width": 450, "left": -45, "top": -14 }, "ring": 1 },
-    "mini": { "frame": { "left": 1700, "top": 860, "width": 180, "height": 180, "borderRadius": 90 }, "stage": { "width": 225, "left": -22, "top": -7 }, "ring": 1 }
+    "mini": { "frame": { "left": 1700, "top": 860, "width": 180, "height": 180, "borderRadius": 90 }, "stage": { "width": 225, "left": -22, "top": -7 }, "ring": 1 },
+    "duoL": { "frame": { "left": 40, "top": 300, "width": 780, "height": 780, "borderRadius": 0 }, "stage": { "width": 720, "left": 30, "top": 40 }, "ring": 0 },
+    "duoR": { "frame": { "left": 1100, "top": 300, "width": 780, "height": 780, "borderRadius": 0 }, "stage": { "width": 720, "left": 30, "top": 40 }, "ring": 0 }
   },
   "scenes": {
     "diagram": {
@@ -109,6 +111,10 @@
     "compare": {
       "area": { "x": 120, "y": 300, "w": 1300 },
       "gap": 40
+    },
+    "dialog": {
+      "host": { "x": 100, "y": 120, "width": 800 },
+      "guest": { "x": 1020, "y": 120, "width": 800 }
     }
   }
 }
