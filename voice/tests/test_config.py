@@ -161,9 +161,10 @@ class RepositoryDataTest(unittest.TestCase):
         owner = {}
         for f in self.lexicons():
             for word in strict_json(f)["words"]:
-                with self.subTest(word=word):
-                    self.assertNotIn(word, owner, f"{word} is in {owner.get(word)} and {f.name}")
-                owner[word] = f.name
+                key = (f.parent.name, word)  # a variant in another language repeats words
+                with self.subTest(word=word, lang=key[0]):
+                    self.assertNotIn(key, owner, f"{word} is in {owner.get(key)} and {f.name}")
+                owner[key] = f.name
 
     def test_avatar_voices(self):
         files = sorted((REPO / "avatars").glob("*/voice.json"))

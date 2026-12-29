@@ -251,6 +251,14 @@ describe("lexicons", () => {
     assert.deepEqual(resolve("shadow").voice.lexicons, STUDIO_LEXICONS(pkg("avatars/sindy/lexicon.json")));
   });
 
+  test("a variant holds only entries its en-us pack has, said otherwise", () => {
+    for (const pack of ["core", "hpc"]) {
+      const words = (lang) => JSON.parse(readFileSync(pkg(`lexicons/${lang}/${pack}.json`), "utf8")).words;
+      const us = words("en-us");
+      for (const [word, ph] of Object.entries(words("en-gb"))) assert.ok(us[word] && us[word] !== ph, `${pack}: ${word}`);
+    }
+  });
+
   test("without project files the avatar's lexicon comes last", (t) => {
     const p = studioWith(t, (cfg) => (cfg.lexicons = ["en-us/core", "en-us/hpc"]));
     assert.deepEqual(resolve("basic", p).voice.lexicons, [pkg("lexicons/en-us/core.json"), pkg("lexicons/en-us/hpc.json"), path.join(p.lib, "avatars/kit/lexicon.json")]);

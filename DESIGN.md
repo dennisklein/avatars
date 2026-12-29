@@ -63,7 +63,7 @@ rigs/svg/                rig.js and bases/<id>/{base.json, base.js}: anime-600x8
 parts/<category>/<name>/ part.json and part.js
 avatars/<id>/            avatar.json, CHARACTER.md, voice.json, lexicon.json, parts/, looks/: sindy
 voice/                   avatar_voice.py, engines/, requirements.txt, tests/ (Python)
-lexicons/<lang>/         pronunciation packs: en-us/core.json, en-us/hpc.json
+lexicons/<lang>/         pronunciation packs: en-us/core.json, en-us/hpc.json, en-gb variants
 cli/                     avatars.mjs, lib/ (the commands), tools/ (frame-diff, mouth-stats, shot)
 templates/               project/ and episode/, copied by avatars new
 examples/demo/           a neutral project with two episodes; CI and the gallery use it
@@ -907,7 +907,10 @@ English and software terms) and `en-us/hpc` (HPC daemons, commands and
 libraries). Lexicons merge in this order, later wins: the project's
 `lexicons` list in order, with the avatar's lexicon inserted before the first
 project file (or last when there is none); in the usual order that is the
-library packs, then the avatar's lexicon, then the project's files.
+library packs, then the avatar's lexicon, then the project's files. A pack
+is followed by its variant in the language of the preset when there is one:
+with a preset in `en-gb`, `en-gb/core` comes right after `en-us/core`. A
+variant holds only the entries that differ.
 
 A line's cache key is the first 12 hex characters of a SHA-256 over its text,
 the preset name, the preset, the lexicon entries its words use (sorted), the

@@ -1,0 +1,15 @@
+{
+  "_comment": "The entries of en-us/core that a British voice says otherwise. The CLI merges this pack right after en-us/core when the preset speaks en-gb; entries it leaves out sound the same in both.",
+  "words": {
+    "yaml": "jˈaməl",
+    "kubectl": "kjˈuːb kəntɹˌəʊl",
+    "journalctl": "dʒˈɜːnəl kəntɹˈəʊl",
+    "inotify": "ˈaɪ nˈəʊtɪfˌaɪ",
+    "config": "kˈɒnfɪɡ",
+    "configs": "kˈɒnfɪɡz",
+    "containerd": "kəntˈeɪnə dˈiː",
+    "provenance": "pɹˈɒvənəns",
+    "backend": "bˈakɛnd",
+    "backends": "bˈakɛndz"
+  }
+}

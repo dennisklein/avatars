@@ -147,8 +147,8 @@ describe("files", () => {
         .forEach((line, i) => {
           const at = `${f}:${i + 1}: ${line.trim().slice(0, 100)}`;
           if (NAME.test(line)) hits.push(at);
-          // The HPC pronunciation pack names the scheduler; nothing else may.
-          else if (PRODUCT.test(line) && f !== "lexicons/en-us/hpc.json") hits.push(at);
+          // The HPC pronunciation packs name the scheduler; nothing else may.
+          else if (PRODUCT.test(line) && !/^lexicons\/en-(us|gb)\/hpc\.json$/.test(f)) hits.push(at);
           else if (ORG.test(line.replace(EMAIL, ""))) hits.push(at);
         });
     }
