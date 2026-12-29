@@ -36,6 +36,10 @@
       "gap": 24,
       "noteGap": 14
     },
+    "browser": {
+      "normal": { "left": 100, "top": 130, "width": 1340, "height": 810 },
+      "wide": { "left": 190, "top": 110, "width": 1540, "height": 920 }
+    },
     "terminal": {
       "normal": { "left": 100, "top": 150, "width": 1340, "height": 700, "max": 34, "min": 22 },
       "wide": { "left": 60, "top": 120, "width": 1800, "height": 800, "max": 30, "min": 18 }

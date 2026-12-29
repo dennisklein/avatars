@@ -48,6 +48,7 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 | Lexicon | pronunciation overrides, merged in layers | `lexicons/<lang>/<pack>.json`, `avatars/<id>/lexicon.json`, the project |
 | Project | a consumer: configuration, brand, lexicon, checks and episodes | outside this repository (`examples/demo/` is one) |
 | Recording | a real shell session as an asciicast v3 file, made by `avatars record` from a spec | `episodes/<id>/recordings/` |
+| Capture | stills of a web page with the positions of named elements, made by `avatars capture` from a spec | `episodes/<id>/captures/` |
 | Episode | one video: `script.json` (narration), `index.html` (a chain of scene calls), optional `episode.json` | the project (`episodes/<id>/`) |
 
 ## Repository layout
@@ -237,6 +238,7 @@ manifest.
   parts:  { "hair/long-bangs": { /* part.json */ }, ... },
   // only when the episode has them
   recordings: { session: { cols, rows, title, intro, commands: [{ cmd, events: [[seconds, text]] }] } },
+  captures: { status: { viewport: [w, h], shots: { name: { images, every?, marks: { name: [x, y, w, h] }, address } } } },
 }
 ```
 
@@ -882,7 +884,7 @@ the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`canvas`, `effect`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`canvas`, `effect`, `browser`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context (`examples/demo/episodes/tour`
@@ -896,11 +898,11 @@ camera. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.
 
-## Recordings
+## Recordings and captures
 
-A terminal in an episode can play a real session. It is recorded on request,
-never by a render, and the recording is a file of the episode, so the render
-hash covers it.
+A terminal or web page in an episode can come from a real run. Both are made
+on request, never by a render, and their results are files of the episode, so
+the render hash covers them.
 
 - `recordings/<name>.json` (`recording.schema.json`) lists shell commands.
   `avatars record` runs them in an interactive bash in a pseudo-terminal
@@ -908,9 +910,14 @@ hash covers it.
   `<name>.cast`: asciicast v3, tagged `avatars:line-input` when each `i`
   event is one command line. A recording without the tag splits at its `m`
   markers and ignores `i` events.
-The bundle carries the parsed recordings as `Avatars.data.recordings`,
-because a page cannot read files. `scenes/terminal/README.md` describes the
-spec and the scene options.
+- `captures/<name>.json` (`capture.schema.json`) lists what to do in a web
+  page. `avatars capture` drives the HyperFrames browser and writes
+  `captures/<name>/`: JPEG stills and `capture.json`.
+
+The bundle carries the parsed recordings and captures as
+`Avatars.data.recordings` and `.captures`, because a page cannot read files.
+`scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
+and the scene options.
 
 ## Voice
 
@@ -1125,6 +1132,7 @@ without one.
 | `phonemes ID… [--flagged]` | how the narration will be pronounced |
 | `fixture-voice ID…` | synthetic narration with plausible timings and no audio, for tests and layout work |
 | `record ID [NAME…]` | run `recordings/<name>.json`, write `<name>.cast` |
+| `capture ID [NAME…]` | run `captures/<name>.json`, write `captures/<name>/` |
 | `lint ID…` | HyperFrames lint |
 | `check ID… [--quick]` | manifests, fonts, contrast, timeline, warnings, narration, grounding, project checks; without `--quick` also lint and contact sheets |
 | `render ID… [--draft]` | `renders/<id>.mp4` with burned-in captions; needs voiced narration |

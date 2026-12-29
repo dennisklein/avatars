@@ -36,7 +36,7 @@ The library provides the mechanics; the project decides the content.
 
   ```bash
   AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect outro
+  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect browser outro
   cat "$AV/scenes/terminal/README.md"   # options, presenter shot, transition, tokens
   cat "$AV/avatars/<avatar>/CHARACTER.md"
   ```
@@ -115,6 +115,7 @@ Pick scenes by what the viewer needs to see:
 | `diagram` | how parts relate: components, networks, what talks to what | up to about 8 nodes on a grid; build it up on cue words, nodes before the edges between them; `shot: "mini"` for more room |
 | `code` | a config or source file, built up or highlighted on cue | copy the file verbatim (`check` compares it like output); up to about 14 lines per panel stay readable, `wide: true` for long lines |
 | `terminal` | commands and their output | lines up to about 62 columns keep the full-size font; `running: true` on a server's step leaves out the next prompt |
+| `browser` | a web page: clicks, zoom, lens | needs stills from `avatars capture` |
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
 | `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
 | `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene |
@@ -213,12 +214,14 @@ Builder reference (each scene's README has its own options):
   `icons`; `ls "$AV/icons/core" "$AV/icons/tech"`, plus
   `library/icons/<pack>/`). Unknown names show `check`.
 
-**Real sessions.** Where a real run exists, record it instead of typing it:
-write `recordings/<name>.json` and run `avatars record <id>`
-(`recording: "name"`). It acts for real, so show the user the spec
+**Real sessions and pages.** Where a real run or page exists, record it
+instead of typing it: write `recordings/<name>.json` and run
+`avatars record <id>` for a terminal (`recording: "name"`), or
+`captures/<name>.json` and `avatars capture <id>` for a web page
+(`browser({ capture: "name" })`). Both act for real, so show the user the spec
 before you run anything that changes more than a temporary directory, and look
-at the result for secrets before you commit it. The terminal's README has the
-format.
+at the result for secrets before you commit it. The scene READMEs have the
+formats.
 
 ### 5. Acting
 

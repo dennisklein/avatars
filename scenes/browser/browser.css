@@ -1,0 +1,15 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Browser window. Its rectangle comes from the format
+   (format.json "scenes.browser") and its height from the captured page. */
+.web { position: absolute; border-radius: var(--av-window-radius); background: var(--av-window-bg); border: 2px solid var(--av-window-border); box-shadow: var(--av-window-shadow); overflow: hidden; box-sizing: content-box; margin: -2px; }
+.web .term-bar .title { flex: 1; margin-right: 60px; padding: 4px 18px; border-radius: var(--av-browser-address-radius); background: var(--av-browser-address-bg); color: var(--av-browser-address-color); text-align: center; white-space: nowrap; overflow: hidden; }
+.web-view { position: relative; overflow: hidden; }
+.web-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.web-still { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; opacity: 0; }
+.web-pointer { position: absolute; left: 0; top: 0; z-index: 4; overflow: visible; transform-origin: 6px 3px; opacity: 0; }
+.web-pointer path { fill: var(--av-browser-pointer-fill); stroke: var(--av-browser-pointer-line); stroke-width: 1.3; stroke-linejoin: round; }
+.web-ring { position: absolute; left: 0; top: 0; z-index: 3; width: 60px; height: 60px; border-radius: var(--av-radius-circle); border: 4px solid var(--av-browser-click); opacity: 0; }
+.web-dim { position: absolute; inset: 0; z-index: 5; background: var(--av-browser-dim); opacity: 0; }
+.web-lens { position: absolute; z-index: 6; overflow: hidden; border-radius: var(--av-browser-lens-radius); border: 4px solid var(--av-browser-lens-border); box-shadow: var(--av-window-shadow); background: var(--av-window-bg); opacity: 0; box-sizing: content-box; margin: -4px; }
+.web-lens .web-still { opacity: 1; }

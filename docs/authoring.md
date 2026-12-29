@@ -282,6 +282,20 @@ it to the part that changes; what follows from that is a change without a
 cause, on a later word. `nodes` sit on a grid as in a diagram.
 [Its README](../scenes/effect/README.md) has an example and every option.
 
+### browser
+
+```js
+.browser({
+  chapter: "Start the worker",
+  capture: "status",
+  say: "start",
+  steps: [{ click: "start", at: "start:click", then: "starting" }, { zoom: "worker", after: 1 }],
+})
+```
+
+Stills of a web page that `avatars capture` took, with a pointer, clicks, a
+zoom and a lens ([scenes/browser/README.md](../scenes/browser/README.md)).
+
 ### outro
 
 Always the last scene, before `.done()`. The card has a `title` ("Thanks for

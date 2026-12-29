@@ -63,6 +63,7 @@ for failures and 2 for usage errors, and `npx avatars help` prints the usage.
 | `phonemes ID… [--flagged]` | each word's phonemes, their source and flags; `--flagged` only risky words |
 | `fixture-voice ID…` | timing files with made-up timings and no audio, for `check` and layout work |
 | `record ID [NAME…]` | runs `recordings/<name>.json` for real and writes `<name>.cast` |
+| `capture ID [NAME…]` | drives a browser through `captures/<name>.json` and keeps stills |
 | `lint ID…` | `hyperframes lint` in the episode |
 | `check ID… [--quick]` | everything below under "Checks"; `--quick` skips lint and contact sheets |
 | `render ID… [--draft]` | `renders/<id>.mp4` at standard quality (or draft), with burned-in captions; needs voiced narration |

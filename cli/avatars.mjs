@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { bundleFiles, writeVendor } from "./lib/bundle.mjs";
+import { capture } from "./lib/capture.mjs";
 import { checkEpisode } from "./lib/check.mjs";
 import { ciEpisode } from "./lib/ci.mjs";
 import { writeFixtureVoice } from "./lib/fixture-voice.mjs";
@@ -39,6 +40,7 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
   phonemes ID... [--flagged]           how the narration will be pronounced
   fixture-voice ID...                  synthetic narration without TTS
   record ID [NAME...]                  run recordings/<name>.json for real, keep <name>.cast
+  capture ID [NAME...]                 drive a browser through captures/<name>.json, keep stills
   lint ID...                           HyperFrames lint
   check ID... [--quick]                timeline, warnings, narration, grounding,
                                        project checks, lint, contact sheets
@@ -129,10 +131,10 @@ const outDirs = (project, opt) => {
   return { static: dir(opt.static, "static"), data: dir(opt.data, "data") };
 };
 
-const SOURCES = { record: ["recordings", "recording"] };
+const SOURCES = { record: ["recordings", "recording"], capture: ["captures", "capture"] };
 
-// Run the specs of an episode's recordings. Their commands act for real, so
-// only this command runs them.
+// Run the specs of an episode's recordings or captures. They act on the world
+// (commands run, pages open), so only these commands run them.
 async function takeSources(project, cmd, id, names) {
   const [dirName, kind] = SOURCES[cmd];
   const dir = path.join(project.episodesDir, id);
@@ -146,7 +148,8 @@ async function takeSources(project, cmd, id, names) {
     const problems = validateData(kind, spec);
     if (problems.length) throw new Error(`${file}: ${problems.join("; ")}`);
     console.log(`${cmd}: ${relTo(project, file)}`);
-    {
+    if (cmd === "capture") await capture(project, dir, name, spec);
+    else {
       const out = path.join(specs, `${name}.cast`);
       const args = [RECORDER, file, out];
       if (spec.cwd) args.push("--cwd", path.resolve(project.root, spec.cwd));
@@ -216,7 +219,7 @@ async function main(argv) {
     }
   }
 
-  if (cmd === "record") {
+  if (cmd === "record" || cmd === "capture") {
     const [id, ...names] = targets;
     if (!id) throw new UsageError(`${cmd} ID [NAME...]`);
     await takeSources(projectOf(opt), cmd, id, names);

@@ -19,7 +19,7 @@ export const WARDROBE = ["hair", "tops", "eyewear", "headwear", "accessories"];
 export const CATEGORIES = [...IDENTITY, ...WARDROBE];
 // Categories a cast member may wear more than one part of.
 const MULTI = new Set(["hair", "accessories"]);
-export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "canvas", "effect", "outro"];
+export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "canvas", "effect", "browser", "outro"];
 const CORE_HEAD = ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/vt.js", "core/transitions.js", "core/stage.js", "core/performer.js"];
 const CORE_TAIL = ["core/presenter.js", "core/episode.js"];
 
@@ -315,12 +315,25 @@ function lexiconFiles(project, cfg, avatarLexicon, lang) {
   return out;
 }
 
-// The recordings (recordings/<name>.cast) of an episode, by name. The page
-// cannot read files, so the bundle carries them.
+// The recordings (recordings/<name>.cast) and captures
+// (captures/<name>/capture.json) of an episode, by name. The page cannot read
+// files, so the bundle carries them.
 function readRecordings(dir) {
   const d = path.join(dir, "recordings");
   if (!existsSync(d)) return {};
   return Object.fromEntries(readdirSync(d).filter((f) => f.endsWith(".cast")).sort().map((f) => [f.slice(0, -5), readCast(path.join(d, f))]));
+}
+
+function readCaptures(dir) {
+  const d = path.join(dir, "captures");
+  if (!existsSync(d)) return {};
+  return Object.fromEntries(
+    readdirSync(d, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(path.join(d, e.name, "capture.json")))
+      .map((e) => e.name)
+      .sort()
+      .map((name) => [name, readJson(path.join(d, name, "capture.json"))])
+  );
 }
 
 export function resolveEpisode(project, id) {
@@ -425,6 +438,7 @@ export function resolveEpisode(project, id) {
     parts: acc.parts,
     scenes: sceneIds,
     recordings: readRecordings(dir),
+    captures: readCaptures(dir),
     js,
     css,
     fonts,

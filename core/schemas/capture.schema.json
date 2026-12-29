@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dennisklein/avatars/core/schemas/capture.schema.json",
+  "title": "captures/<name>.json",
+  "description": "The beats of a web page that avatars capture drives a browser through, saving stills and element positions into captures/<name>/ (DESIGN.md, \"Recordings and captures\").",
+  "type": "object",
+  "required": ["steps"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "url": { "description": "The page; ${NAME} is replaced by the environment variable NAME.", "type": "string", "minLength": 1 },
+    "file": { "description": "A local page instead of url, relative to the project root.", "type": "string", "minLength": 1 },
+    "address": { "description": "What the scene's address bar shows; default: the page's URL without its query.", "type": "string" },
+    "viewport": { "description": "[width, height] in CSS px; default [1600, 900].", "type": "array", "prefixItems": [{ "type": "integer", "minimum": 200 }, { "type": "integer", "minimum": 150 }], "minItems": 2, "maxItems": 2 },
+    "scale": { "description": "Device scale factor of the stills; default 2.", "type": "number", "minimum": 1, "maximum": 3 },
+    "colorScheme": { "enum": ["light", "dark"] },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "goto": { "type": "string" },
+          "click": { "type": "string" },
+          "hover": { "type": "string" },
+          "type": { "type": "string" },
+          "into": { "description": "The selector that type writes into; default: the focused element.", "type": "string" },
+          "press": { "type": "string" },
+          "select": { "type": "string" },
+          "value": { "type": "string" },
+          "scroll": { "description": "A selector to scroll into view, or a distance in px.", "type": ["string", "number"] },
+          "wait": { "description": "Milliseconds, or a selector to wait for.", "type": ["string", "number"] },
+          "shot": { "description": "Take a still under this name.", "$ref": "defs.schema.json#/$defs/id" },
+          "watch": { "description": "Take a series of stills under this name, for a page that changes.", "$ref": "defs.schema.json#/$defs/id" },
+          "seconds": { "type": "number", "exclusiveMinimum": 0 },
+          "every": { "type": "number", "exclusiveMinimum": 0 },
+          "marks": { "description": "Names for elements whose position the scene can point at and zoom into: name -> selector.", "type": "object", "propertyNames": { "$ref": "defs.schema.json#/$defs/id" }, "additionalProperties": { "type": "string" } }
+        },
+        "oneOf": [
+          { "required": ["goto"] }, { "required": ["click"] }, { "required": ["hover"] }, { "required": ["type"] }, { "required": ["press"] },
+          { "required": ["select", "value"] }, { "required": ["scroll"] }, { "required": ["wait"] }, { "required": ["shot"] }, { "required": ["watch", "seconds"] }
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "oneOf": [{ "required": ["url"] }, { "required": ["file"] }],
+  "patternProperties": { "^_": {} },
+  "additionalProperties": false
+}
