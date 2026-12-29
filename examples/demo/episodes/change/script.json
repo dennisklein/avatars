@@ -1,0 +1,14 @@
+{
+  "lines": [
+    { "id": "intro", "text": "Hi, I'm Sindy! Let's change one line, and see what happens." },
+    { "id": "start", "text": "Here is a project with three episodes. I changed one line in one of them, and now I run avatars CI." },
+    { "id": "keys", "text": "Every episode gets a key, made from all that it needs. The keys go to the store." },
+    { "id": "hit", "text": "Two of them are in the store already. So these two videos are ready." },
+    { "id": "miss", "text": "The third key has no video yet. Only this episode goes to the renderer." },
+    { "id": "render", "text": "Up close, it renders frame by frame, until the video is complete." },
+    { "id": "docs", "text": "Then all three videos go to your docs. Two of them took no time at all." },
+    { "id": "voice", "text": "And how does the change show up? Run avatars check, and it compares every line with its recording." },
+    { "id": "voice2", "text": "Three recordings still fit. But the changed line has an old one, so check reports an error." },
+    { "id": "outro", "text": "So a small change stays small. See you in the next one!" }
+  ]
+}

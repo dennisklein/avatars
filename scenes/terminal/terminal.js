@@ -97,9 +97,56 @@
   }
   S.terminal = terminal;
 
+  // A terminal window on the episode's timeline, at a place and in a size of
+  // the caller's choosing: the scene below, and scenes that show a terminal as
+  // a part of a larger picture. o: { title, steps, prompt, cps }; geo: { width,
+  // height, max, min } with the font limits in px. Returns { el, run(t, glance) }:
+  // place el, narrate, then run() resolves the steps' times (they may name words
+  // of that narration; t is the scene's start), fits the font and renders.
+  // glance(at, hold), if given, is called for every typed command.
+  function terminalWindow(ctx, o, geo) {
+    const { h } = ctx;
+    const T = ctx.tokens;
+    const body = h("div", { class: "term-body" });
+    const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body, h("div", { class: "term-ff" })]);
+
+    function run(t, glance) {
+      // Resolve step times: `at` is absolute, `after` follows the previous step.
+      const prompt = o.prompt || "$ ";
+      const cps = o.cps || T.num("terminal.cps");
+      let prevEnd = t + 1;
+      const steps = (o.steps || []).map((st) => {
+        const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.3);
+        const step = Object.assign({}, st, { at });
+        if (st.until != null) step.until = ctx.time(st.until);
+        delete step.after;
+        delete step.delay;
+        prevEnd = st.cmd != null ? at + st.cmd.length / cps : at;
+        if (st.cmd != null && glance) glance(at, Math.max(0.8, st.cmd.length / cps + 0.4));
+        return step;
+      });
+
+      // Fit the font to the longest line.
+      const cols = Math.max(20, ...steps.flatMap((s) => (s.cmd != null ? [prompt.length + s.cmd.length + 1] : s.out != null ? s.out.split("\n").map((l) => l.length) : [])));
+      const advance = T.num("font.mono-advance");
+      const inner = geo.width - 2 * T.num("terminal.pad-x");
+      const font = Math.max(geo.min, Math.min(geo.max, Math.floor(inner / (cols * advance))));
+      if (inner / (cols * advance) < geo.min) console.warn(`terminal: ${cols} columns do not fit at ${geo.min}px; ${geo.hint || "shorten the lines"}`);
+      body.style.fontSize = `${font}px`;
+      const rows = Math.floor((geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y")) / (font * T.num("terminal.line-height")));
+      ctx.renderers.push(terminal(el, steps, { prompt, cps, rows }));
+      for (const st of steps) {
+        if (st.cmd != null) ctx.shown.push({ cmd: st.cmd, at: st.at });
+        if (st.out != null) ctx.shown.push({ out: st.out, at: st.at });
+      }
+      return steps;
+    }
+    return { el, run };
+  }
+  S.terminalWindow = terminalWindow;
+
   A.scenes.register("terminal", function terminalScene(ctx, o) {
     const { tl, h } = ctx;
-    const T = ctx.tokens;
     const G = ctx.format.scenes.terminal;
     const wide = !!o.wide;
     const shot = o.avatar === "none" ? "hidden" : wide ? "mini" : "cornerR";
@@ -107,40 +154,14 @@
     // The window lays out beside the right-hand bubble; `shot` only moves the presenter.
     if (ctx.shot === "cornerL") console.warn("terminal: the cornerL bubble covers the window, which lays out for cornerR");
     const geo = wide ? G.wide : G.normal;
-    const body = h("div", { class: "term-body" });
-    const win = h("div", { class: wide ? "term wide" : "term", style: `left:${geo.left}px;top:${geo.top}px;width:${geo.width}px;height:${geo.height}px` }, [ctx.windowBar(o.title || "~/work — bash"), body, h("div", { class: "term-ff" })]);
-    el.append(...[h("div", { class: "bg-glow" }), ctx.chapterLabel(o), win].filter(Boolean));
-    S.enter(tl, win, t + 0.4, { y: 40 });
+    // The wide terminal goes smaller before a line no longer fits.
+    const win = terminalWindow(ctx, o, Object.assign({ hint: "use wide: true or shorten the lines" }, geo));
+    if (wide) win.el.classList.add("wide");
+    win.el.setAttribute("style", `left:${geo.left}px;top:${geo.top}px;width:${geo.width}px;height:${geo.height}px`);
+    el.append(...[h("div", { class: "bg-glow" }), ctx.chapterLabel(o), win.el].filter(Boolean));
+    S.enter(tl, win.el, t + 0.4, { y: 40 });
     ctx.P.wait(o.lead != null ? o.lead : 0.6);
     ctx.say(o.say, o.mood || "happy", 0.3);
-
-    // Resolve step times: `at` is absolute, `after` follows the previous step.
-    const prompt = o.prompt || "$ ";
-    const cps = o.cps || T.num("terminal.cps");
-    let prevEnd = t + 1;
-    const steps = (o.steps || []).map((st) => {
-      const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.3);
-      const step = Object.assign({}, st, { at });
-      if (st.until != null) step.until = ctx.time(st.until);
-      delete step.after;
-      delete step.delay;
-      prevEnd = st.cmd != null ? at + st.cmd.length / cps : at;
-      if (st.cmd != null && o.glance !== false && shot !== "hidden") ctx.glance(at, Math.max(0.8, st.cmd.length / cps + 0.4), wide ? -0.5 : -0.8, 0.2);
-      return step;
-    });
-
-    // Fit the font to the longest line; the wide terminal goes smaller.
-    const cols = Math.max(20, ...steps.flatMap((s) => (s.cmd != null ? [prompt.length + s.cmd.length + 1] : s.out != null ? s.out.split("\n").map((l) => l.length) : [])));
-    const advance = T.num("font.mono-advance");
-    const inner = geo.width - 2 * T.num("terminal.pad-x");
-    const font = Math.max(geo.min, Math.min(geo.max, Math.floor(inner / (cols * advance))));
-    if (inner / (cols * advance) < geo.min) console.warn(`terminal: ${cols} columns do not fit at ${geo.min}px; use wide: true or shorten the lines`);
-    body.style.fontSize = `${font}px`;
-    const rows = Math.floor((geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y")) / (font * T.num("terminal.line-height")));
-    ctx.renderers.push(S.terminal(win, steps, { prompt, cps, rows }));
-    for (const st of steps) {
-      if (st.cmd != null) ctx.shown.push({ cmd: st.cmd, at: st.at });
-      if (st.out != null) ctx.shown.push({ out: st.out, at: st.at });
-    }
+    win.run(t, o.glance !== false && shot !== "hidden" ? (at, hold) => ctx.glance(at, hold, wide ? -0.5 : -0.8, 0.2) : null);
   });
 })(typeof window !== "undefined" ? window : globalThis);

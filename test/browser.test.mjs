@@ -200,7 +200,7 @@ describe("in a browser", { skip: SKIP }, () => {
     test("avatars check --all --quick passes", () => {
       const r = runCli(["check", "--all", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
-      for (const id of ["tour", "wardrobe"]) assert.match(r.stdout, new RegExp(`^${id}: 0 errors, \\d+ warnings?$`, "m"));
+      for (const id of ["tour", "change", "wardrobe"]) assert.match(r.stdout, new RegExp(`^${id}: 0 errors, \\d+ warnings?$`, "m"));
       // Only the reminder that fixture narration has no audio: no console
       // output, ignored gestures, clipped text, low contrast or ungrounded
       // terminal and code lines.
@@ -213,7 +213,7 @@ describe("in a browser", { skip: SKIP }, () => {
     // Wardrobe's 2 s step puts neighbouring frames inside one caption phrase,
     // so state left over from a later frame of the same phrase shows. The
     // tour, twice as long, keeps a coarse step within the time budget.
-    for (const [id, step] of [["wardrobe", 2], ["tour", 15], ["acting", 3]]) {
+    for (const [id, step] of [["wardrobe", 2], ["change", 3], ["tour", 15], ["acting", 3]]) {
       test(`${id} renders the same DOM in any seek order`, () => {
         const r = runNode(FRAME_DIFF, [id, "--project", root, "--step", String(step)], { timeout: 300000 });
         assert.equal(r.status, 0, outputOf(r));
@@ -263,6 +263,25 @@ describe("in a browser", { skip: SKIP }, () => {
       corner: `.intro({ title: "Corner", say: "a" })
         .terminal({ chapter: "Term", shot: "cornerL", say: "c", steps: [{ cmd: "ls", at: "c:one" }] })
         .code({ chapter: "Code", shot: "cornerL", title: "Code", file: "x.yaml", lang: "yaml", text: "a: 1", say: "d" })
+        .outro({ chapter: "Bye", say: "e" })`,
+      // A canvas: an item goes to a place and into a card, under a camera.
+      picture: `.intro({ title: "Picture", say: "a" })
+        .canvas({ chapter: "Picture", say: ["b", "c"],
+          nodes: [{ id: "left", place: true, pos: [0, 0] }, { id: "mid", place: true, title: "Mid", pos: [900, 300] }, { id: "right", pos: [1700, 0] }],
+          edges: [{ from: "left", to: "mid" }, { from: "mid", to: "right", at: "c:terminal", flow: true }],
+          items: [{ id: "x", in: "left" }, { id: "y", in: "left" }],
+          moves: [{ item: ["x", "y"], to: "mid", at: "b:slide" }, { item: "x", to: "right", at: "c:one" }],
+          changes: [{ on: "mid", state: "ok", text: "full", at: "b:bullet", until: "c:command", cause: "left" }],
+          camera: [{ to: "left" }, { to: "mid", at: "b:one", chapter: "Mid" }, { to: "all", at: "c:Now" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      crowded: `.intro({ title: "Crowded", say: "a" })
+        .canvas({ chapter: "Crowded", say: "b", camera: [{ to: "all" }],
+          nodes: [{ id: "p", place: true, size: [300, 150], pos: [0, 0] }, { id: "q", pos: [100, 0] }, { id: "far", pos: [5000, 0] }],
+          items: [{ id: "x", in: "p" }, { id: "y", in: "p" }] })
+        .effect({ chapter: "Effect", shot: "cornerR", title: "Effect", say: "c", steps: [{ cmd: "ls", at: "c:one" }], nodes: [{ id: "n" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      still: `.intro({ title: "Still", say: "a" })
+        .slide({ chapter: "Slide", title: "Slide", say: ["b", "c", "d", "b", "c", "d", "b", "c", "d", "b", "c", "d"] })
         .outro({ chapter: "Bye", say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
@@ -394,6 +413,60 @@ describe("in a browser", { skip: SKIP }, () => {
       }
       const differ = seen.shots.styles.filter((st, i) => st !== seen.plain.styles[i]);
       assert.deepEqual(differ.slice(0, 3), [], `${differ.length} of ${seen.shots.styles.length} times differ from the episode without shot`);
+    });
+
+    test("a canvas moves items between its nodes under the camera", async () => {
+      const { page, log } = await open("picture");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const got = await page.evaluate(() => {
+          const ep = window.__episode;
+          const tl = window.__timelines.main;
+          const line = (id) => ep.lines.find((l) => l.id === id);
+          const [left, mid] = document.querySelectorAll(".cv-place");
+          const [x, y] = document.querySelectorAll(".cv-item");
+          const inside = (a, b) => {
+            const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+            return p.left >= q.left && p.right <= q.right && p.top >= q.top && p.bottom <= q.bottom;
+          };
+          const look = (t) => {
+            tl.totalTime(t);
+            const b = mid.getBoundingClientRect();
+            return { left: [x, y].map((i) => inside(i, left)), mid: [x, y].map((i) => inside(i, mid)), x: +x.style.opacity, text: mid.querySelector(".cv-text").textContent, centre: [(b.left + b.right) / 2, (b.top + b.bottom) / 2].map(Math.round), label: document.querySelector(".scene-canvas .chapter b").textContent };
+          };
+          tl.pause();
+          const times = [line("b").start, line("b").end, line("c").end];
+          return { frames: times.map(look), chapters: ep.chapters.map((c) => c.title), layouts: ep.layouts.map((l) => l.name) };
+        });
+        const [start, mid, end] = got.frames;
+        assert.deepEqual([start.left, start.mid], [[true, true], [false, false]]);
+        assert.deepEqual([mid.left, mid.mid], [[false, false], [true, true]]);
+        assert.equal(end.x, 0, "the card took the item in");
+        assert.deepEqual([start.text, mid.text, end.text], ["", "full", ""]);
+        assert.deepEqual([start.label, mid.label], [" · Picture", " · Mid"]);
+        // The place and the title above it fill the camera's view.
+        assert.equal(mid.centre[0], 960);
+        assert.deepEqual(got.chapters, ["Intro", "Picture", "Mid", "Bye"]);
+        assert.deepEqual(got.layouts, ["intro", "canvas", "canvas:mid", "canvas:all", "outro"]);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check reports crowded canvases, a presenter over an effect, and monotony", () => {
+      const r = runCli(["check", "crowded", "still", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: (console|monotony): /.test(l)).map((l) => l.slice(11));
+      const expected = [
+        /^console: canvas "Crowded": item "y" does not fit in "p"/,
+        /^console: canvas "Crowded": nodes "p" and "q" overlap/,
+        /^console: canvas "Crowded": the camera shows everything at zoom 0\.\d+, too small to read/,
+        /^console: effect "Effect": the cornerR presenter covers the picture/,
+        /^monotony: \d+ s of "slide" without another layout/,
+        /^monotony: nothing changes beside the presenter for \d+ s/,
+      ];
+      assert.equal(warnings.length, expected.length, warnings.join("\n"));
+      warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

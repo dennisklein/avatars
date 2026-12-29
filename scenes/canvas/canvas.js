@@ -1,0 +1,540 @@
+// SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de>
+// SPDX-License-Identifier: Apache-2.0
+// Canvas scene: one continuous picture. Nodes stand in a world larger than
+// the page, items travel between them, and a camera moves over it all, so a
+// thing that leaves one place is the thing that arrives at the next.
+//
+// Everything on the canvas is a function of time: the times of all moves are
+// resolved while the scene is built, and one renderer computes the camera and
+// every element from t. Nothing here tweens, so nothing depends on the order
+// in which frames are rendered.
+//
+// Scenes.canvas draws the picture into any scene element; the effect scene
+// uses it too. Geometry comes from the format: format.json "scenes.canvas".
+(function (global) {
+  "use strict";
+  const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
+
+  const STATES = ["accent", "info", "ok", "warn", "danger", "off"];
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const r4 = (v) => Math.round(v * 10000) / 10000;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const mix = (a, b, k) => a + (b - a) * k;
+  const cubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  // Progress of a move of dur seconds that starts at `at`, eased, 0..1.
+  const ease = (t, at, dur) => cubic(clamp((t - at) / dur, 0, 1));
+  const ramp = (t, at, dur) => clamp((t - at) / dur, 0, 1);
+  const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+  // The camera between two views: the visible rectangle grows or shrinks
+  // evenly on a logarithmic scale and its centre follows its width, so the
+  // view never leaves the hull of both rectangles.
+  function between(a, b, k) {
+    const zoom = Math.exp(mix(Math.log(a.zoom), Math.log(b.zoom), k));
+    const wa = 1 / a.zoom;
+    const wb = 1 / b.zoom;
+    const p = Math.abs(wa - wb) < 1e-3 * wa ? k : (1 / zoom - wa) / (wb - wa);
+    return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), zoom };
+  }
+
+  // Draw the picture of o into el. opt: { name, area: { x, y, w, h } the part
+  // of the page the camera fits its targets into, home: a view that "all"
+  // means instead of every node, font: { max, min } of terminals, dots: the dotted ground }. Returns { run(t) },
+  // called after the narration with the scene's start.
+  function canvas(ctx, el, o, opt) {
+    const { h, svg } = ctx;
+    const T = ctx.tokens;
+    const G = ctx.format.scenes.canvas;
+    const area = opt.area;
+    const fail = (msg) => {
+      throw new Error(`canvas "${opt.name}": ${msg}`);
+    };
+    const warn = (msg) => console.warn(`canvas "${opt.name}": ${msg}`);
+
+    const things = new Map(); // id -> node, item or edge
+    const add = (id, thing) => {
+      if (things.has(id)) fail(`two things are called "${id}"`);
+      things.set(id, Object.assign(thing, { id, changes: [] }));
+      return thing;
+    };
+    const node = (id, what) => {
+      const n = things.get(id);
+      return n && n.kind === "node" ? n : fail(`${what} names no node "${id}"`);
+    };
+
+    // ---- nodes ----
+    const nodes = list(o.nodes).map((spec, i) => {
+      const type = spec.terminal ? "terminal" : spec.place ? "place" : "card";
+      const [w, ht] = spec.size || [G[type].width, G[type].height];
+      const [x, y] = spec.pos || fail(`node "${spec.id || i}" has no pos`);
+      const t1 = h("div", { class: "cv-title", text: spec.title || (type === "card" ? spec.id : "") });
+      const t2 = h("div", { class: "cv-text", text: spec.text || "" });
+      const n = add(spec.id || `n${i}`, { kind: "node", type, spec, x, y, w, h: ht, t1, t2, head: 0 });
+      n.el = h("div", { class: `cv-node cv-${type}${spec.accent ? " accent" : ""}`, style: `left:${r2(x - w / 2)}px;top:${r2(y - ht / 2)}px;width:${w}px;height:${ht}px` });
+      if (type === "card") {
+        // A narrow card stacks its icon and text.
+        if (ht > w * 0.6) n.el.classList.add("stack");
+        n.icon = spec.icon === false ? null : ctx.icon(spec.icon || "nodes");
+        n.body = [n.icon, h("div", { class: "cv-txt" }, [t1, t2])];
+      } else {
+        n.body = [];
+        if (type === "terminal") {
+          n.term = S.terminalWindow(ctx, spec.terminal, { width: w, height: ht, max: (opt.font || G.terminal).max, min: (opt.font || G.terminal).min, hint: "make the node wider (size) or shorten the lines" });
+          n.body.push(n.term.el);
+        }
+        if (spec.title || spec.text) {
+          n.head = G.head;
+          n.body.push(h("div", { class: "cv-head", style: `top:${-G.head}px` }, [t1, t2]));
+        }
+      }
+      return n;
+    });
+    if (!nodes.length) fail("no nodes");
+    nodes.forEach((a, i) => {
+      for (const b of nodes.slice(i + 1)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) warn(`nodes "${a.id}" and "${b.id}" overlap; move them apart (pos) or make them smaller (size)`);
+    });
+
+    // ---- items ----
+    const items = list(o.items).map((spec, i) => {
+      const [w, ht] = spec.size || [G.item.width, G.item.height];
+      const t1 = h("div", { class: "cv-title", text: spec.title || spec.id || "" });
+      const t2 = spec.text ? h("div", { class: "cv-text", text: spec.text }) : null;
+      const it = add(spec.id || `i${i}`, { kind: "item", spec, w, h: ht, t1, t2 });
+      it.home = node(spec.in, `item "${it.id}": in`);
+      it.icon = spec.icon ? ctx.icon(spec.icon) : null;
+      it.bar = spec.progress ? h("i") : null;
+      it.el = h("div", { class: `cv-item${spec.plain ? " plain" : ""}`, style: `left:${-w / 2}px;top:${-ht / 2}px;width:${w}px;height:${ht}px` });
+      it.body = [it.icon, h("div", { class: "cv-txt" }, [t1, t2, it.bar ? (it.track = h("div", { class: "cv-bar" }, [it.bar])) : null])];
+      return it;
+    });
+
+    // ---- edges ----
+    // A curve from border to border that leaves and arrives square to it.
+    const route = (a, b) => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const gapX = Math.abs(dx) - (a.w + b.w) / 2;
+      const gapY = Math.abs(dy) - (a.h + b.h) / 2;
+      const [g0, g1] = G.edgeGap;
+      if (gapX >= gapY) {
+        const s = Math.sign(dx) || 1;
+        const x0 = a.x + s * (a.w / 2 + g0);
+        const x1 = b.x - s * (b.w / 2 + g1);
+        const m = (x0 + x1) / 2;
+        return `M${r2(x0)},${r2(a.y)} C${r2(m)},${r2(a.y)} ${r2(m)},${r2(b.y)} ${r2(x1)},${r2(b.y)}`;
+      }
+      // A title above the node is in the way of an edge at its top.
+      const s = Math.sign(dy) || 1;
+      const y0 = a.y + s * (a.h / 2 + g0) - (s < 0 ? a.head : 0);
+      const y1 = b.y - s * (b.h / 2 + g1) - (s > 0 ? b.head : 0);
+      const m = (y0 + y1) / 2;
+      return `M${r2(a.x)},${r2(y0)} C${r2(a.x)},${r2(m)} ${r2(b.x)},${r2(m)} ${r2(b.x)},${r2(y1)}`;
+    };
+    const wires = svg("svg", { class: "cv-wires", width: 1, height: 1 });
+    // A line that draws itself with a head at its end: draw(k), k in 0..1.
+    // Dashed lines fade in, because their dashes cannot also hide the rest.
+    function line(cls, d, dashed, arrow) {
+      const path = svg("path", { class: "cv-line", d });
+      const g = svg("g", { class: cls }, [path]);
+      wires.append(g);
+      const L = path.getTotalLength();
+      const p = path.getPointAtLength(L);
+      const q = path.getPointAtLength(Math.max(0, L - 2));
+      const head = arrow === "none" ? null : svg("path", { class: "cv-arrow", d: "M2,0 L-15,-9 L-15,9 Z", transform: `translate(${r2(p.x)} ${r2(p.y)}) rotate(${r2((Math.atan2(p.y - q.y, p.x - q.x) * 180) / Math.PI)})` });
+      if (head) g.append(head);
+      if (!dashed) path.setAttribute("stroke-dasharray", `${r2(L)} ${r2(L + 40)}`);
+      return {
+        g,
+        path,
+        L,
+        draw(k) {
+          path.setAttribute(dashed ? "opacity" : "stroke-dashoffset", dashed ? r4(k) : r2((L + 20) * (1 - k)));
+          if (head) head.setAttribute("opacity", r4(clamp(k * 8 - 7, 0, 1)));
+        },
+      };
+    }
+    // The way from a cause to its effect: straight there, else from below or
+    // from above when another node is in between.
+    const around = (a, b) => {
+      const s = Math.sign(b.x - a.x) || 1;
+      const x0 = a.x + s * (a.w / 2 + G.edgeGap[0]);
+      const swing = (side) => {
+        const y1 = b.y + side * (b.h / 2 + G.edgeGap[1]) - (side < 0 ? b.head : 0);
+        const y0 = clamp(y1 + side * 30, a.y - a.h / 2 + 30, a.y + a.h / 2 - 30);
+        const y = y1 + side * 110;
+        return `M${r2(x0)},${r2(y0)} C${r2(mix(x0, b.x, 0.4))},${r2(y)} ${r2(b.x)},${r2(y)} ${r2(b.x)},${r2(y1)}`;
+      };
+      const free = (d) => {
+        const path = svg("path", { d });
+        const L = path.getTotalLength();
+        for (let i = 1; i < 40; i++) {
+          const p = path.getPointAtLength((L * i) / 40);
+          if (nodes.some((n) => n !== a && n !== b && Math.abs(p.x - n.x) < n.w / 2 && Math.abs(p.y - n.y) < n.h / 2)) return false;
+        }
+        return true;
+      };
+      return [route(a, b), swing(1), swing(-1)].find(free) || route(a, b);
+    };
+    const edges = list(o.edges).map((spec) => {
+      const a = node(spec.from, "an edge");
+      const b = node(spec.to, "an edge");
+      const e = add(spec.id || `${spec.from}-${spec.to}`, { kind: "edge", spec, a, b, body: [] });
+      e.d = route(a, b);
+      e.line = line(`cv-edge${spec.accent ? " accent" : ""}${spec.dashed ? " dashed" : ""}`, e.d, spec.dashed, spec.arrow);
+      const mid = e.line.path.getPointAtLength(e.line.L / 2);
+      e.x = mid.x;
+      e.y = mid.y;
+      e.label = spec.label ? h("div", { class: "cv-label-at", style: `left:${r2(mid.x)}px;top:${r2(mid.y)}px` }, [h("span", { class: "cv-label", text: spec.label })]) : null;
+      return e;
+    });
+
+    // ---- the world ----
+    const dots = opt.dots ? h("div", { class: "cv-dots" }) : null;
+    const world = h("div", { class: "cv-world" }, [wires, ...nodes.map((n) => n.el), ...edges.map((e) => e.label), ...items.map((it) => it.el)]);
+    el.append(...[dots, world].filter(Boolean));
+
+    // ---- camera ----
+    const bounds = (ns) => ({
+      x0: Math.min(...ns.map((n) => n.x - n.w / 2)),
+      x1: Math.max(...ns.map((n) => n.x + n.w / 2)),
+      y0: Math.min(...ns.map((n) => n.y - n.h / 2 - n.head)),
+      y1: Math.max(...ns.map((n) => n.y + n.h / 2)),
+    });
+    function view(key) {
+      const to = key.to == null ? "all" : key.to;
+      if (to === "all" && opt.home) return Object.assign({}, opt.home, key.zoom ? { zoom: key.zoom } : null);
+      const b = bounds(to === "all" ? nodes : list(to).map((id) => node(id, "the camera")));
+      const m = 2 * (key.margin != null ? key.margin : G.margin);
+      const fit = Math.min(area.w / (b.x1 - b.x0 + m), area.h / (b.y1 - b.y0 + m));
+      const zoom = key.zoom || Math.min(fit, G.zoom[1]);
+      if (zoom < G.zoom[0]) warn(`the camera shows ${to === "all" ? "everything" : list(to).join(", ")} at zoom ${zoom.toFixed(2)}, too small to read; move the nodes closer together`);
+      return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, zoom };
+    }
+    const keys = list(o.camera).slice();
+    const first = keys.length && keys[0].at == null ? keys.shift() : { to: "all" };
+    const start = view(first);
+    const shots = []; // { at, dur, a, b }: the camera's moves in order
+    const camera = (t) => {
+      let v = start;
+      for (const s of shots) {
+        if (t < s.at) break;
+        v = t >= s.at + s.dur ? s.b : between(s.a, s.b, ease(t, s.at, s.dur));
+      }
+      return v;
+    };
+    const centre = [area.x + area.w / 2, area.y + area.h / 2];
+    // A world position on the page at t.
+    const onPage = (p, t) => {
+      const c = camera(t);
+      return { x: centre[0] + (p.x - c.x) * c.zoom, y: centre[1] + (p.y - c.y) * c.zoom };
+    };
+
+    // Where an item is at t: { x, y, scale, opacity }; filled in by run().
+    const placeOf = (it, t) => {
+      let p = it.first;
+      for (const m of it.legs || []) {
+        if (t < m.at) break;
+        const k = ease(t, m.at, m.dur);
+        p = {
+          x: mix(m.a.x, m.b.x, k),
+          y: mix(m.a.y, m.b.y, k) - m.arc * Math.sin(Math.PI * k),
+          scale: mix(m.a.scale, m.b.scale, k),
+          // Out of a card and into one: solid for most of the way.
+          opacity: Math.min(m.a.opacity || ramp(k, 0.02, 0.15), m.b.opacity || 1 - ramp(k, 0.85, 0.13)),
+        };
+      }
+      return p;
+    };
+
+    // Everything has a name that gestures can aim at, wherever the camera is.
+    for (const th of things.values()) ctx.object(th.id, (t) => onPage(th.kind === "item" ? placeOf(th, t) : th, t));
+
+    function run(t0) {
+      const glances = [];
+      const glanceAt = (at, th, o) => glances.push(Object.assign({ at, th, hold: 0.8 }, o));
+
+      // Terminals first: their typed commands are the first thing to look at.
+      for (const n of nodes) if (n.term) n.term.run(t0, (at, hold) => glanceAt(at, n, { hold }));
+      const cue = (spec) => {
+        if (spec.at == null) return null;
+        return ctx.time(spec.at);
+      };
+      for (const n of nodes) {
+        n.at = cue(n.spec);
+        if (n.at != null) glanceAt(n.at, n, { point: n.spec.point });
+      }
+      for (const e of edges) {
+        // An edge without a cue comes with the later of its ends.
+        const own = cue(e.spec);
+        const ends = [e.a.at, e.b.at].filter((v) => v != null);
+        e.at = own != null ? own : ends.length ? Math.max(...ends) + 0.2 : null;
+        if (e.spec.flow) {
+          const f = e.spec.flow === true ? {} : e.spec.flow;
+          const every = f.every || T.num("canvas.flow-every");
+          const travel = e.line.L / T.num("canvas.flow-speed");
+          const n = Math.max(1, Math.ceil(travel / every));
+          e.flow = {
+            at: f.at != null ? ctx.time(f.at) : e.at != null ? e.at + 0.6 : -travel,
+            until: f.until != null ? ctx.time(f.until) : Infinity,
+            back: !!f.back,
+            every,
+            travel,
+            dots: Array.from({ length: n }, () => svg("circle", { class: "cv-flow", r: 8 })),
+          };
+          e.line.g.append(...e.flow.dots);
+        }
+      }
+
+      // Camera moves: each starts once the previous one has ended.
+      let free = -Infinity;
+      for (const key of keys) {
+        if (key.at == null) fail("only the first camera entry may leave out at");
+        const at = Math.max(ctx.time(key.at), free);
+        const dur = key.dur || T.num("canvas.camera-dur");
+        shots.push({ at, dur, a: camera(Infinity), b: view(key), key });
+        free = at + dur;
+        if (key.chapter) ctx.chapters.push({ title: key.chapter, start: at });
+        ctx.layouts.push({ name: `${opt.kind}:${list(key.to == null ? "all" : key.to).join("+")}`, start: at });
+      }
+
+      // ---- items: who is in which slot, in the order of time ----
+      const slots = new Map(nodes.map((n) => [n, new Map()]));
+      const take = (it, n, slot) => {
+        const used = slots.get(n);
+        let i = slot != null ? slot : 0;
+        if (slot == null) while (used.has(i)) i++;
+        used.set(i, it);
+        it.leave = () => {
+          if (used.get(i) === it) used.delete(i);
+        };
+        return i;
+      };
+      // An item in a card is inside it and not visible; in a place or a
+      // terminal it has a slot: rows from the top, in a terminal from the
+      // bottom, where the output ends last.
+      const seat = (it, n, slot) => {
+        if (n.type === "card") {
+          it.leave = () => {};
+          return { x: n.x, y: n.y, scale: 0.3, opacity: 0 };
+        }
+        const inner = n.w - 2 * G.pad;
+        const scale = Math.min(1, inner / it.w);
+        const w = it.w * scale;
+        const ht = it.h * scale;
+        const cols = Math.max(1, Math.floor((inner + G.gap) / (w + G.gap)));
+        const i = take(it, n, slot);
+        const row = Math.floor(i / cols);
+        const off = G.pad + ht / 2 + row * (ht + G.gap);
+        if (off + ht / 2 > n.h - G.pad / 2) warn(`item "${it.id}" does not fit in "${n.id}"; make the node larger (size) or the items smaller`);
+        return {
+          x: n.x - (cols * (w + G.gap) - G.gap) / 2 + (i % cols) * (w + G.gap) + w / 2,
+          y: n.type === "terminal" ? n.y + n.h / 2 - off : n.y - n.h / 2 + off,
+          scale,
+          opacity: 1,
+        };
+      };
+      const events = items.map((it) => {
+        it.at = cue(it.spec);
+        it.legs = [];
+        if (it.at != null) glanceAt(it.at, it);
+        return { at: it.at == null ? -Infinity : it.at, it };
+      });
+      for (const m of list(o.moves)) {
+        if (m.at == null) fail(`a move to "${m.to}" has no at`);
+        list(m.item).forEach((id, i) => {
+          const it = things.get(id);
+          if (!it || it.kind !== "item") fail(`a move names no item "${id}"`);
+          events.push({ at: ctx.time(m.at) + i * (m.stagger != null ? m.stagger : 0.25), it, to: node(m.to, "a move"), m, i });
+        });
+        glanceAt(ctx.time(m.at), things.get(list(m.item)[0]), { hold: 1.2, point: m.point });
+      }
+      // sort() is stable: events at one time keep the order they are written in.
+      for (const ev of events.sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))) {
+        const { it, m } = ev;
+        if (!ev.to) {
+          it.now = it.first = seat(it, it.home, it.spec.slot);
+          continue;
+        }
+        if (!it.first) fail(`item "${it.id}" moves before it appears`);
+        const prev = it.legs[it.legs.length - 1];
+        const at = Math.max(ev.at, prev ? prev.at + prev.dur : -Infinity);
+        const dur = m.dur || T.num("canvas.move-dur");
+        it.leave();
+        const b = seat(it, ev.to, m.slot != null ? m.slot + ev.i : null);
+        const arc = m.arc != null ? m.arc : Math.min(110, Math.hypot(b.x - it.now.x, b.y - it.now.y) * 0.14);
+        it.legs.push({ at, dur, a: it.now, b, arc });
+        it.now = b;
+        // A card that takes an item in swells as it arrives.
+        if (ev.to.type === "card") ev.to.changes.push({ at: at + dur * 0.85, until: Infinity });
+      }
+      for (const it of items) if (it.bar) it.fill = { at: ctx.time(it.spec.progress.at), until: ctx.time(it.spec.progress.until) };
+
+      // ---- changes ----
+      for (const spec of list(o.changes)) {
+        const th = things.get(spec.on) || fail(`a change names nothing on the canvas: "${spec.on}"`);
+        if (spec.at == null) fail(`the change on "${spec.on}" has no at`);
+        if (spec.state && !STATES.includes(spec.state)) fail(`unknown state "${spec.state}" (${STATES.join(", ")})`);
+        const c = { at: ctx.time(spec.at), until: spec.until != null ? ctx.time(spec.until) : Infinity, spec };
+        if (spec.cause) {
+          // An arrow from the cause runs to the thing, which then changes.
+          if (th.kind !== "node") fail(`"${th.id}" is no node, so it cannot have a cause`);
+          const from = node(spec.cause, "a cause");
+          c.wire = line("cv-cause", around(from, th), false, "end");
+          c.start = c.at;
+          c.at += T.num("canvas.cause-dur");
+        }
+        glanceAt(c.at, th, { point: spec.point });
+        th.changes.push(c);
+      }
+      for (const th of things.values()) {
+        th.changes.sort((a, b) => a.at - b.at);
+        // A state lasts until the next one.
+        const stated = th.changes.filter((c) => c.spec && c.spec.state);
+        stated.forEach((c, i) => {
+          c.end = Math.min(c.until, i + 1 < stated.length ? stated[i + 1].at : Infinity);
+          if (c.spec.state === "off") return;
+          if (th.kind === "edge") {
+            const head = th.line.g.querySelector(".cv-arrow");
+            c.tint = svg("g", { class: `cv-state-${c.spec.state}` }, [svg("path", { class: "cv-line", d: th.d }), head && svg("path", { class: "cv-arrow", d: head.getAttribute("d"), transform: head.getAttribute("transform") })]);
+            th.line.g.append(c.tint);
+          } else {
+            c.tint = h("div", { class: `cv-tint cv-state-${c.spec.state}` });
+          }
+        });
+        if (th.kind !== "edge") th.el.append(...[...stated.map((c) => c.tint), ...th.body].filter(Boolean));
+      }
+
+      // Look at what happens, once per moment: a glance that starts while
+      // another one lasts is left out. `point: true` points at it instead.
+      let last = -Infinity;
+      for (const g of glances.sort((a, b) => a.at - b.at)) {
+        if (ctx.shot === "hidden") break;
+        if (g.point) ctx.point(g.at, g.th.id);
+        if (g.point || g.at < last) continue;
+        const s = ctx.format.shots[ctx.shot].frame;
+        const p = onPage(g.th.kind === "item" ? placeOf(g.th, g.at) : g.th, g.at);
+        ctx.glance(g.at, g.hold, clamp((p.x - s.left - s.width / 2) / 1400, -0.9, 0.9), clamp((p.y - s.top - s.height / 2) / 900, -0.5, 0.3));
+        last = g.at + g.hold;
+      }
+
+      // ---- the frame at t ----
+      const label = el.querySelector(".chapter b");
+      const title = label && label.textContent;
+      const icons = { get: (name) => ctx.icon(name).innerHTML };
+      // The state of a thing at t: its texts and icon, dimming and swelling.
+      function look(th, t) {
+        let pop = 0;
+        let dim = 0;
+        let text = th.spec.text || "";
+        let name = th.spec.title || (th.kind === "node" && th.type !== "card" ? "" : th.spec.id || "");
+        let icon = th.spec.icon;
+        for (const c of th.changes) {
+          pop += Math.sin(Math.PI * ramp(t, c.at, 0.45));
+          if (c.wire) {
+            c.wire.draw(ease(t, c.start, c.at - c.start));
+            c.wire.g.setAttribute("opacity", r4(ramp(t, c.start, 0.05) * (1 - ramp(t, c.at + 1.6, 0.5))));
+          }
+          if (!c.spec) continue;
+          if (c.spec.state) {
+            const k = ramp(t, c.at, 0.35) * (1 - ramp(t, c.end, 0.35));
+            if (c.tint) c.tint.style.opacity = r4(k);
+            else dim = Math.max(dim, k);
+          }
+          if (t >= c.at && t < c.until) {
+            if (c.spec.text != null) text = c.spec.text;
+            if (c.spec.title != null) name = c.spec.title;
+            if (c.spec.icon != null) icon = c.spec.icon;
+          }
+        }
+        if (th.t1 && th.t1.textContent !== name) th.t1.textContent = name;
+        if (th.t2 && th.t2.textContent !== text) th.t2.textContent = text;
+        if (th.icon && th.shownIcon !== icon) {
+          th.icon.innerHTML = icons.get(icon || "nodes");
+          th.shownIcon = icon;
+        }
+        return { scale: 1 + 0.06 * pop, opacity: 1 - 0.62 * dim };
+      }
+      // 0..1 with a slight overshoot, for things that appear.
+      const appear = (at, t) => {
+        if (at == null) return { scale: 1, opacity: 1 };
+        const k = ramp(t, at - 0.15, 0.45);
+        const back = 1 + 2.6 * Math.pow(k - 1, 3) + 1.6 * Math.pow(k - 1, 2);
+        return { scale: mix(0.85, 1, back), opacity: ramp(k, 0, 0.6) };
+      };
+
+      ctx.renderers.push(function render(t) {
+        const c = camera(t);
+        world.style.transform = `translate(${r2(centre[0] - c.x * c.zoom)}px, ${r2(centre[1] - c.y * c.zoom)}px) scale(${r4(c.zoom)})`;
+        if (dots) {
+          const step = G.dots * c.zoom;
+          dots.style.backgroundSize = `${r2(step)}px ${r2(step)}px`;
+          dots.style.backgroundPosition = `${r2(centre[0] - c.x * c.zoom)}px ${r2(centre[1] - c.y * c.zoom)}px`;
+        }
+        if (label) {
+          const s = shots.findLast((m) => m.at <= t && m.key.chapter);
+          const text = s ? ` · ${s.key.chapter}` : title;
+          if (label.textContent !== text) label.textContent = text;
+        }
+        for (const n of nodes) {
+          const a = appear(n.at, t);
+          const l = look(n, t);
+          n.el.style.opacity = r4(a.opacity * l.opacity);
+          n.el.style.transform = `scale(${r4(a.scale * l.scale)})`;
+        }
+        for (const it of items) {
+          const a = appear(it.at, t);
+          const l = look(it, t);
+          const p = placeOf(it, t);
+          it.el.style.opacity = r4(a.opacity * l.opacity * p.opacity);
+          it.el.style.transform = `translate(${r2(p.x)}px, ${r2(p.y)}px) scale(${r4(a.scale * l.scale * p.scale)})`;
+          if (it.bar) {
+            // While it runs, the bar stands in the second line's place.
+            const runs = t >= it.fill.at && (!it.t2 || t < it.fill.until + 0.3);
+            it.track.style.visibility = runs || !it.t2 ? "visible" : "hidden";
+            if (it.t2) it.t2.style.visibility = runs ? "hidden" : "visible";
+            it.bar.style.width = `${r2(100 * ramp(t, it.fill.at, Math.max(0.1, it.fill.until - it.fill.at)))}%`;
+          }
+        }
+        for (const e of edges) {
+          const k = e.at == null ? 1 : ease(t, e.at, 0.8);
+          e.line.draw(k);
+          const l = look(e, t);
+          e.line.g.setAttribute("opacity", r4(l.opacity));
+          if (e.label) e.label.style.opacity = r4(ramp(k, 0.5, 0.4) * l.opacity);
+          if (!e.flow) continue;
+          const f = e.flow;
+          const N = f.dots.length;
+          f.dots.forEach((dot, i) => {
+            // The latest departure of this dot: every N-th one is its own.
+            const d = i + N * Math.floor((Math.floor((Math.min(t, f.until) - f.at) / f.every) - i) / N);
+            const p = (t - f.at - d * f.every) / f.travel;
+            const on = d >= 0 && p >= 0 && p <= 1;
+            const q = e.line.path.getPointAtLength(e.line.L * clamp(f.back ? 1 - p : p, 0, 1));
+            dot.setAttribute("cx", r2(q.x));
+            dot.setAttribute("cy", r2(q.y));
+            dot.setAttribute("opacity", on ? r4(Math.min(1, 8 * p, 8 * (1 - p))) : 0);
+          });
+        }
+      });
+    }
+    return { run };
+  }
+  S.canvas = canvas;
+
+  A.scenes.register("canvas", function canvasScene(ctx, o) {
+    const G = ctx.format.scenes.canvas;
+    const { el, t } = ctx.begin("canvas", o, { transition: "push", shot: "mini" });
+    const { x, y, w, h: ht } = G.areas[ctx.shot] || G.areas.wide;
+    const top = o.title ? G.titledTop : y;
+    el.append(ctx.h("div", { class: "bg-glow" }));
+    const picture = S.canvas(ctx, el, o, { kind: "canvas", name: o.title || o.chapter || el.id, area: { x, y: top, w, h: ht - (top - y) }, dots: true });
+    const title = o.title ? ctx.h("div", { class: "slide-title", text: o.title }) : null;
+    // The label and title stand on the page, not in the world.
+    el.append(...[ctx.chapterLabel(o), title].filter(Boolean));
+    if (title) S.enter(ctx.tl, title, t + 0.5);
+    ctx.P.wait(o.lead != null ? o.lead : 0.6);
+    ctx.say(o.say, o.mood || "neutral");
+    picture.run(t);
+  });
+})(typeof window !== "undefined" ? window : globalThis);

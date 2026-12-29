@@ -18,7 +18,7 @@ export const WARDROBE = ["hair", "tops", "eyewear", "headwear", "accessories"];
 export const CATEGORIES = [...IDENTITY, ...WARDROBE];
 // Categories a cast member may wear more than one part of.
 const MULTI = new Set(["hair", "accessories"]);
-export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "outro"];
+export const BUILTIN_SCENES = ["intro", "talk", "slide", "diagram", "code", "terminal", "canvas", "effect", "outro"];
 const CORE_HEAD = ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/clock.js", "core/captions.js", "core/transitions.js", "core/stage.js", "core/performer.js"];
 const CORE_TAIL = ["core/presenter.js", "core/episode.js"];
 

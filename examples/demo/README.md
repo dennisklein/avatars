@@ -8,7 +8,8 @@ example.org.
 
 | Episode | Length | Shows |
 | --- | --- | --- |
-| `tour` | about 2 minutes | how a project makes a video: every library scene, a custom `compare` scene registered in the page, terminal sessions of the `avatars` command and grounding against `docs/tour.md` |
+| `tour` | about 2 minutes | how a project makes a video: most library scenes, a custom `compare` scene registered in the page, terminal sessions of the `avatars` command and grounding against `docs/tour.md` |
+| `change` | about a minute | what one changed line does: one continuous `canvas` picture of `avatars ci`, then a command and its `effect`, grounded in `docs/change.md` |
 | `acting` | under a minute | Benny with every gesture, pointing at named things, and the moods with symbols; cast in its `episode.json` |
 | `wardrobe` | under a minute | the `blazer-glasses` look on the `daylight` theme, set in its `episode.json` |
 
@@ -19,6 +20,7 @@ lexicon.json            how the narration says file names such as avatars.json
 docs/                   the pages that embed the episodes; check compares them
 episodes/tour/          script.json, index.html, hyperframes.json
 episodes/wardrobe/      the same, plus episode.json
+episodes/change/        script.json, index.html, hyperframes.json
 episodes/acting/        the same, plus episode.json
 ```
 
@@ -36,7 +38,10 @@ which is enough for `check` and the gallery; `voice` and `render` need the
 setup in the repository's `CLAUDE.md`. Generated files (`vendor/`,
 `assets/voice/`, `snapshots/`, `renders/`) are git-ignored.
 
-The terminal session in `tour` is a real run in a project made by
+The terminal lines in `change` are from a real run of `avatars ci` and
+`avatars check` in a project of that kind with three episodes, after an edit of
+one line. They leave out the progress of the renderer. The terminal session in
+`tour` is a real run in a project made by
 `avatars new project`, with the episode template's narration. When the
 `avatars` output, the episode template or the voice changes, run the session
 again (`new episode`, `ls`, `fixture-voice`, `voice`, `check --quick`) and

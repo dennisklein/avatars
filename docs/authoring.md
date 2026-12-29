@@ -17,7 +17,7 @@ npx avatars new episode first-steps --title "First steps"
 ```
 
 copies the episode template: an intro, a talk, a slide and an outro over four
-lines. `examples/demo/episodes/tour/` uses every scene, and each scene's
+lines. `examples/demo/episodes/tour/` and `change/` use every scene, and each scene's
 `README.md` in `scenes/<id>/` lists all its options. This guide covers what
 they share.
 
@@ -93,6 +93,8 @@ longer) and builds the presenter, the captions and the audio.
 | `diagram` | `cornerR`, or `mini` or `hidden` for the wide area, `cornerL` for a bubble on the left | `push` | boxes and arrows built up on cue words |
 | `code` | `cornerR`, or `mini` with `wide: true` | `push` | a file copied from the docs, with lines that light up or appear on cue |
 | `terminal` | `cornerR`; with `wide: true` the small `mini` bubble; `avatar: "none"` hides her | `push` | commands typed on cue and their output |
+| `canvas` | `mini` | `push` | one continuous picture: things travel between places and the camera follows |
+| `effect` | `mini` | `push` | a command on the left and what it changes on the right |
 | `outro` | full size on the left (`left`), waves and winks | `blur` | thanks, the brand's links and what to watch next |
 | `custom(kind, o)` | unchanged | `push` | anything else: returns `{ el, t }` to fill by hand |
 
@@ -239,6 +241,43 @@ about 62 columns and shrinks to fit 96; `wide: true` keeps it up to 96 and
 shrinks to fit 160. A line that does not fit even then is a console warning.
 Commands and output are grounded like code.
 
+### canvas
+
+Use it to follow something from place to place: a request, a job, a file. The
+picture is one world without cuts. `nodes` stand in it at `pos: [x, y]` in
+pixels, `items` travel between them with `moves`, `changes` give a thing a
+state, and `camera` moves the view.
+
+```js
+.canvas({
+  chapter: "An order",
+  say: ["order", "cook"],
+  nodes: [
+    { id: "counter", title: "Counter", place: true, pos: [0, 0] },
+    { id: "kitchen", title: "Kitchen", place: true, pos: [800, 0] },
+  ],
+  edges: [{ from: "counter", to: "kitchen" }],
+  items: [{ id: "tea", in: "counter", at: "order:tea" }],
+  moves: [{ item: "tea", to: "kitchen", at: "order:goes" }],
+  changes: [{ on: "tea", state: "ok", text: "ready", at: "cook:ready" }],
+  camera: [{ to: "counter" }, { to: "all", at: "order:goes" }, { to: "kitchen", at: "cook:closer", chapter: "In the kitchen" }],
+})
+```
+
+Start close, on the first thing you name, then pull back when the thing moves.
+Give the viewer the whole picture (`to: "all"`) before you go close again.
+`chapter` on a camera move starts a chapter without a cut, so one canvas can
+carry the middle of an episode. A node can hold a terminal.
+[Its README](../scenes/canvas/README.md) has every option.
+
+### effect
+
+Use it when a command changes something that its output does not show. The
+terminal types the command, and `changes` with `cause: true` draw an arrow from
+it to the part that changes; what follows from that is a change without a
+cause, on a later word. `nodes` sit on a grid as in a diagram.
+[Its README](../scenes/effect/README.md) has an example and every option.
+
 ### outro
 
 Always the last scene, before `.done()`. The card has a `title` ("Thanks for
@@ -307,7 +346,8 @@ The gestures:
 | `shrug` | an open question, or something nobody knows |
 
 `point` and `present` aim at a named thing. Diagram nodes and groups are named
-by their `id`; bullets by an `id` you give them, else `bullet-1`, `bullet-2`
+by their `id`, and so are the nodes, items and edges of a canvas or an effect,
+also while the camera moves; bullets by an `id` you give them, else `bullet-1`, `bullet-2`
 and so on; `object` names anything else. A CSS selector or `[x, y]` in page
 pixels works too:
 
@@ -318,7 +358,7 @@ pixels works too:
 })
 ```
 
-`point: true` on a bullet or a node points at it as it appears, in place of the
+`point: true` on a bullet, a node or a change points at it as it appears, in place of the
 glance. The arm on the target's side rises. Points in close succession join
 into one movement. One gesture shows at a time. In the corner bubble the hand
 comes out over the ring. A gesture that starts just before a shot change is
@@ -438,7 +478,7 @@ npx avatars check first-steps           # also lint and contact sheets
 
 `check` prints the timeline and every warning and error: cues that match
 several words, terminal lines that do not fit, diagram overlaps, stale or
-unused narration, dead air, and terminal or code lines that are not on the
+unused narration, dead air, monotony, and terminal or code lines that are not on the
 episode's pages. Look at the contact sheets in `episodes/<id>/snapshots/`,
 two stills per chapter, before rendering. [pipeline.md](pipeline.md) lists
 everything it checks.

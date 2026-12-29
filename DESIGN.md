@@ -66,7 +66,7 @@ voice/                   avatar_voice.py, engines/, requirements.txt, tests/ (Py
 lexicons/<lang>/         pronunciation packs: en-us/core.json, en-us/hpc.json, en-gb variants
 cli/                     avatars.mjs, lib/ (the commands), tools/ (frame-diff, mouth-stats, shot)
 templates/               project/ and episode/, copied by avatars new
-examples/demo/           a neutral project with two episodes; CI and the gallery use it
+examples/demo/           a neutral project with four episodes; CI and the gallery use it
 gallery/                 index.html, sheet.html, base.css, gallery.css and gallery.js: the pages avatars gallery and avatars sheet fill
 site/                    the documentation site: build.mjs, lib/, its pages and styles, and videos/, the project of its explainer videos
 integrations/            hugo/ (shortcode, stylesheet), github/render/ (composite action), claude-code/ (plugin setup)
@@ -87,9 +87,11 @@ and `.avatars-store/`, the render store of `ci`), `README.md`, `lexicon.json`,
 The brand's `wordmark` is the placeholder `brand`, short enough for the
 intro beside the presenter. `templates/episode` holds `script.json`,
 `index.html` and `hyperframes.json`. `examples/demo` is a project with the
-brand "Demo" and links on example.org, and two episodes: `tour` (every library
-scene, a scene registered by the page, terminal sessions of the `avatars`
-command, grounding against `docs/tour.md`) and `wardrobe` (its `episode.json`
+brand "Demo" and links on example.org, and four episodes: `tour` (a scene
+registered by the page and most library scenes, terminal sessions of the `avatars`
+command, grounding against `docs/tour.md`), `change` (one
+continuous picture with `canvas`, then `effect`), `acting` (Benny with every
+gesture) and `wardrobe` (its `episode.json`
 switches to the `blazer-glasses` look and the `daylight` theme).
 
 ## Runtime
@@ -195,8 +197,9 @@ are part of the episode CSS contract: pages may style them.
 
 `done()` publishes `window.__episode = { id, title, duration, chapters:
 [{ title, start }], cues: [{ start, end, text }], lines: [{ id, text, start,
-end }], terminal }` for the CLI: chapters for the player, caption cues for
-WebVTT, line spans and the terminal and code content (`terminal`: `{ cmd, at }`
+end }], layouts: [{ name, start }], terminal }` for the CLI: chapters for the
+player, caption cues for WebVTT, line spans, the layouts for the monotony check
+(a scene's kind, and `<kind>:<targets>` after a camera move) and the terminal and code content (`terminal`: `{ cmd, at }`
 and `{ out, at, code? }` items) for `avatars check`. A page may add
 `window.__episode.presenter = { name, disclosure }` for the published
 manifest.
@@ -215,7 +218,7 @@ manifest.
 | `Avatars.transitions` | `core/transitions.js` | `register(name, fn)`, `get(name)`, `names()`; built in: `push`, `iris`, `blur`; `fn(tl, from, to, at, dur, opt)` |
 | `Avatars.scenes` | `core/episode.js` | `register(name, build)`, `get(name)`, `names()` |
 | `Avatars.highlight` | `core/episode.js` | `register(lang, fn)`, `get(lang)`, `names()` and the helpers `esc(text)`, `span(cls, text)`, `splitComment(line, re)`; `fn(line)` returns HTML with spans of class `k` (keys), `s` (strings), `c` (comments), `w` (keywords), `p` (punctuation); `scenes/code/highlight/` registers `yaml`, `sh`, `c`, `conf`, `json` and `text` (the fallback) |
-| `Scenes` | core files and the terminal scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars` (`episode.js`); `terminal` (`scenes/terminal/terminal.js`) |
+| `Scenes` | core files, the terminal and the canvas scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`) |
 | `Episode` | `core/episode.js` | `create(opts)`, `icon(name)`, `ICON_PATHS` (the same object as `Avatars.data.icons`; a page may add icons to it) |
 
 `Avatars.data`:
@@ -727,6 +730,11 @@ presets and the geometry the scenes need:
   line-height factor), `max` and `min` (font px), `gap` and `noteGap`.
 - `scenes.terminal`: `normal` and `wide`, each `{ left, top, width, height,
   max, min }`.
+- `scenes.canvas`: `areas` per shot, `titledTop`, the default sizes of `card`,
+  `place`, `terminal` (with `max` and `min`) and `item`, `head`, `pad`, `gap`,
+  `edgeGap`, `margin`, `zoom` `[smallest, largest]` and `dots`.
+- `scenes.effect`: `terminal` (`left`, `top`, `width`, `height`, `max`,
+  `min`), `area` and `card` (`width`, `height`, `tall`, `stack`, `gap`).
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
@@ -822,7 +830,7 @@ The scene context:
 | `windowBar(title)` | the bar of a terminal or file window: three dots and a title (`.term-bar`) |
 | `shot`, `setShot(name, at, dur, ease)` | the current shot name; move the presenter to a shot |
 | `frame`, `stage`, `captionsEl` | the presenter frame, the presenter's stage inside it, the captions layer |
-| `chapters`, `scenes`, `renderers`, `shown` | chapter list, scene sections, per-frame renderers `(t) => …`, terminal and code content for `check` |
+| `chapters`, `scenes`, `layouts`, `renderers`, `shown` | chapter list, scene sections, `{ name, start }` of each layout (`begin` adds the scene's kind; a scene that changes its picture as a cut would adds more), per-frame renderers `(t) => …`, terminal and code content for `check` |
 | `series`, `opts` | the series and the builder options |
 | `brand`, `presenter`, `tokens`, `format` | `Avatars.data.brand`, the host's `{ name, role, disclosure }` (`role` from the brand), `Avatars.tokens`, `Avatars.data.format` |
 
@@ -870,11 +878,19 @@ the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`canvas`, `effect`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context (`examples/demo/episodes/tour`
 registers `compare` on `ctx.slideFrame`).
+
+The canvas scene draws one picture in world pixels and moves a camera over it.
+All its times are resolved while it is built, and one renderer computes the
+camera, nodes, items, edges and changes from `t`; it adds no tweens to the
+timeline. Every node, item and edge is an `object` whose position follows the
+camera. The view goes from one rectangle of the world to another inside the
+hull of both, with an even change of the zoom's logarithm. The effect scene is
+a canvas whose world is the page, with a terminal in it.
 
 ## Voice
 
@@ -1147,13 +1163,20 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), failing project checks, and without `--quick` a failing lint
   or snapshot;
 - warnings: console warnings and errors, gestures the presenter's base does
-  not list, text cut off in diagram nodes, a brand wordmark in the intro
+  not list, text cut off in nodes of a diagram or a canvas, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration between two
-  lines, a `window.__episode.id` that differs from the directory, no page
+  lines, monotony (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
+
+Monotony is one layout for more than 30 s without another, one layout for
+more than half of an episode of at least 60 s, or more than 10 s in which
+nothing changes but the presenter, unless the presenter fills most of the
+height. `check` finds the last by seeking through the page in steps of 0.5 s
+and comparing the markup of the visible scenes, so it also covers scenes of
+the project. Cursors, the drifting grid and captions do not count.
 
 It prints the timeline (chapters and the start of every line) and, without
 `--quick`, runs `hyperframes lint` and writes two stills per chapter (in the

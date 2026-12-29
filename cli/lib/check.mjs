@@ -4,7 +4,7 @@
 // and report what an author cannot see in a still: the timeline, console
 // warnings, page errors, missing files and network fetches, narration that
 // is never said, changed since it was voiced or voiced with other settings,
-// dead air, clipped diagram text, a wordmark that runs under the presenter,
+// dead air, monotony (monotony.mjs), clipped diagram text, a wordmark that runs under the presenter,
 // terminal and code content that is not grounded in the episode's pages,
 // the project's own checks, then lint and two stills per chapter as contact
 // sheets. Before loading it validates the project's and the episode's
@@ -17,6 +17,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { launch, openEpisode } from "./browser.mjs";
 import { groundingPages, ungrounded } from "./grounding.mjs";
+import { STEP, monotony, samplePicture } from "./monotony.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
@@ -201,6 +202,7 @@ export async function checkEpisode(project, id, opts = {}) {
   // The composition, loaded as a browser would.
   let ep = null;
   let voiced = {};
+  let samples = [];
   const browser = await launch();
   try {
     const { page, log } = await openEpisode(browser, dir, { width: r.format.width, height: r.format.height, init: [recordPresenters] });
@@ -209,9 +211,9 @@ export async function checkEpisode(project, id, opts = {}) {
     warnings.push(...gestureProblems(presenters, r));
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll(".dnode .t1, .dnode .t2")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
+      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
     );
-    for (const text of clipped) warnings.push(`text cut off in a diagram node: "${text}"; widen the node (width) or shorten the text`);
+    for (const text of clipped) warnings.push(`text cut off in a node: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
     // The intro draws the brand's wordmark at a fixed size beside the hero shot's presenter.
     const hero = ((r.format.shots || {}).hero || {}).frame;
     const marks = await page.evaluate(() =>
@@ -238,6 +240,7 @@ export async function checkEpisode(project, id, opts = {}) {
       const L = window.AVATAR_LINES || {};
       return Object.fromEntries(Object.keys(L).filter((k) => L[k] && !L[k].fixture).map((k) => [k, { text: L[k].text, hash: L[k].hash }]));
     });
+    if (ep) samples = await page.evaluate(samplePicture, STEP);
     for (const w of log.warnings) warnings.push(`console: ${w}`);
     for (const e of log.errors) errors.push(`page error: ${e}`);
     for (const f of log.missing) if (!silent(f)) errors.push(`missing file: ${path.relative(dir, f)}`);
@@ -281,6 +284,8 @@ export async function checkEpisode(project, id, opts = {}) {
     const gap = ep.lines[i].start - ep.lines[i - 1].end;
     if (gap > DEAD_AIR) warnings.push(`${gap.toFixed(1)} s without narration before "${ep.lines[i].id}" at ${clock(ep.lines[i].start)}`);
   }
+
+  warnings.push(...monotony(ep, samples, clock));
 
   // Terminal and code content must come from the pages that embed the episode.
   const grounding = project.config.grounding;

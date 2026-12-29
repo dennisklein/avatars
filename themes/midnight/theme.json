@@ -31,6 +31,10 @@
     ["caption.text", "caption.bg", 4.5],
     ["intro.disclosure-color", "color.bg", 4.4],
     ["diagram.title-color", "diagram.node-accent-bg", 4.5],
-    ["diagram.text-color", "diagram.node-accent-bg", 4.5]
+    ["diagram.text-color", "diagram.node-accent-bg", 4.5],
+    ["canvas.title-color", "canvas.node-bg", 4.5],
+    ["canvas.text-color", "canvas.node-bg", 4.5],
+    ["canvas.item-color", "canvas.item-bg", 4.5],
+    ["canvas.text-color", "canvas.item-bg", 4.5]
   ]
 }

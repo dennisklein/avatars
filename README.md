@@ -72,7 +72,7 @@ render it in CI.
 | Concept | What it is | Guide |
 | --- | --- | --- |
 | Episode | `script.json` (the narration, one line per beat) and `index.html` (a chain of scene calls) | [authoring](docs/authoring.md) |
-| Scene | a builder method that lays out one part of an episode: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`, `outro` | [authoring](docs/authoring.md) |
+| Scene | a builder method that lays out one part of an episode: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`, `canvas`, `effect`, `outro` | [authoring](docs/authoring.md) |
 | Token, theme, format | named design values in tiers; a theme (`midnight`, `daylight`) sets the semantic ones, a format the canvas and layout | [design system](docs/design-system.md) |
 | Brand | a project's name, wordmark, marks, links and token overrides | [design system](docs/design-system.md) |
 | Avatar, look, part | an instructor drawn from parts on a base, dressed in looks | [avatars](docs/avatars.md) |
@@ -111,7 +111,7 @@ tokens/          primitive tokens
 themes/          midnight, daylight
 formats/         landscape-1080p
 icons/           icon packs core and tech
-scenes/          intro, talk, slide, diagram, code, terminal, outro
+scenes/          intro, talk, slide, diagram, code, terminal, canvas, effect, outro
 rigs/svg/        the SVG rig and the anime-600x800 base
 parts/           identity and wardrobe parts
 avatars/sindy/   the avatar Sindy: avatar.json, CHARACTER.md, voice, lexicon, looks
@@ -119,7 +119,7 @@ voice/           the text-to-speech tool (Python, Kokoro-82M)
 lexicons/        pronunciation packs en-us/core and en-us/hpc
 cli/             the avatars command and tools
 templates/       project and episode templates
-examples/demo/   a complete project with the episodes tour and wardrobe
+examples/demo/   a complete project with the episodes tour, change, acting and wardrobe
 gallery/         the pages of avatar sheets and the gallery
 site/            the documentation site and its explainer videos
 integrations/    Hugo shortcode, GitHub Actions composite action, Claude Code plugin
