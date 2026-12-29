@@ -951,7 +951,8 @@ one JSON file per line and a `lines.js` for the page.
 ```
 
 `voice` (optional) names a preset; `lead` (optional) is seconds of silence
-before the line. Line ids are unique file names that are not `.` or `..`
+before the line; `role` (optional) is the cast role that speaks it, `host`
+without one. Line ids are unique file names that are not `.` or `..`
 and contain no `/`, `\`, `?`, `#` or `%`, because the page loads
 `assets/voice/<id>.wav` by URL; `validate`, the voice tool and
 `fixture-voice` reject others. `script SCRIPT -o DIR` writes `<id>.wav`
@@ -976,6 +977,8 @@ not make a line quieter. The audio ends with 0.15 s of silence. Every engine pro
   "hash": "4f1c2d3e4a5b"
 }
 ```
+
+The line JSON of another role than the host also has `"role"`.
 
 `avatars/<id>/voice.json` holds the presets:
 
@@ -1044,6 +1047,12 @@ python3 voice/avatar_voice.py phonemes [TEXT] [-s SCRIPT] [--voices F] [-v PRESE
 python3 voice/avatar_voice.py samples -o DIR [--voices F] [--lexicon F]... [--text T]
 ```
 
+`script`, `keys` and `phonemes` take the voice of each other role a script
+names as `--role-voices ROLE=F`, `--role-preset ROLE=NAME` and
+`--role-lexicon ROLE=F` (repeated). The script's `voice` is the host's; another
+role speaks with its preset, else its voice.json's `default`, and a line's key
+is made from the voice of its role.
+
 - `setup` downloads and prepares the model of every engine the presets use
   (default: Kokoro).
 - `keys` prints `{ line id: cache key }` and needs neither the model nor
@@ -1102,7 +1111,8 @@ and `library`, no music, no tokens, no grounding, no checks, and `publish` into
 - A cast entry is `{ avatar, look, palette, options, voice }`: `palette`
   maps roles to colours or token references, `options` maps part ids to
   options, and `voice` names a preset of the avatar's `voice.json`. Every
-  episode has a `host`, the presenter that speaks the narration.
+  episode has a `host`, the presenter that speaks the narration; other roles speak the lines that
+  name them.
 - Library ids resolve in the project's `library/` directory first
   (`library/avatars/<id>/`, `library/parts/…`, `library/rigs/…`,
   `library/scenes/<id>/`, `library/themes/<id>/`, `library/formats/<id>/`,

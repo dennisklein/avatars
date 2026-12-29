@@ -532,12 +532,56 @@ def cmd_say(args):
     print(f"{args.out}.wav  {meta['duration']}s  {len(meta['words'])} words")
 
 
-def script_keys(spec, name, preset, lexicon):
-    version = key_version(preset)
-    return {
-        line["id"]: cache_key(line["text"], name, preset, lexicon, version, line.get("lead", 0.0))
-        for line in spec["lines"]
-    }
+def role_of(line):
+    return line.get("role") or "host"
+
+
+def by_role(values, flag):
+    """{role: [value, ...]} of repeated ROLE=VALUE flags."""
+    out = {}
+    for item in values or []:
+        role, sep, value = item.partition("=")
+        if not sep or not role or not value:
+            die(f"{flag} wants ROLE=VALUE, not {item!r}")
+        out.setdefault(role, []).append(value)
+    return out
+
+
+def speakers(args, spec):
+    """{role: (preset name, preset, lexicon)} for every role the script's lines name.
+
+    The host's come from --voices, -v and --lexicon and the script's "voice";
+    another role's from the --role-* flags."""
+    voices_of = by_role(getattr(args, "role_voices", None), "--role-voices")
+    presets_of = by_role(getattr(args, "role_preset", None), "--role-preset")
+    lexicons_of = by_role(getattr(args, "role_lexicon", None), "--role-lexicon")
+    out = {}
+    for line in spec["lines"]:
+        role = role_of(line)
+        if role in out:
+            continue
+        if role == "host":
+            voices = load_voices(args.voices)
+            name, preset = preset_of(voices, voice_name(args, voices, spec))
+            out[role] = (name, preset, load_lexicons(args.lexicon))
+            continue
+        if role not in voices_of and role not in presets_of:
+            die(f'line "{line["id"]}" is spoken by the {role}, whose voice is not given; add the role to the cast')
+        voices = load_voices(voices_of.get(role, [None])[-1])
+        name = presets_of.get(role, [None])[-1] or (voices or {}).get("default")
+        if not name:
+            die(f'no voice for the {role}: its voice.json has no "default"')
+        name, preset = preset_of(voices, name)
+        out[role] = (name, preset, load_lexicons(lexicons_of.get(role)))
+    return out
+
+
+def script_keys(spec, cast):
+    keys = {}
+    for line in spec["lines"]:
+        name, preset, lexicon = cast[role_of(line)]
+        keys[line["id"]] = cache_key(line["text"], name, preset, lexicon, key_version(preset), line.get("lead", 0.0))
+    return keys
 
 
 def cached(base, digest):
@@ -555,28 +599,28 @@ def cached(base, digest):
 def cmd_script(args):
     """script.json: {"voice": "sindy", "lines": [{"id": "intro-1", "text": "...", "lead": 0.5}]}"""
     spec = read_script(args.file)
-    voices = load_voices(args.voices)
-    name, preset = preset_of(voices, voice_name(args, voices, spec))
-    lexicon = load_lexicons(args.lexicon)
-    keys = script_keys(spec, name, preset, lexicon)
+    cast = speakers(args, spec)
+    keys = script_keys(spec, cast)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    voice = None  # loaded for the first line that needs voicing, so a voiced script needs no model
+    loaded = {}  # role: Voice, loaded for its first line that needs voicing, so a voiced script needs no model
     index, metas = [], {}
     for line in spec["lines"]:
         lid, digest = line["id"], keys[line["id"]]
         base = out / lid
         meta = None if args.force else cached(base, digest)
         if meta is None:
-            if voice is None:
-                voice = Voice(name, preset, lexicon)
+            role = role_of(line)
+            if role not in loaded:
+                loaded[role] = Voice(*cast[role])
             try:
-                meta = render(voice, line["text"], base, lead=line.get("lead", 0.0))
+                meta = render(loaded[role], line["text"], base, lead=line.get("lead", 0.0))
             except EngineError as e:
                 die(f'line "{lid}": {e}')
             meta["hash"] = digest
             write_json(with_ext(base, ".json"), meta)
-        metas[lid] = meta
+        # The page gives a line's acting to the role that speaks it.
+        metas[lid] = meta if role_of(line) == "host" else {**meta, "role": role_of(line)}
         index.append({"id": lid, "duration": meta["duration"], "text": line["text"]})
         print(f"{lid:<24} {meta['duration']:6.2f}s  {line['text'][:60]}")
     write_index(out, index, metas)
@@ -585,9 +629,7 @@ def cmd_script(args):
 def cmd_keys(args):
     """Print {line id: cache key}; needs neither the model nor numpy."""
     spec = read_script(args.file)
-    voices = load_voices(args.voices)
-    name, preset = preset_of(voices, voice_name(args, voices, spec))
-    print(json.dumps(script_keys(spec, name, preset, load_lexicons(args.lexicon)), indent=1))
+    print(json.dumps(script_keys(spec, speakers(args, spec)), indent=1))
 
 
 def cmd_phonemes(args):
@@ -604,12 +646,21 @@ def cmd_phonemes(args):
     else:
         # Phonemizing needs only the engine and the language, so this works without presets.
         name, preset = None, {"engine": engines.DEFAULT}
-    v = Voice(name, preset, load_lexicons(args.lexicon))
-    if spec:
-        text = " ".join(line["text"] for line in spec["lines"])
-    else:
-        text = args.text or ""
-    seen = set()
+    host = (name, preset, load_lexicons(args.lexicon))
+    if not spec:
+        return print_words(args, Voice(*host), args.text or "", set())
+    # Each role's words as its own voice and lexicon say them.
+    others = [line for line in spec["lines"] if role_of(line) != "host"]
+    cast = {"host": host, **(speakers(args, {"lines": others}) if others else {})}
+    for role, voice in cast.items():
+        text = " ".join(line["text"] for line in spec["lines"] if role_of(line) == role)
+        if text:
+            if others:
+                print(f"# {role}")
+            print_words(args, Voice(*voice), text, set())
+
+
+def print_words(args, v, text, seen):
     for it in v.tokenize(text):
         word = it.get("text")
         if not word or word.lower() in seen:
@@ -654,6 +705,8 @@ def parser():
         if voice:
             p.add_argument("-v", "--voice", help="preset, or a stock voice name")
         p.add_argument("--lexicon", action="append", default=[], help="lexicon JSON; repeat to merge, later wins")
+        for flag, what in (("voices", "voice.json"), ("preset", "preset"), ("lexicon", "lexicon")):
+            p.add_argument(f"--role-{flag}", action="append", default=[], metavar="ROLE=VALUE", help=f"the {what} of another role's lines")
 
     p = sub.add_parser("setup", help="download and prepare the model")
     p.add_argument("--voices", help="set up the engines of these presets (default: kokoro)")

@@ -280,15 +280,26 @@ export function resolveCast(project, castCfg, tokens, marks = {}) {
 
 // The language of the preset a voiced episode uses: the cast entry's, else the
 // script's, else the default one. The voice tool reports broken files.
-function voiceLang(voiceFile, preset, episodeDir) {
+function voiceLang(voiceFile, preset, episodeDir, host = true) {
   try {
     const voices = JSON.parse(readFileSync(voiceFile, "utf8"));
     let name = preset;
     const script = path.join(episodeDir, "script.json");
-    if (!name && existsSync(script)) name = JSON.parse(readFileSync(script, "utf8")).voice;
+    if (!name && host && existsSync(script)) name = JSON.parse(readFileSync(script, "utf8")).voice;
     return ((voices.presets || {})[name || voices.default] || {}).lang || "en-us";
   } catch {
     return "en-us";
+  }
+}
+
+// The roles the lines of an episode's script.json name; the voice tool reports
+// broken files.
+function scriptRoles(episodeDir) {
+  try {
+    const script = JSON.parse(readFileSync(path.join(episodeDir, "script.json"), "utf8"));
+    return [...new Set(script.lines.map((l) => l.role).filter(Boolean))];
+  } catch {
+    return [];
   }
 }
 
@@ -423,10 +434,18 @@ export function resolveEpisode(project, id) {
 
   const fonts = (theme.fonts || []).map((f) => ({ family: f.family, weight: String(f.weight), file: f.file, path: require.resolve(f.src) }));
 
-  // Voice: the host's presets and the merged lexicons.
-  const host = avatars.host;
-  const voiceFile = host.avatar.voice ? path.join(host.dir, host.avatar.voice) : null;
-  const avatarLexicon = host.avatar.lexicon ? path.join(host.dir, host.avatar.lexicon) : null;
+  // Voice: each role's presets and merged lexicons; the host's are the default.
+  const voiceOf = (role) => {
+    const who = avatars[role];
+    const voices = who.avatar.voice ? path.join(who.dir, who.avatar.voice) : null;
+    const lexicon = who.avatar.lexicon ? path.join(who.dir, who.avatar.lexicon) : null;
+    const preset = castCfg[role].voice || null;
+    return { voices, preset, lexicons: lexiconFiles(project, cfg, lexicon, voiceLang(voices, preset, dir, role === "host")) };
+  };
+  // Only the roles the script gives lines to.
+  const spoken = scriptRoles(dir).filter((r) => r !== "host" && avatars[r]);
+  const voice = voiceOf("host");
+  if (spoken.length) voice.roles = Object.fromEntries(spoken.map((r) => [r, voiceOf(r)]));
 
   return {
     id,
@@ -457,7 +476,7 @@ export function resolveEpisode(project, id) {
     css,
     fonts,
     gsap: require.resolve("gsap/dist/gsap.min.js"),
-    voice: { voices: voiceFile, preset: castCfg.host.voice || null, lexicons: lexiconFiles(project, cfg, avatarLexicon, voiceLang(voiceFile, castCfg.host.voice, dir)) },
+    voice,
     warnings,
   };
 }

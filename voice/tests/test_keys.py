@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Cache keys: what re-voices a line and what does not."""
 
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -24,7 +26,7 @@ PRESET = {"engine": "kokoro", "mix": {"af_heart": 1.0}, "speed": 1.0}
 
 def keys(lexicon=LEXICON, preset=PRESET, name="host", lines=LINES):
     spec = {"lines": lines}
-    return av.script_keys(spec, name, preset, lexicon)
+    return av.script_keys(spec, {"host": (name, preset, lexicon)})
 
 
 class KeysTest(unittest.TestCase):
@@ -106,3 +108,24 @@ class KeysCommandTest(unittest.TestCase):
         )
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(json.loads(out.stdout), keys(name="calm"))
+
+
+class RoleTest(unittest.TestCase):
+    CAST = {"host": ("host", PRESET, {}), "guest": ("guest", PRESET, {})}
+
+    def test_a_line_is_keyed_by_the_voice_of_its_role(self):
+        lines = [{"id": "a", "text": "Hi."}, {"id": "b", "text": "Hi.", "role": "guest"}, {"id": "c", "text": "Hi.", "role": "host"}]
+        k = av.script_keys({"lines": lines}, self.CAST)
+        self.assertNotEqual(k["a"], k["b"])
+        self.assertEqual(k["a"], k["c"])
+
+    def test_role_flags(self):
+        voices = write_json(tempdir(self) / "guest.json", {"default": "g", "presets": {"g": {"mix": {"bm_george": 1.0}}, "h": {"mix": {"bm_george": 1.0}}}})
+        host = write_json(tempdir(self) / "host.json", {"default": "s", "presets": {"s": {"mix": {"af_heart": 1.0}}}})
+        spec = {"lines": [{"id": "a", "text": "Hi."}, {"id": "b", "text": "Hi.", "role": "guest"}]}
+        args = av.parser().parse_args(["keys", "x.json", "--voices", host, "--role-voices", f"guest={voices}"])
+        self.assertEqual({r: v[0] for r, v in av.speakers(args, spec).items()}, {"host": "s", "guest": "g"})
+        args = av.parser().parse_args(["keys", "x.json", "--voices", host, "--role-voices", f"guest={voices}", "--role-preset", "guest=h"])
+        self.assertEqual(av.speakers(args, spec)["guest"][0], "h")
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            av.speakers(av.parser().parse_args(["keys", "x.json", "--voices", host]), spec)
