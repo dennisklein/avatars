@@ -890,8 +890,7 @@ presenter from the acting tracks, the audio elements, the captions (unless
 the `captions` variable is false) and the clock, publishes
 `window.__episode` and returns the timeline.
 
-Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
-`canvas`, `effect`, `browser`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`, `canvas`, `effect`, `browser`, `sequence`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context.

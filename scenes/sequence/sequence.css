@@ -1,0 +1,21 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Sequence scene: actor columns, lifelines and messages. */
+.seq-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.seq-actor { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 0 14px; border-radius: var(--av-sequence-actor-radius); background: var(--av-sequence-actor-bg); border: 3px solid var(--av-sequence-actor-border); }
+.seq-actor.accent { border-color: var(--av-sequence-actor-accent); background: var(--av-sequence-actor-accent-bg); }
+.seq-title { max-width: 100%; font-size: var(--av-sequence-title-size); font-weight: var(--av-sequence-title-weight); color: var(--av-sequence-title-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seq-text { max-width: 100%; font-size: var(--av-sequence-text-size); color: var(--av-sequence-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seq-life { stroke: var(--av-sequence-life); stroke-width: 4; stroke-dasharray: 4 12; }
+.seq-bar { fill: var(--av-sequence-bar); }
+.seq-bar.accent { fill: var(--av-sequence-actor-accent); }
+.seq-line { fill: none; stroke: var(--av-sequence-line); stroke-width: 5; stroke-linecap: round; }
+.seq-head { fill: var(--av-sequence-line); }
+.seq-dot { fill: var(--av-sequence-dot); }
+.seq-msg.reply .seq-line { stroke: var(--av-sequence-reply); stroke-dasharray: 14 13; }
+.seq-msg.reply .seq-head { fill: var(--av-sequence-reply); }
+.seq-msg.accent .seq-line { stroke: var(--av-sequence-actor-accent); }
+.seq-msg.accent .seq-head { fill: var(--av-sequence-actor-accent); }
+.seq-label-at { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+.seq-label-at.left { justify-content: flex-start; }
+.seq-label { flex: none; font-size: var(--av-sequence-label-size); font-weight: var(--av-sequence-label-weight); color: var(--av-sequence-label-color); white-space: nowrap; }
