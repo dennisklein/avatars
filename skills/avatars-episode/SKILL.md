@@ -36,7 +36,7 @@ The library provides the mechanics; the project decides the content.
 
   ```bash
   AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect browser outro
+  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect browser sequence diff quiz board chart compare dialog outro
   cat "$AV/scenes/terminal/README.md"   # options, presenter shot, transition, tokens
   cat "$AV/avatars/<avatar>/CHARACTER.md"
   ```
@@ -119,6 +119,13 @@ Pick scenes by what the viewer needs to see:
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
 | `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
 | `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene |
+| `sequence` | requests and replies between a few actors, in order | about four actors and six messages beside the presenter; `reply: true` on answers |
+| `diff` | what a change does to a file | `before` and `after` copied from the page (grounded); one cue per hunk, notes beside them |
+| `quiz` | make the viewer answer before the narration does | once per episode, two to four short options; `then` explains |
+| `board` | an idea drawn by hand while it is told | boxes, arrows, underlines and circles on cue words |
+| `chart` | numbers | say where they come from; `highlight` the one value the line is about |
+| `compare` | two or three alternatives | up to three short rows per column |
+| `dialog` | a question the viewer would ask, answered by the host | a `guest` in the cast (`episode.json`) and `"role": "guest"` on the guest's lines in `script.json`; bubbles of about 60 characters |
 | `outro` | always last: thanks, the brand's links, what comes next | `next` names what to watch or read next |
 | `custom(kind, o)` | anything else (a table, a chat, a comparison) | see "Custom scenes" |
 

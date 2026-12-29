@@ -90,9 +90,10 @@ and `.avatars-store/`, the render store of `ci`), `README.md`, `lexicon.json`,
 The brand's `wordmark` is the placeholder `brand`, short enough for the
 intro beside the presenter. `templates/episode` holds `script.json`,
 `index.html` and `hyperframes.json`. `examples/demo` is a project with the
-brand "Demo" and links on example.org, and five episodes: `tour` (a scene
-registered by the page and most library scenes, terminal sessions of the `avatars`
-command, grounding against `docs/tour.md`), `change` (one
+brand "Demo" and links on example.org, and six episodes: `tour` (most
+library scenes, terminal sessions of the `avatars` command, grounding against
+`docs/tour.md`), `explain` (`sequence`, `diff`, `quiz`, `board`, `chart` and a
+`dialog` with Benny as its guest), `change` (one
 continuous picture with `canvas`, then `effect`), `acting` (Benny with every
 gesture), `record` (a recorded terminal, a captured web page and the music bed)
 and `wardrobe` (its `episode.json`

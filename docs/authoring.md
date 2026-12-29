@@ -95,6 +95,13 @@ longer) and builds the presenter, the captions and the audio.
 | `terminal` | `cornerR`; with `wide: true` the small `mini` bubble; `avatar: "none"` hides her | `push` | commands typed on cue and their output |
 | `canvas` | `mini` | `push` | one continuous picture: things travel between places and the camera follows |
 | `effect` | `mini` | `push` | a command on the left and what it changes on the right |
+| `sequence` | `cornerR` | `push` | who talks to whom, message by message |
+| `diff` | `cornerR` | `push` | what a change does to a file |
+| `quiz` | `cornerR` | `push` | a question, time to think, the answer |
+| `board` | `cornerR` | `push` | a whiteboard drawing that grows with the words |
+| `chart` | `cornerR` | `push` | numbers as a line or bar chart |
+| `compare` | `cornerR` | `push` | two or three things side by side |
+| `dialog` | both presenters (`duoL`, `duoR`) | `push` | a question and its answer, told by two |
 | `outro` | full size on the left (`left`), waves and winks | `blur` | thanks, the brand's links and what to watch next |
 | `custom(kind, o)` | unchanged | `push` | anything else: returns `{ el, t }` to fill by hand |
 
@@ -295,6 +302,19 @@ cause, on a later word. `nodes` sit on a grid as in a diagram.
 
 Stills of a web page that `avatars capture` took, with a pointer, clicks, a
 zoom and a lens ([scenes/browser/README.md](../scenes/browser/README.md)).
+
+### sequence, diff, quiz, board, chart, compare, dialog
+
+Use `sequence` for requests and replies between a few actors, `diff` when the
+point is what changed in a file, `quiz` once to make the viewer answer before
+you do, `board` for an idea that needs no exact layout, `chart` for numbers
+and `compare` for alternatives. `dialog` needs a second cast role and lines
+with a `role` in `script.json`; the question is the viewer's, the answer the
+host's. Each scene's README has an example and every option:
+[sequence](../scenes/sequence/README.md), [diff](../scenes/diff/README.md),
+[quiz](../scenes/quiz/README.md), [board](../scenes/board/README.md),
+[chart](../scenes/chart/README.md), [compare](../scenes/compare/README.md),
+[dialog](../scenes/dialog/README.md).
 
 ### outro
 
