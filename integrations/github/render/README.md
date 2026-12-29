@@ -41,7 +41,7 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 - A Linux runner with `apt-get` (`ubuntu-24.04`, whose FFmpeg has every
   encoder needed), or `install-ffmpeg: "false"` and FFmpeg with libx264,
   libsvtav1 and libopus on the `PATH`.
-- Node 22 and the project's npm dependencies installed in the project
+- Node 22.19 or later and the project's npm dependencies installed in the project
   directory before the action runs (`actions/setup-node`, then `npm ci`).
 - `publish` in `avatars.json` pointing where the site expects the files, and
   at least one episode with an `index.html`.

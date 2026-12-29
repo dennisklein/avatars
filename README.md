@@ -20,7 +20,7 @@ for your coding agent.
 
 ## Quick start
 
-You need Node.js 22 or later, Python 3.10 to 3.13 for the voice, FFmpeg with
+You need Node.js 22.19 or later, Python 3.10 to 3.13 for the voice, FFmpeg with
 libx264 (renders), libsvtav1 and libopus (published videos) and a Chrome that
 HyperFrames can drive. Create a project from the
 template; its `package.json` depends on the library by tag,

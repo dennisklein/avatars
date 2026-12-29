@@ -9,7 +9,7 @@ by git tag and keep only their brand, lexicon, checks and episodes.
 ## Commands
 
 ```bash
-npm ci                                   # Node 22+
+npm ci                                   # Node 22.19+
 npm test                                 # node --test "test/*.test.mjs"; AVATARS_TEST_BROWSER=0 skips browser suites
 npm run test:voice                       # Python unit tests of the voice tool (no model needed)
 node cli/avatars.mjs <command> --project examples/demo   # the CLI against the demo project

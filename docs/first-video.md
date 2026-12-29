@@ -7,7 +7,7 @@ agent can do every step. Do them once yourself to see how the parts fit.
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| Node.js | 22 or later | the `avatars` command |
+| Node.js | 22.19 or later | the `avatars` command |
 | Python | 3.10 to 3.13 | the voice |
 | FFmpeg | with libx264, libsvtav1 and libopus | the video files |
 
