@@ -2,39 +2,44 @@
 // SPDX-License-Identifier: Apache-2.0
 // `avatars gallery --out DIR`: the catalogue of the library. For every avatar
 // and look of this package and of the project's library it writes avatar
-// sheets (moods and mouth shapes); if the package has a demo project
-// (examples/demo), it adds two stills per chapter of each demo episode in
-// every theme and, with --videos, the published video of each voiced demo
-// episode in every theme. gallery/index.html is the page it fills.
+// sheets (moods and mouth shapes) and a script that draws them live; if the
+// package has a demo project (examples/demo), it adds a still per scene and
+// contact sheets of each demo episode in every theme and, with --videos, the
+// published video of each voiced demo episode in every theme.
 //
-//   DIR/index.html
+//   DIR/index.html                                             the page (gallery-page.mjs)
+//   DIR/gallery.json                                           what it shows, as data
 //   DIR/avatars/<avatar>-<look>-expr.png, -visemes.png
+//   DIR/live/avatars.js                                        the live presenters
+//   DIR/live/<avatar>.webm                                     (--videos) the avatar's voice sample
+//   DIR/episodes/<theme>/<episode>/scene-<n>-<scene>.jpg
 //   DIR/episodes/<theme>/<episode>/contact-sheet-*.jpg
 //   DIR/episodes/<theme>/<episode>/<episode>.webm, .jpg, .vtt   (--videos)
 //
 // Avatar sheets must succeed; demo stills and videos are best effort and
-// reported. A run replaces DIR/avatars and DIR/episodes, and refuses to when
-// they hold files it did not write. With --store, videos are kept in a store
-// directory, one entry per theme, episode and render, so a run renders only
-// what changed and removes the entries it did not use.
+// reported. A run replaces DIR/avatars, DIR/live and DIR/episodes, and refuses
+// to when they hold files it did not write. With --store, videos are kept in a
+// store directory, one entry per theme, episode and render, so a run renders
+// only what changed and removes the entries it did not use.
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { launch, openEpisode } from "./browser.mjs";
 import { bundleFiles, writeVendor } from "./bundle.mjs";
-import { writeFixtureVoice } from "./fixture-voice.mjs";
+import { fixtureLine, writeFixtureVoice } from "./fixture-voice.mjs";
+import { galleryPage } from "./gallery-page.mjs";
 import { episodeFiles, renderHash } from "./hash.mjs";
-import { PKG, episodeIds, fontFaceCss, loadProject, locate, readJson, resolveEpisode } from "./project.mjs";
-import { MEDIA, VIDEO_TYPE, publishEpisode } from "./publish.mjs";
+import { liveBundle, liveRole, vocabulary } from "./live.mjs";
+import { PKG, episodeIds, fontFaceCss, loadProject, locate, parseSvg, readJson, resolveEpisode } from "./project.mjs";
+import { MEDIA, publishEpisode } from "./publish.mjs";
+import { ffmpeg, voiceTool } from "./run.mjs";
 import { buildSheet, shootSheet } from "./sheet.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
 import { narrationProblem } from "./voice.mjs";
 
-export const INDEX_PAGE = path.join(PKG, "gallery", "index.html");
 export const DEMO = path.join(PKG, "examples", "demo");
 const SHEETS = ["expr", "visemes"];
-const MODE_TITLE = { expr: "moods", visemes: "mouth shapes" };
 
 const dirsIn = (d) =>
   existsSync(d)
@@ -44,13 +49,11 @@ const dirsIn = (d) =>
         .sort()
     : [];
 const jsonIn = (d) => (existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).sort() : []);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Every avatar and look in the package and the project library; an avatar
 // of the project library shadows a package avatar of the same id.
 export function avatarLooks(project) {
-  // Without a project, ids resolve in this package alone.
-  const lookup = project || { lib: path.join(PKG, ".no-library"), config: { library: "library" } };
+  const lookup = lookupOf(project);
   const roots = project ? [project.lib, PKG] : [PKG];
   const ids = [...new Set(roots.flatMap((r) => dirsIn(path.join(r, "avatars"))))].sort();
   const out = [];
@@ -134,11 +137,56 @@ async function themedVideo(r, id, theme, outDir, store) {
   return { manifest: readJson(path.join(from, `${id}.json`)), key };
 }
 
+// A still of every scene of the composition open in `tab` into outDir, late in
+// the scene, when its items have landed; returns [{ scene, title, start, file }].
+// The timeline is sampled for the topmost visible scene section, because
+// window.__episode lists chapters, not scenes.
+const STILL_WIDTH = 1280;
+async function sceneStills(tab, format, outDir) {
+  const spans = await tab.evaluate(() => {
+    const tl = window.__timelines.main;
+    const duration = tl.duration();
+    const sections = [...document.querySelectorAll("section.scene")];
+    const out = [];
+    for (let t = 0; t < duration; t += 0.25) {
+      tl.seek(t);
+      const top = sections.findLast((s) => getComputedStyle(s).visibility !== "hidden" && Number(getComputedStyle(s).opacity) > 0.5);
+      if (!top) continue;
+      const last = out[out.length - 1];
+      if (last && last.id === top.id) last.end = t;
+      else out.push({ id: top.id, start: t, end: t });
+    }
+    // The section of a wide terminal is named terminal-wide.
+    const names = window.Avatars.scenes.names();
+    for (const s of out) {
+      const kind = s.id.replace(/^s\d+-/, "");
+      s.scene = names.includes(kind) ? kind : names.find((n) => kind.startsWith(`${n}-`)) || kind;
+      const chapter = window.__episode.chapters.findLast((c) => c.start <= s.end);
+      s.title = chapter ? chapter.title : "";
+    }
+    return out;
+  });
+  await tab.setViewport({ width: format.width, height: format.height, deviceScaleFactor: STILL_WIDTH / format.width });
+  const out = [];
+  for (const s of spans) {
+    // The first and last scene end with the presenter leaving and a fade.
+    const edge = s === spans[0] || s === spans[spans.length - 1];
+    // No return value: seek returns the timeline, which does not serialise.
+    await tab.evaluate((t) => void window.__timelines.main.seek(t), s.start + (s.end - s.start) * (edge ? 0.6 : 0.88));
+    const file = `scene-${out.length + 1}-${s.scene}.jpg`;
+    await tab.screenshot({ path: path.join(outDir, file), type: "jpeg", quality: 84 });
+    out.push({ scene: s.scene, title: s.title, start: s.start, file });
+  }
+  return out;
+}
+
 // Stills of a demo episode in a theme into outDir, and with opts.videos its
-// video; returns { sheets, format, video } with video { manifest, key }, or
-// { error } when only the video failed.
-async function themedEpisode(browser, demo, id, theme, outDir, opts) {
+// video; returns { title, scenes, sheets, format, video } with video
+// { manifest, key }, or { error } when only the video failed.
+async function themedEpisode(demo, id, theme, outDir, opts) {
   const tmp = mkdtempSync(path.join(tmpdir(), "avatars-gallery-"));
+  // A browser of its own: only one tab of a browser draws at a time.
+  const browser = await launch();
   try {
     const src = path.join(demo.episodesDir, id);
     const dir = path.join(tmp, id);
@@ -157,12 +205,13 @@ async function themedEpisode(browser, demo, id, theme, outDir, opts) {
     writeFileSync(page, withFonts(readFileSync(page, "utf8"), r.fonts));
     const { page: tab, log } = await openEpisode(browser, dir, { width: r.format.width, height: r.format.height });
     const ep = await tab.evaluate(() => window.__episode || null);
+    mkdirSync(outDir, { recursive: true });
+    const scenes = ep ? await sceneStills(tab, r.format, outDir) : [];
     await tab.close();
     if (!ep) throw new Error(`no window.__episode${log.errors.length ? `: ${log.errors.join("; ")}` : ""}`);
-    const sheets = snapshot(dir, stillTimes(ep), path.join(dir, "snapshots"));
-    mkdirSync(outDir, { recursive: true });
+    const sheets = await snapshot(dir, stillTimes(ep), path.join(dir, "snapshots"));
     for (const f of sheets) cpSync(path.join(dir, "snapshots", f), path.join(outDir, f));
-    const out = { sheets, format: r.format, video: null };
+    const out = { title: ep.title, scenes, sheets, format: r.format, video: null };
     if (opts.videos) {
       try {
         out.video = await themedVideo(r, id, theme, outDir, opts.store);
@@ -172,6 +221,7 @@ async function themedEpisode(browser, demo, id, theme, outDir, opts) {
     }
     return out;
   } finally {
+    await browser.close();
     rmSync(tmp, { recursive: true, force: true });
   }
 }
@@ -189,7 +239,8 @@ export function pruneStore(store, used) {
 // else there is someone's work (`--out` at a project root would otherwise
 // clear its episodes/, at this package's root its avatars/).
 const OWN_DIR = /^episodes\/[^/]+(\/[^/]+)?$/;
-const OWN_FILE = new RegExp(`^(avatars/[^/]+-(${SHEETS.join("|")})\\.png|episodes/[^/]+/[^/]+/(contact-sheet[^/]*|[^/]+\\.(${MEDIA.join("|")})))$`);
+const OWN_FILE = new RegExp(`^(avatars/[^/]+-(${SHEETS.join("|")})\\.png|live/(avatars\\.js|[^/]+\\.webm)|episodes/[^/]+/[^/]+/(contact-sheet[^/]*|[^/]+\\.(${MEDIA.join("|")})))$`);
+const OWN_DIRS = ["avatars", "live", "episodes"];
 
 // The first entry under outDir/rel that no gallery run writes, or null.
 function strayEntry(outDir, rel) {
@@ -205,10 +256,10 @@ function strayEntry(outDir, rel) {
   return null;
 }
 
-// Clear DIR/avatars and DIR/episodes of an earlier run; refuse to clear
-// either when it holds anything a run does not write.
+// Clear the directories of an earlier run; refuse to clear any when one holds
+// anything a run does not write.
 export function clearOutput(outDir) {
-  const dirs = ["avatars", "episodes"].filter((d) => existsSync(path.join(outDir, d)));
+  const dirs = OWN_DIRS.filter((d) => existsSync(path.join(outDir, d)));
   for (const d of dirs) {
     const dir = path.join(outDir, d);
     const stray = lstatSync(dir).isDirectory() ? strayEntry(outDir, d) : d;
@@ -217,48 +268,108 @@ export function clearOutput(outDir) {
   for (const d of dirs) rmSync(path.join(outDir, d), { recursive: true, force: true });
 }
 
-function fillPage(template, vars) {
-  return template.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
+// The voice sample of an avatar: its voice.json's text spoken by the voice
+// tool into DIR/live/<avatar>.webm, or with made-up timings and no audio.
+function voiceSample(project, id, outDir, voiced, notes) {
+  const hit = locate(lookupOf(project), `avatars/${id}/avatar.json`);
+  const avatar = readJson(hit.path);
+  const dir = path.dirname(hit.path);
+  const voices = avatar.voice ? path.join(dir, avatar.voice) : null;
+  const text = (voices && readJson(voices).sample) || `Hi, I'm ${avatar.name || id}!`;
+  const fixture = () => ({ line: slim(fixtureLine(text)), audio: null });
+  if (!voiced || !voices) return fixture();
+  const tmp = mkdtempSync(path.join(tmpdir(), "avatars-sample-"));
+  try {
+    const base = path.join(tmp, "sample");
+    voiceTool(["say", text, "-o", base, "--voices", voices, ...(avatar.lexicon ? ["--lexicon", path.join(dir, avatar.lexicon)] : [])]);
+    const audio = `live/${id}.webm`;
+    ffmpeg(["-i", `${base}.wav`, "-c:a", "libopus", "-b:a", "48k", "-ac", "1", path.join(outDir, audio)]);
+    return { line: slim(readJson(`${base}.json`)), audio };
+  } catch (e) {
+    notes.push(`voice sample of ${id}: ${e.message}`);
+    return fixture();
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+const slim = ({ text, duration, words, visemes, envelope }) => ({ text, duration, words, visemes, envelope });
+
+// Without a project, ids resolve in this package alone.
+const lookupOf = (project) => project || { lib: path.join(PKG, ".no-library"), config: { library: "library" } };
+
+// Icons by pack: { pack: { name: inner markup } }.
+function iconPacks(project) {
+  const roots = project ? [PKG, project.lib] : [PKG];
+  const packs = {};
+  for (const root of roots) {
+    for (const pack of dirsIn(path.join(root, "icons"))) {
+      packs[pack] = {};
+      const dir = path.join(root, "icons", pack);
+      for (const f of readdirSync(dir).filter((n) => n.endsWith(".svg")).sort()) packs[pack][f.slice(0, -4)] = parseSvg(readFileSync(path.join(dir, f), "utf8"), f).body;
+    }
+  }
+  return packs;
 }
 
-export async function buildGallery(project, out, opts = {}) {
+// The gallery of the library: writes the media into `out` and returns the
+// model of the page with the failures and notes of the run.
+export async function galleryMedia(project, out, opts = {}) {
   const outDir = path.resolve(out);
-  if (!existsSync(INDEX_PAGE)) throw new Error(`${INDEX_PAGE} is missing`);
   mkdirSync(outDir, { recursive: true });
   clearOutput(outDir);
   const theme = opts.theme || (project && project.config.theme) || "midnight";
   const failures = [];
   const notes = [];
-  const cards = [];
+  const themes = themeIds(project).map((id) => ({ id, title: readJson(locate(lookupOf(project), `themes/${id}/theme.json`).path).title || id }));
+  const words = vocabulary(PKG);
+  const model = { theme, themes, moods: Object.keys(words.moods), visemes: Object.keys(words.visemes), avatars: [], episodes: [], icons: iconPacks(project), live: null, notes: [] };
   const browser = await launch();
   try {
     // Avatar sheets.
+    const drawn = [];
     for (const al of avatarLooks(project)) {
-      const files = {};
+      let a = model.avatars.find((x) => x.id === al.avatar);
+      if (!a) model.avatars.push((a = { id: al.avatar, name: al.name, look: readJson(locate(lookupOf(project), `avatars/${al.avatar}/avatar.json`).path).look, from: al.from, moods: [], gestures: [], looks: [] }));
+      const look = { id: al.look, title: al.title, sheets: {} };
+      a.looks.push(look);
       let sheet = null;
       try {
         sheet = buildSheet(project, { avatar: al.avatar, look: al.look, theme });
+        const host = sheet.r.cast.host;
+        a.moods = [...model.moods, ...Object.keys(host.moods).filter((m) => !model.moods.includes(m))];
+        a.gestures = sheet.r.bases[host.base].gestures || [];
+        look.parts = host.parts.map((p) => p.id);
         for (const mode of SHEETS) {
           const f = `avatars/${al.avatar}-${al.look}-${mode}.png`;
           await shootSheet(browser, sheet.dir, mode, path.join(outDir, f));
-          files[mode] = f;
+          look.sheets[mode] = f;
         }
+        drawn.push(al);
         console.log(`sheet: ${al.avatar}/${al.look}`);
       } catch (e) {
         failures.push(`${al.avatar}/${al.look}: ${e.message}`);
       } finally {
         if (sheet) sheet.remove();
       }
-      const imgs = SHEETS.filter((m) => files[m])
-        .map((m) => `<a href="${esc(files[m])}"><img src="${esc(files[m])}" alt="${esc(`${al.name}, ${al.title}: ${MODE_TITLE[m]}`)}" loading="lazy" /></a>`)
-        .join("\n      ");
-      cards.push(
-        `<article class="card">\n      <h3>${esc(al.name)} <span>${esc(al.title)}</span></h3>\n      <p class="ids">${esc(`${al.avatar} / ${al.look}`)} · ${al.from}</p>\n      ${imgs || '<p class="empty">no sheet, see the notes below</p>'}\n    </article>`
-      );
+    }
+
+    // Default looks first: a page that names no look gets one of these.
+    for (const a of model.avatars) a.looks.sort((x, y) => (y.id === a.look) - (x.id === a.look));
+    const isDefault = (d) => model.avatars.find((a) => a.id === d.avatar).look === d.look;
+    drawn.sort((x, y) => isDefault(y) - isDefault(x));
+
+    // The live presenters of the looks that draw.
+    if (drawn.length) {
+      mkdirSync(path.join(outDir, "live"), { recursive: true });
+      writeFileSync(path.join(outDir, "live", "avatars.js"), liveBundle(project, drawn, themes.map((t) => t.id)));
+      model.live = "live/avatars.js";
+      for (const a of model.avatars) {
+        a.sample = voiceSample(project, a.id, outDir, opts.videos, notes);
+        for (const l of a.looks) if (drawn.some((d) => d.avatar === a.id && d.look === l.id)) l.roles = Object.fromEntries(themes.map((t) => [t.id, liveRole(t.id, a.id, l.id)]));
+      }
     }
 
     // Demo episodes in every theme.
-    const sections = [];
     let stills = 0;
     let videos = 0;
     if (existsSync(path.join(DEMO, "avatars.json"))) {
@@ -271,63 +382,69 @@ export async function buildGallery(project, out, opts = {}) {
       if (unvoiced.length) notes.push(`no videos of ${unvoiced.join(", ")}: the narration is not voiced (run: avatars voice --all --project examples/demo)`);
       const used = new Set();
       let complete = !unvoiced.length;
-      for (const t of ids.length ? themeIds(demo) : []) {
-        const blocks = [];
-        for (const id of ids) {
-          const rel = `episodes/${t}/${id}`;
-          const figures = [];
-          try {
-            const got = await themedEpisode(browser, demo, id, t, path.join(outDir, rel), { videos: opts.videos && !unvoiced.includes(id), store });
-            stills += got.sheets.length;
-            console.log(`stills: ${id} in ${t}`);
-            const v = got.video;
-            if (v && v.error) {
-              complete = false;
-              notes.push(`video of ${id} in theme ${t}: ${v.error}`);
-            } else if (v) {
-              videos++;
-              if (v.key) used.add(v.key);
-              const f = `${rel}/${id}`;
-              figures.push(
-                `<figure class="video"><video controls preload="none" poster="${esc(f)}.jpg" width="${got.format.width}" height="${got.format.height}"><source src="${esc(f)}.webm" type="${esc(VIDEO_TYPE)}" /><track kind="captions" label="Captions" src="${esc(f)}.vtt" default /></video><p class="unsupported" hidden>This browser cannot play AV1 video, which Chrome, Edge and Firefox can. <a href="${esc(f)}.webm" download>Download the video</a> to watch it in another player.</p><figcaption>${esc(id)} · ${esc(v.manifest.length)}</figcaption></figure>`
-              );
-            }
-            for (const f of got.sheets) figures.push(`<figure><a href="${esc(`${rel}/${f}`)}"><img src="${esc(`${rel}/${f}`)}" alt="${esc(`${id} in ${t}`)}" loading="lazy" /></a><figcaption>${esc(id)}</figcaption></figure>`);
-          } catch (e) {
+      model.episodes = ids.map((id) => ({ id, title: id, themes: {} }));
+      const demoThemes = themeIds(demo);
+      const jobs = demoThemes.flatMap((t) => model.episodes.map((ep) => ({ t, ep })));
+      await pool(opts.videos ? 1 : JOBS, jobs, async ({ t, ep }) => {
+        const { id } = ep;
+        const rel = `episodes/${t}/${id}`;
+        try {
+          const got = await themedEpisode(demo, id, t, path.join(outDir, rel), { videos: opts.videos && !unvoiced.includes(id), store });
+          stills += got.scenes.length + got.sheets.length;
+          console.log(`stills: ${id} in ${t}`);
+          ep.title = got.title;
+          ep.themes[t] = {
+            width: got.format.width,
+            height: got.format.height,
+            scenes: got.scenes.map((s) => Object.assign({}, s, { file: `${rel}/${s.file}` })),
+            sheets: got.sheets.map((f) => `${rel}/${f}`),
+            video: null,
+          };
+          const v = got.video;
+          if (v && v.error) {
             complete = false;
-            notes.push(`stills of ${id} in theme ${t}: ${e.message}`);
+            notes.push(`video of ${id} in theme ${t}: ${v.error}`);
+          } else if (v) {
+            videos++;
+            if (v.key) used.add(v.key);
+            ep.themes[t].video = { base: `${rel}/${id}`, length: v.manifest.length, chapters: v.manifest.chapters };
           }
-          if (figures.length) blocks.push(`<div class="episode">\n      ${figures.join("\n      ")}\n    </div>`);
+        } catch (e) {
+          complete = false;
+          notes.push(`stills of ${id} in theme ${t}: ${e.message}`);
         }
-        const title = (() => {
-          const hit = locate(demo, `themes/${t}/theme.json`);
-          return (hit && readJson(hit.path).title) || t;
-        })();
-        sections.push(`<section class="theme">\n    <h3>${esc(title)} <span>${esc(t)}</span></h3>\n    ${blocks.join("\n    ") || '<p class="empty">no stills</p>'}\n  </section>`);
-      }
+      });
+      // Jobs end in any order; the page and gallery.json do not.
+      for (const ep of model.episodes) ep.themes = Object.fromEntries(demoThemes.filter((t) => ep.themes[t]).map((t) => [t, ep.themes[t]]));
       // A run that left out a video does not know which entries are stale.
       if (store && complete) pruneStore(store, used);
     } else {
       notes.push("no demo project (examples/demo), so no episode stills");
     }
 
-    const all = [...failures, ...notes];
-    const page = fillPage(readFileSync(INDEX_PAGE, "utf8"), {
-      title: "Avatar and scene gallery",
-      summary: esc(
-        `${cards.length} avatar ${cards.length === 1 ? "look" : "looks"} in theme ${theme}; demo episodes in ${sections.length} ${sections.length === 1 ? "theme" : "themes"}` +
-          (opts.videos ? `, ${videos} ${videos === 1 ? "video" : "videos"}.` : ".")
-      ),
-      avatars: cards.join("\n    ") || '<p class="empty">no avatars</p>',
-      episodes: sections.join("\n  ") || '<p class="empty">no demo episodes</p>',
-      notes: all.length ? `<ul>\n    ${all.map((n) => `<li>${esc(n)}</li>`).join("\n    ")}\n  </ul>` : "",
-    });
-    writeFileSync(path.join(outDir, "index.html"), page);
+    model.notes = [...failures, ...notes];
+    writeFileSync(path.join(outDir, "gallery.json"), JSON.stringify(model, null, 1) + "\n");
     for (const n of notes) console.log(`note: ${n}`);
     for (const f of failures) console.error(`error: ${f}`);
-    console.log(`gallery: ${cards.length - failures.length} of ${cards.length} avatar looks, ${stills} contact sheets${opts.videos ? `, ${videos} videos` : ""}: ${path.join(outDir, "index.html")}`);
-    return { failures, notes };
+    const looks = model.avatars.reduce((n, a) => n + a.looks.length, 0);
+    console.log(`gallery: ${looks - failures.length} of ${looks} avatar looks, ${stills} stills${opts.videos ? `, ${videos} videos` : ""}: ${outDir}`);
+    return { model, failures, notes };
   } finally {
     await browser.close();
   }
+}
+
+// Demo episodes drawn at the same time.
+const JOBS = 4;
+async function pool(size, items, fn) {
+  const queue = items.slice();
+  await Promise.all(Array.from({ length: Math.min(size, queue.length) }, async () => {
+    while (queue.length) await fn(queue.shift());
+  }));
+}
+
+export async function buildGallery(project, out, opts = {}) {
+  const got = await galleryMedia(project, out, opts);
+  writeFileSync(path.join(path.resolve(out), "index.html"), galleryPage(got.model));
+  return got;
 }

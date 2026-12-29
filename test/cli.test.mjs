@@ -181,7 +181,7 @@ describe("gallery housekeeping", () => {
 
   test("an earlier run's sheets, stills and videos are cleared; anything else is refused and kept", (t) => {
     const root = tempDir(t);
-    const own = ["avatars/sindy-hoodie-expr.png", "episodes/midnight/tour/contact-sheet-1.jpg", "episodes/midnight/tour/tour.webm", "episodes/midnight/tour/tour.jpg", "episodes/midnight/tour/tour.vtt"];
+    const own = ["avatars/sindy-hoodie-expr.png", "live/avatars.js", "live/sindy.webm", "episodes/midnight/tour/scene-1-intro.jpg", "episodes/midnight/tour/contact-sheet-1.jpg", "episodes/midnight/tour/tour.webm", "episodes/midnight/tour/tour.jpg", "episodes/midnight/tour/tour.vtt"];
     for (const f of own) touch(root, f);
     clearOutput(root);
     assert.deepEqual(readdirSync(root), []);

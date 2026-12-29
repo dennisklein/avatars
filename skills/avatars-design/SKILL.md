@@ -279,6 +279,7 @@ node cli/avatars.mjs sheet <avatar> --mode visemes -o renders/sheets/<avatar>-vi
 node cli/avatars.mjs sheet <avatar> --mode gaze -o renders/sheets/<avatar>-gaze.png
 node cli/avatars.mjs sheet <avatar> --mode big --theme daylight -o renders/sheets/<avatar>-big.png
 npm run gallery                            # gallery/out/index.html: every avatar, look and theme
+npm run site                               # site/out/index.html: the reference of what you changed; fails on broken links
 node cli/avatars.mjs fixture-voice --all --project examples/demo   # if not voiced; replaces voiced timings
 node cli/avatars.mjs check --all --project examples/demo
 node cli/tools/frame-diff.mjs <episode> --project examples/demo

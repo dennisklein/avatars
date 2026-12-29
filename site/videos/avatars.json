@@ -1,0 +1,8 @@
+{
+  "_comment": "The explainer videos of the documentation site; site/build.mjs --videos voices and publishes them.",
+  "cast": { "host": { "avatar": "sindy", "look": "hoodie" } },
+  "theme": "midnight",
+  "brand": "brand.json",
+  "lexicons": ["en-us/core"],
+  "episodes": "episodes"
+}

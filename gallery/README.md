@@ -15,11 +15,21 @@ The command writes:
 
 | File | Contents |
 | --- | --- |
-| `index.html` | this directory's `index.html` with its placeholders filled |
+| `index.html` | the page: a live presenter, scene stills, demo videos and icons |
+| `gallery.json` | what the page shows, as data |
 | `avatars/<avatar>-<look>-expr.png` | the avatar in every mood |
 | `avatars/<avatar>-<look>-visemes.png` | the avatar with every mouth shape |
-| `episodes/<theme>/<episode>/contact-sheet-*.jpg` | two stills per chapter of each demo episode |
+| `live/avatars.js` | the presenter runtime with every avatar and look in every theme |
+| `live/<avatar>.webm` | with `--videos`: the avatar's voice sample |
+| `episodes/<theme>/<episode>/scene-<n>-<scene>.jpg` | a still of each scene of each demo episode |
+| `episodes/<theme>/<episode>/contact-sheet-*.jpg` | two stills per chapter |
 | `episodes/<theme>/<episode>/<episode>.webm`, `.jpg`, `.vtt` | with `--videos`: the published video of each voiced demo episode, its poster and captions |
+
+`base.css` (type, controls), `gallery.css` and `gallery.js` go into the page;
+`cli/lib/gallery-page.mjs` writes its content and takes its colours from the
+daylight and midnight themes. The documentation site ([site/](../site/README.md))
+shows the same content in its own frame. The live presenter runs the code that
+episodes run; only the page decides when a mood or a gaze changes.
 
 Avatar sheets cover every avatar and look of this package and, with a
 project, of its `library/`; a project avatar shadows a package avatar of the
@@ -55,9 +65,10 @@ the next run publishes only the videos whose episode, narration, theme or
 library code changed. A run that made every video removes the `gallery-*`
 entries it did not use, so the store holds only the current videos.
 
-`.github/workflows/gallery.yml` builds the gallery of `main` this way: it
-voices the demo with the voice model from the Actions cache, keeps the store
-in the Actions cache, and deploys the page to GitHub Pages.
+`.github/workflows/gallery.yml` builds the documentation site of `main`, and the
+gallery in it, this way: it voices the demo with the voice model from the
+Actions cache, keeps the store in the Actions cache, and deploys the site to
+GitHub Pages.
 
 ## Avatar sheets
 
@@ -83,6 +94,5 @@ the same on every run and differences between two sheets come from the
 avatar, the look or the theme.
 
 `index.html` and `sheet.html` take placeholders the command fills:
-`{{title}}`, `{{summary}}`, `{{avatars}}`, `{{episodes}}` and `{{notes}}` in
-the index; `{{title}}` and `{{font-faces}}` (the theme's `@font-face` rules)
-in the sheet.
+`{{title}}`, `{{css}}`, `{{body}}` and `{{js}}` in the index; `{{title}}` and
+`{{font-faces}}` (the theme's `@font-face` rules) in the sheet.

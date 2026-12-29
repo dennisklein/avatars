@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-label="Primitive values, theme, brand and episode set tokens in this order; scenes, avatar and captions read them">
+  <style>
+    text { font: 700 17px Inter, system-ui, sans-serif; fill: #0f172a; }
+    .s { font-size: 14px; font-weight: 400; fill: #56657a; }
+    .m { font: 400 14px "JetBrains Mono", ui-monospace, monospace; }
+    .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+    .hot { fill: #99f6e4; stroke: #0f766e; stroke-width: 2; }
+    .hot-t { fill: #042f2e; }
+    .line { fill: none; stroke: #64748b; stroke-width: 2; }
+    .curve { fill: none; stroke: #0d9488; stroke-width: 3; }
+    .tip { fill: #64748b; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #ffffff; } .s { fill: #94a3b8; } .box { fill: #0f172a; stroke: #334155; } .hot { fill: #042f2e; stroke: #14b8a6; } .hot-t { fill: #f0fdfa; }
+    }
+  </style>
+  <defs><marker id="layers-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0 10 5 0 10z"/></marker></defs>
+  <rect class="box" x="20" y="20" width="380" height="62" rx="12"/><text x="210.0" y="48.0" text-anchor="middle">Primitive values</text><text class="s" x="210.0" y="70.0" text-anchor="middle">teal 500 is #14b8a6</text>
+  <rect class="box" x="20" y="96" width="380" height="62" rx="12"/><text x="210.0" y="124.0" text-anchor="middle">Theme</text><text class="s" x="210.0" y="146.0" text-anchor="middle">the accent is teal 500</text>
+  <path class="line" d="M210 82 L210 94" marker-end="url(#layers-tip)"/>
+  <rect class="box" x="20" y="172" width="380" height="62" rx="12"/><text x="210.0" y="200.0" text-anchor="middle">Brand</text><text class="s" x="210.0" y="222.0" text-anchor="middle">your accent, if you have one</text>
+  <path class="line" d="M210 158 L210 170" marker-end="url(#layers-tip)"/>
+  <rect class="box" x="20" y="248" width="380" height="62" rx="12"/><text x="210.0" y="276.0" text-anchor="middle">Episode</text><text class="s" x="210.0" y="298.0" text-anchor="middle">a change for one video</text>
+  <path class="line" d="M210 234 L210 246" marker-end="url(#layers-tip)"/>
+  <rect class="hot" x="500" y="96" width="180" height="90" rx="12"/><text class="hot-t" x="590.0" y="138.0" text-anchor="middle">Token</text><text class="s hot-t" x="590.0" y="160.0" text-anchor="middle">color.accent</text>
+  <rect class="box" x="750" y="20" width="130" height="62" rx="12"/><text x="815.0" y="57.0" text-anchor="middle">Scenes</text>
+  <rect class="box" x="750" y="110" width="130" height="62" rx="12"/><text x="815.0" y="147.0" text-anchor="middle">Avatar</text>
+  <rect class="box" x="750" y="200" width="130" height="62" rx="12"/><text x="815.0" y="237.0" text-anchor="middle">Captions</text>
+  <path class="line" d="M400 279 L450 279 L450 141 L498 141" marker-end="url(#layers-tip)"/>
+  <path class="line" d="M680 141 L715 141 L715 51 L748 51" marker-end="url(#layers-tip)"/>
+  <path class="line" d="M680 141 L748 141" marker-end="url(#layers-tip)"/>
+  <path class="line" d="M680 141 L715 141 L715 231 L748 231" marker-end="url(#layers-tip)"/>
+  <text class="s" x="590" y="216" text-anchor="middle">The last level that sets it wins</text>
+</svg>

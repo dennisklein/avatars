@@ -108,7 +108,7 @@ const optional = (project, rel) => locate(project, rel);
 // `text` without any match of `re`. One pass can join the text around a
 // match into another one ("<!-<!-- x -->-" leaves "<!--"), so it repeats
 // until nothing matches.
-function removeAll(text, re) {
+export function removeAll(text, re) {
   let prev;
   do {
     prev = text;

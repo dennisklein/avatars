@@ -4,7 +4,7 @@
 // mid-way and one fully built just before the next chapter, taken by
 // `hyperframes snapshot` and laid out as contact sheets.
 import { readdirSync, rmSync } from "node:fs";
-import { hyperframes } from "./run.mjs";
+import { hyperframesAsync } from "./run.mjs";
 
 export function stillTimes(ep) {
   return ep.chapters.flatMap((c, i) => {
@@ -14,10 +14,10 @@ export function stillTimes(ep) {
 }
 
 // Snapshots of the composition in `dir` at `times` into `out` (replaced);
-// returns the contact sheet file names.
-export function snapshot(dir, times, out) {
+// resolves to the contact sheet file names.
+export async function snapshot(dir, times, out) {
   rmSync(out, { recursive: true, force: true });
-  hyperframes(["snapshot", "--no-end", "--describe", "false", "-o", out, "--at", times.map((t) => t.toFixed(2)).join(",")], dir);
+  await hyperframesAsync(["snapshot", "--no-end", "--describe", "false", "-o", out, "--at", times.map((t) => t.toFixed(2)).join(",")], dir);
   return readdirSync(out)
     .filter((f) => f.startsWith("contact-sheet"))
     .sort();

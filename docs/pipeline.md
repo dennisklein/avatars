@@ -69,7 +69,7 @@ for failures and 2 for usage errors, and `npx avatars help` prints the usage.
 | `hash ID…` | prints `<id>-<hash>`, the render hash |
 | `ci ID… --store DIR [--used FILE]` | renders what the store lacks, then publishes from the store |
 | `validate` | checks every manifest of the package and the project against its schema |
-| `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, the demo videos ([gallery/README.md](../gallery/README.md)); replaces `DIR/avatars/` and `DIR/episodes/`, and refuses to when they hold files it did not write |
+| `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, the demo videos ([gallery/README.md](../gallery/README.md)); replaces `DIR/avatars/`, `DIR/live/` and `DIR/episodes/`, and refuses to when they hold files it did not write |
 | `sheet AVATAR [--look L] [--mode M] [--theme T] -o PNG` | one avatar sheet ([avatars.md](avatars.md)) |
 
 `voice`, `phonemes` and `fixture-voice` need only `script.json`; the others
@@ -250,8 +250,8 @@ has a complete workflow that builds and deploys a Hugo site to GitHub Pages.
 
 The library's own workflows are `.github/workflows/ci.yml` (Node and Python
 tests, schema validation, REUSE, and a quick check of the demo episodes with
-fixture narration) and `gallery.yml` (the gallery with the demo videos,
-voiced and rendered in CI, on GitHub Pages). `.github/dependabot.yml` proposes
+fixture narration) and `gallery.yml` (the [documentation site](../site/README.md)
+with the demo videos, voiced and rendered in CI, on GitHub Pages). `.github/dependabot.yml` proposes
 weekly updates of the actions' SHA pins, the npm packages and the voice
 tool's packages, each a week after its release; updates of HyperFrames, GSAP,
 the fonts or the voice packages re-render every episode.

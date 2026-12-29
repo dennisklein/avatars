@@ -10,6 +10,10 @@ wants short screencast-and-slides videos that coding agents can write, check
 and keep up to date: a project references it by git tag and keeps only its
 brand, pronunciations, episodes and checks.
 
+The [documentation site](https://dennisklein.github.io/avatars/) has the gallery,
+the guides, a reference of every scene, token, file and command, and a prompt
+for your coding agent.
+
 | Sindy in the `hoodie` look | Sindy in the `blazer-glasses` look |
 | --- | --- |
 | ![Sindy's eight moods in a slate hoodie with an emblem patch and a hair clip](docs/images/sindy-hoodie.png) | ![Sindy's eight moods in a navy blazer and gold round glasses](docs/images/sindy-blazer-glasses.png) |
@@ -54,7 +58,8 @@ npx avatars publish first-steps         # web video (AV1, Opus), poster, WebVTT 
 `npx avatars fixture-voice first-steps` gives an episode made-up timings
 without the speech model, which is enough for `check` while you lay out
 scenes; `render` and `publish` need the real voice.
-[docs/authoring.md](docs/authoring.md) explains how to write an episode and
+[docs/how-it-works.md](docs/how-it-works.md) explains the stack,
+[docs/authoring.md](docs/authoring.md) how to write an episode and
 [docs/pipeline.md](docs/pipeline.md) how to publish it on a docs site and
 render it in CI.
 
@@ -112,6 +117,7 @@ cli/             the avatars command and tools
 templates/       project and episode templates
 examples/demo/   a complete project with the episodes tour and wardrobe
 gallery/         the pages of avatar sheets and the gallery
+site/            the documentation site and its explainer videos
 integrations/    Hugo shortcode, GitHub Actions composite action, Claude Code plugin
 skills/          Claude Code skills
 docs/            guides
@@ -153,6 +159,7 @@ node cli/avatars.mjs validate                          # every manifest against 
 node cli/avatars.mjs fixture-voice --all --project examples/demo
 node cli/avatars.mjs check --all --quick --project examples/demo
 npm run gallery                                        # gallery/out/index.html
+npm run site                                           # site/out/index.html
 ```
 
 `CLAUDE.md` has the rules and commit conventions, and the `avatars-design`

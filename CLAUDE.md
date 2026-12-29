@@ -14,6 +14,7 @@ npm test                                 # node --test "test/*.test.mjs"; AVATAR
 npm run test:voice                       # Python unit tests of the voice tool (no model needed)
 node cli/avatars.mjs <command> --project examples/demo   # the CLI against the demo project
 node cli/avatars.mjs validate --project examples/demo    # schema validation of every manifest
+npm run site                             # the documentation site in site/out/ (site/README.md); fails on broken links
 ```
 
 Rendering needs FFmpeg with libx264 (libsvtav1 and libopus to publish) and a

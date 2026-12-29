@@ -320,7 +320,7 @@ export async function checkEpisode(project, id, opts = {}) {
     // Two stills per chapter: mid-way and fully built just before the next one.
     const out = path.join(dir, "snapshots");
     try {
-      const sheets = snapshot(dir, stillTimes(ep), out);
+      const sheets = await snapshot(dir, stillTimes(ep), out);
       console.log(`stills, two per chapter (middle, end): ${sheets.map((f) => rel(path.join(out, f))).join(", ")}`);
     } catch (e) {
       errors.push(`hyperframes snapshot failed: ${e.message}`);
