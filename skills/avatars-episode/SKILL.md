@@ -274,7 +274,7 @@ in `avatars.json` as `"checks": ["./checks/episodes.mjs"]`:
 ```js
 export default async function (api) {
   // api: { id, dir, episode, project, warn(msg), error(msg) };
-  // episode is window.__episode: { id, title, duration, chapters, cues, lines, terminal }
+  // episode is window.__episode: { id, title, duration, chapters, cues, lines, layouts, terminal }
   if (api.episode.duration > 120) api.warn(`longer than 2 min: ${api.episode.duration} s`);
 }
 ```

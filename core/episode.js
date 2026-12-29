@@ -127,6 +127,7 @@
     const renderers = [];
     const chapters = [];
     const scenes = [];
+    const layouts = []; // { name, start }: what the picture is laid out as, for `avatars check`
     const shown = []; // terminal commands and output, code lines: for `avatars check`
     const objects = new Map(); // name -> what is on screen under that name, for pointing
     const shots = []; // { t, name }: the shot from each move's start
@@ -339,6 +340,7 @@
       const shot = o.shot !== undefined ? o.shot : defaults.shot;
       if (shot && shot !== shotName) setShot(shot, t, prev ? T.num("motion.shot") : 0);
       if (o.chapter) chapters.push({ title: o.chapter, start: t });
+      layouts.push({ name: kind, start: t });
       scenes.push(el);
       return { el, t };
     }
@@ -395,7 +397,7 @@
       // Docs renders turn burned-in captions off and ship a WebVTT track instead.
       if (S.vars({ captions: true }).captions) list.push(S.captions(captionsEl, P.said));
       S.clock(tl, END, list);
-      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, terminal: shown });
+      S.episode({ id: opts.id || compId, title: opts.title || series, duration: END, said: P.said, chapters, layouts, terminal: shown });
       return tl;
     }
 
@@ -433,6 +435,7 @@
       captionsEl,
       chapters,
       scenes,
+      layouts,
       renderers,
       shown,
       series,
@@ -469,6 +472,7 @@
         text: p.words.map((w) => w.text).join(" "),
       })),
       lines: meta.said.map((s) => ({ id: s.id, text: s.line.text, start: r3(s.start), end: r3(s.end) })),
+      layouts: (meta.layouts || []).map((l) => ({ name: l.name, start: r3(l.start) })),
       terminal: meta.terminal || [],
     };
     return global.__episode;

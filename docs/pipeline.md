@@ -185,7 +185,7 @@ go in check modules, listed in `avatars.json` as
 ```js
 export default async function (api) {
   // api: { id, dir, episode, project, warn(msg), error(msg) }
-  // episode is window.__episode: { id, title, duration, chapters, cues, lines, terminal }
+  // episode is window.__episode: { id, title, duration, chapters, cues, lines, layouts, terminal }
   if (api.episode.duration > 180) api.warn(`longer than 3 min: ${api.episode.duration} s`);
 }
 ```

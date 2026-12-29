@@ -195,8 +195,9 @@ are part of the episode CSS contract: pages may style them.
 
 `done()` publishes `window.__episode = { id, title, duration, chapters:
 [{ title, start }], cues: [{ start, end, text }], lines: [{ id, text, start,
-end }], terminal }` for the CLI: chapters for the player, caption cues for
-WebVTT, line spans and the terminal and code content (`terminal`: `{ cmd, at }`
+end }], layouts: [{ name, start }], terminal }` for the CLI: chapters for the
+player, caption cues for WebVTT, line spans, the layouts for the monotony check
+(a scene's kind, and `<kind>:<targets>` after a camera move) and the terminal and code content (`terminal`: `{ cmd, at }`
 and `{ out, at, code? }` items) for `avatars check`. A page may add
 `window.__episode.presenter = { name, disclosure }` for the published
 manifest.
@@ -822,7 +823,7 @@ The scene context:
 | `windowBar(title)` | the bar of a terminal or file window: three dots and a title (`.term-bar`) |
 | `shot`, `setShot(name, at, dur, ease)` | the current shot name; move the presenter to a shot |
 | `frame`, `stage`, `captionsEl` | the presenter frame, the presenter's stage inside it, the captions layer |
-| `chapters`, `scenes`, `renderers`, `shown` | chapter list, scene sections, per-frame renderers `(t) => …`, terminal and code content for `check` |
+| `chapters`, `scenes`, `layouts`, `renderers`, `shown` | chapter list, scene sections, `{ name, start }` of each layout (`begin` adds the scene's kind; a scene that changes its picture as a cut would adds more), per-frame renderers `(t) => …`, terminal and code content for `check` |
 | `series`, `opts` | the series and the builder options |
 | `brand`, `presenter`, `tokens`, `format` | `Avatars.data.brand`, the host's `{ name, role, disclosure }` (`role` from the brand), `Avatars.tokens`, `Avatars.data.format` |
 
