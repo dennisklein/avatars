@@ -60,7 +60,7 @@ keys (`k`), strings (`s`), comments (`c`), keywords (`w`) and punctuation
 From the format (`format.json` `scenes.code`): `areas` (`cornerR`,
 `wide`), `untitledTop`, the line height factor `line`, font limits `max`
 and `min`, the `gap` between panels and above the notes, and `noteGap`
-between notes. The paddings and heights CSS draws with are tokens:
+between notes; `stack: true` puts panels above each other. The paddings and heights CSS draws with are tokens:
 `code.pad-x`, `code.pad-y`, `code.note-height`, `window.bar-height`.
 
 ## Tokens

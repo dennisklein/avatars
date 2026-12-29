@@ -220,7 +220,9 @@ geometry. `format.tokens.json` must define `format.width` and
 `format.height` (`core/core.css` sizes the page with them), plus size tokens
 for the canvas; an optional `format.css` loads last. Episode pages state
 their canvas in the viewport meta and the root's `data-width` and
-`data-height`, and the templates write 1920 by 1080.
+`data-height`; `avatars new` writes the size of the project's format. The
+library has `landscape-1080p` and `portrait-1080x1920`: view a layout change
+in both.
 
 ## A scene
 

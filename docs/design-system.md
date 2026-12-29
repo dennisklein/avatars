@@ -167,7 +167,8 @@ composite by hand.
 ## Formats
 
 A format is `formats/<id>/format.json` with `format.tokens.json` (and an
-optional `format.css`). The library has `landscape-1080p`, 1920×1080.
+optional `format.css`). The library has `landscape-1080p`, 1920×1080, and
+`portrait-1080x1920` for phones and short clips.
 
 - `width` and `height` are the canvas; `format.width` and `format.height` in
   the tokens size the page in `core/core.css`.
@@ -181,7 +182,28 @@ optional `format.css`). The library has `landscape-1080p`, 1920×1080.
   scenes throw without it.
 
 A format with another canvas also needs episode pages whose viewport meta and
-root `data-width` and `data-height` match it; the templates are 1920×1080.
+root `data-width` and `data-height` match it. `avatars new` writes the size of
+the project's format, and `check` reports a page of another size.
+
+### Portrait videos
+
+Set the format for one episode in its `episode.json`, and write the same size
+in its page:
+
+```json
+{ "format": "portrait-1080x1920" }
+```
+
+```html
+<meta name="viewport" content="width=1080, height=1920" />
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920"></div>
+```
+
+The same scene calls lay out in one column, with the presenter below. Code
+panels and compare columns stack, diff notes move under the file, and a wide
+diagram grid turns into a tall one. A canvas keeps the positions that you give
+it, so place its nodes in a column. Terminal text gets small with long lines:
+keep lines short, or use `wide: true`.
 
 ## Brands and marks
 

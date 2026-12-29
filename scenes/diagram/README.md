@@ -55,6 +55,7 @@ From the format (`format.json` `scenes.diagram`): `areas` per shot
 (`width`, `height`, `tall` for two lines, group `pad` and `label` height),
 `groupLabel` offset, `edgeGap` (space between an edge's ends and the boxes)
 and `slack` (how far a box may reach outside the area before a warning).
+With `transpose: true` a grid wider than tall turns into a tall one.
 
 ## Tokens
 

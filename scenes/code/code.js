@@ -47,8 +47,11 @@
     if (ctx.shot === "cornerL") console.warn(`code ${specs.map((p) => p.file).join(", ")}: the cornerL bubble covers the panels, which lay out for cornerR`);
     const notes = o.notes || [];
     const notesH = notes.length ? CODE.gap + notes.length * CODE.note + (notes.length - 1) * CODE.noteGap : 0;
-    const pw = (a.w - CODE.gap * (specs.length - 1)) / specs.length;
-    const bodyH = a.h - notesH - CODE.bar - 2 * CODE.padY;
+    // Panels stand side by side, or above each other where the format says so.
+    const across = G.stack ? 1 : specs.length;
+    const down = specs.length / across;
+    const pw = (a.w - CODE.gap * (across - 1)) / across;
+    const bodyH = (a.h - notesH - CODE.gap * (down - 1)) / down - CODE.bar - 2 * CODE.padY;
     const panels = specs.map((p) => Object.assign({}, p, { lines: String(p.text || "").replace(/\n+$/, "").split("\n") }));
     const cols = Math.max(20, ...panels.flatMap((p) => p.lines.map((l) => l.length)));
     const most = Math.max(...panels.map((p) => p.lines.length));
@@ -65,7 +68,7 @@
       const color = A.highlight.get(p.lang) || paint;
       p.lineEls = p.lines.map((l) => h("div", { class: "code-line" }, [h("span", { class: "code-hl" }), h("span", { class: "code-txt", html: color(l) || "&nbsp;" })]));
       p.view = h("div", { class: "code-lines" }, p.lineEls);
-      p.el = h("div", { class: "code-panel", style: `left:${a.x + k * (pw + CODE.gap)}px;top:${a.y}px;width:${pw}px;height:${ph}px` }, [
+      p.el = h("div", { class: "code-panel", style: `left:${a.x + (k % across) * (pw + CODE.gap)}px;top:${a.y + Math.floor(k / across) * (ph + CODE.gap)}px;width:${pw}px;height:${ph}px` }, [
         ctx.windowBar(p.file || ""),
         h("div", { class: "code-body", style: `font-size:${font}px;line-height:${lh}px` }, [p.view]),
       ]);
@@ -73,7 +76,7 @@
       ctx.shown.push({ out: p.lines.join("\n"), at: f.t, code: p.file || "code" });
     });
     const noteEls = notes.map((n, i) =>
-      h("div", { class: n.warn ? "code-note warn" : "code-note", style: `left:${a.x}px;top:${a.y + ph + CODE.gap + i * (CODE.note + CODE.noteGap)}px` }, [ctx.icon(n.icon || (n.warn ? "warn" : "check")), h("span", { text: n.text })])
+      h("div", { class: n.warn ? "code-note warn" : "code-note", style: `left:${a.x}px;top:${a.y + down * (ph + CODE.gap) + i * (CODE.note + CODE.noteGap)}px` }, [ctx.icon(n.icon || (n.warn ? "warn" : "check")), h("span", { text: n.text })])
     );
     f.el.append(...noteEls);
     S.enter(

@@ -1,0 +1,21 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Portrait 1080x1920: what CSS places for a wide canvas moves into one
+   column, with the presenter below it. */
+.chapter { left: 60px; }
+.slide-title { left: 60px; top: 160px; width: 960px; line-height: 1.1; }
+
+.scene-intro .brand { left: 70px; top: 200px; width: 940px; }
+.scene-intro .lockup { gap: 32px; }
+.scene-intro .emblem { width: 180px; }
+.scene-intro .ep .headline { max-width: 940px; }
+.scene-intro .disclosure { left: auto; right: 40px; top: 58px; bottom: auto; }
+
+.scene-talk .card { left: 70px; top: 220px; width: 940px; }
+.lower-third { left: 0; bottom: 210px; }
+.scene-talk .chips { flex-wrap: wrap; }
+
+.scene-outro .card { left: 70px; top: 170px; width: 940px; gap: 22px; }
+
+.bullets { left: 60px; top: 360px; width: 960px; }
+.bullets:has(> .bullet:nth-child(4)) { top: 340px; }

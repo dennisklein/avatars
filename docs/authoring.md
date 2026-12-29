@@ -520,7 +520,8 @@ The demo's `wardrobe` episode wears another look on the light theme:
 - `theme` and `format` are ids. The page head must declare exactly the
   theme's `@font-face` rules; `check` prints them when they differ. A format
   with another canvas also needs the viewport meta and the root's
-  `data-width` and `data-height` to match.
+  `data-width` and `data-height` to match. For phones, use
+  `portrait-1080x1920` ([Portrait videos](design-system.md#portrait-videos)).
 - `tokens` are a token tree merged over the brand's and the project's, one
   token at a time: `{ "terminal": { "cps": { "$value": 40 } } }`.
 

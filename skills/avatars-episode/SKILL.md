@@ -426,7 +426,10 @@ re-render. Voice and check them all, and look at their stills.
   project's `library/`). The page head must declare exactly the new theme's
   `@font-face` rules: `check` reports the difference and prints the rules to
   paste. A format with another canvas also needs the page's viewport meta and
-  the root's `data-width` and `data-height` to match.
+  the root's `data-width` and `data-height` to match (`check` reports an error
+  when they differ). For a phone or short clip use `portrait-1080x1920`
+  (1080 by 1920): the scenes lay out in one column. Give canvas nodes
+  positions in a column, keep terminal lines short, and keep the clip short.
 - `tokens` are design-token JSON, merged over the brand's and the project's
   one token at a time; each scene's README lists its component tokens.
 - Nothing else is allowed (a schema error); lexicons, icons and scenes are

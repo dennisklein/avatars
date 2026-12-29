@@ -109,7 +109,7 @@ describes each command.
 core/            runtime of every episode, component tokens, JSON Schemas
 tokens/          primitive tokens
 themes/          midnight, daylight
-formats/         landscape-1080p
+formats/         landscape-1080p, portrait-1080x1920
 icons/           icon packs core and tech
 scenes/          intro, talk, slide, diagram, code, terminal, canvas, effect,
                  browser, sequence, diff, quiz, board, chart, compare, dialog, outro
