@@ -28,13 +28,23 @@ You need Node.js 22.19 or later, Python 3.10 to 3.13 for the voice, FFmpeg with
 libx264 (renders), libsvtav1 and libopus (published videos) and a Chrome that
 HyperFrames can drive. Create a project from the
 template; its `package.json` depends on the library by tag,
-`"@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.1"`:
+`"@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.2"`:
 
 ```bash
-npx --yes --package github:dennisklein/avatars#semver:^0.1 avatars new project my-videos
+npx --yes --package github:dennisklein/avatars#semver:^0.2 avatars new project my-videos
 cd my-videos
 npm install
 ```
+
+To use a commit that has no release tag, make the project from its archive:
+
+```bash
+npx --yes --package https://codeload.github.com/dennisklein/avatars/tar.gz/<commit> avatars new project my-videos
+```
+
+`<commit>` is the full hash. Before `npm install`, replace `semver:^0.2` in the
+new project's `package.json` with that hash
+(`github:dennisklein/avatars#<commit>`).
 
 Once per machine, set up the voice and the browser:
 
@@ -141,7 +151,7 @@ the library). A project enables them for everyone with this
 {
   "extraKnownMarketplaces": {
     "avatars": {
-      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.1.0" }
+      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.0" }
     }
   },
   "enabledPlugins": {

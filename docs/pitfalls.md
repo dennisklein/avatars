@@ -25,7 +25,7 @@ Roadblocks met while building and porting this pipeline, and their fixes.
   every render hash, so upgrade it only with the library.
 - **`npx avatars` outside a project** can fetch an unrelated npm package
   named `avatars`. Run it in a project after `npm install`, or name the
-  package: `npx --package github:dennisklein/avatars#semver:^0.1 avatars …`.
+  package: `npx --package github:dennisklein/avatars#semver:^0.2 avatars …`.
   A project's npm scripts run its own installed `avatars`, and the GitHub
   action calls `node <package>/cli/avatars.mjs` directly.
 - **Hugo**: the shortcode needs 0.128 or later; distribution packages are

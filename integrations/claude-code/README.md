@@ -55,7 +55,7 @@ installs, pin the same release tag:
 {
   "extraKnownMarketplaces": {
     "avatars": {
-      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.1.0" }
+      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.0" }
     }
   },
   "enabledPlugins": {
@@ -65,7 +65,7 @@ installs, pin the same release tag:
 ```
 
 `ref` takes a branch or a tag; `claude plugin marketplace add
-dennisklein/avatars#v0.1.0 --scope project` writes this entry. To upgrade,
+dennisklein/avatars#v0.2.0 --scope project` writes this entry. To upgrade,
 change the tag together with the `@dennisklein/avatars` dependency in one
 commit. After the next session start, Claude Code notices that the
 marketplace's source changed, fetches it again and asks to run
