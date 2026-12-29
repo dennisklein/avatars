@@ -10,7 +10,7 @@
 //   view.render(3.2);
 //
 // With a `front` container the rig adds a second <svg> of the same canvas
-// there, for what the base draws outside a cropped frame (arms).
+// there, for what the base draws outside a cropped frame (arms, symbols).
 //
 // This file also holds the registries that base.js and part.js files fill;
 // it loads before them.

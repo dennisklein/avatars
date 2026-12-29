@@ -27,7 +27,8 @@
     "upper-arm",
     "hand",
     "sleeve",
-    "cuff"
+    "cuff",
+    "symbols"
   ],
   "clips": ["face"],
   "gestures": ["wave", "point", "present", "thumbs-up", "count", "think", "shrug"]

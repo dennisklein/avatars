@@ -60,6 +60,12 @@ same in every theme.
 | `concerned` | Warnings, common pitfalls |
 | `smug` | Small wins, a neat trick |
 | `wink` | Sign-off only |
+| `excited` | A new feature she loves (stars) |
+| `confused` | A question the viewer has too (a question mark) |
+| `determined` | Before a hard step (short strokes) |
+| `sad` | A failure, a removed feature (a tear) |
+| `embarrassed` | A mistake of her own (a drop of sweat) |
+| `sleepy` | Something slow, a long wait (z's) |
 
 ## Gestures and gaze
 

@@ -7,7 +7,7 @@
 //   host.render(3.2); // any time, in any order
 //
 // A fourth argument, { front: el }, names a container over the first one for
-// the arms, which may reach past a cropped frame.
+// the arms and symbols, which may reach past a cropped frame.
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});

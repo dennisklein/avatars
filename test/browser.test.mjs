@@ -131,7 +131,7 @@ describe("in a browser", { skip: SKIP }, () => {
     assert.ok(result.sameBackward, `${what}: a frame depends on the frames rendered before it`);
     // The vocabulary and the pose of DESIGN.md ("Performer and pose").
     assert.deepEqual(result.poseKeys, ["blink", "breath", "expr", "gaze", "gestures", "head", "headLag", "mouth", "t"]);
-    assert.deepEqual(result.moods, ["neutral", "happy", "joy", "surprised", "thinking", "concerned", "smug", "wink"]);
+    assert.deepEqual(result.moods, ["neutral", "happy", "joy", "surprised", "thinking", "concerned", "smug", "wink", "excited", "confused", "determined", "sad", "embarrassed", "sleepy"]);
     assert.deepEqual(result.visemes, "sil mbp aa ah ee ih oh ou fv th cdg sz ch l r w".split(" "));
   };
 

@@ -51,7 +51,7 @@ package. Everything below applies there too, with `npx avatars …` instead of
 
 | File | Contents |
 | --- | --- |
-| `avatar.json` | `id`, `name`, `pronunciation` (IPA), `base`, `rig`, `identity` (body, face, eyes, brows, mouth, nose, hands parts), `palette`, `moods`, `temperament`, `seed`, `look` (the default), `voice`, `lexicon`, `disclosure` |
+| `avatar.json` | `id`, `name`, `pronunciation` (IPA), `base`, `rig`, `identity` (body, face, eyes, brows, mouth, nose, hands, symbols parts), `palette`, `moods`, `temperament`, `seed`, `look` (the default), `voice`, `lexicon`, `disclosure` |
 | `CHARACTER.md` | the canon that scripts, art and voice stay consistent with: personality and writing voice, look (identity colours by role), looks, expressions (when to use each mood), gestures and gaze, voice, pronunciation, disclosure |
 | `voice.json` | presets and the `default` one (`avatars-voice` skill) |
 | `lexicon.json` | the avatar's name and words of the character, nothing of a project |
@@ -72,9 +72,11 @@ Steps:
    look's `palette` and the cast entry's, later wins.
 4. **Moods.** `moods` overrides the expression parameters (`brow`,
    `browTilt`, `eye`, `squint`, `happyEyes`, `smile`, `mouthOpen`, `blush`,
-   `pupil`, `winkL`, `winkR`) per mood and parameter; all eight moods of
+   `pupil`, `winkL`, `winkR`, and the symbols `sparkle`, `question`, `resolve`,
+   `tear`, `sweat`, `doze`) per mood and parameter; all moods of
    the vocabulary (`neutral happy joy surprised thinking concerned smug
-   wink`) must read as themselves, and the avatar may add more.
+   wink excited confused determined sad embarrassed sleepy`) must read as
+   themselves, and the avatar may add more.
 5. **Temperament.** Motion constants over `TEMPERAMENT` (`DESIGN.md` lists
    them). Tune lip sync with `lipKernel` and `lipGain` until the median
    mouth opening (p50) of a line voiced with the avatar's preset is about
@@ -115,7 +117,7 @@ lists only the gestures it animates; `apply` ignores the others, and
 
 `parts/<category>/<name>/part.json` and `part.js`, or
 `avatars/<avatar>/parts/<name>/` for a part of one avatar. Categories:
-identity `body face eyes brows mouth nose hands`, wardrobe `hair tops eyewear
+identity `body face eyes brows mouth nose hands symbols`, wardrobe `hair tops eyewear
 headwear accessories`; a cast member wears one part per category, except
 `hair` and `accessories`.
 

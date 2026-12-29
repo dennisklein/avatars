@@ -1,0 +1,21 @@
+{
+  "id": "symbols/anime",
+  "category": "symbols",
+  "title": "Manga symbols for the moods",
+  "fits": ["anime-600x800"],
+  "slots": ["symbols"],
+  "roles": ["symbol.sparkle", "symbol.question", "symbol.resolve", "symbol.tear", "symbol.sweat", "symbol.doze", "symbol.flush"],
+  "defaults": {
+    "symbol.sparkle": "#fbbf24",
+    "symbol.question": "#38bdf8",
+    "symbol.resolve": "#f87171",
+    "symbol.tear": "#38bdf8",
+    "symbol.sweat": "#60c5f8",
+    "symbol.doze": "#8b93f8",
+    "symbol.flush": "#f0606a"
+  },
+  "colourways": {},
+  "hides": [],
+  "marks": [],
+  "options": {}
+}

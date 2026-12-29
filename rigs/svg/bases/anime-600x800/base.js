@@ -4,8 +4,8 @@
 // centred at (300, 283), the neck pivot at (300, 500). It nests the slots in
 // bones (head-back, body, head, arm, hand), fakes a head turn by shifting
 // near layers more than far ones (parallax), and has two arms that rise from
-// below the frame for a gesture. The arms go to the front layer, so
-// they can reach past a cropped frame.
+// below the frame for a gesture. The arms and the symbols beside the head go
+// to the front layer, so they can reach past a cropped frame.
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
@@ -155,6 +155,10 @@
         b.arms[side] = arm;
       }
 
+      // Symbols beside the head and on the cheeks.
+      b.symbols = el("g", {}, ctx.front);
+      s.symbols = b.symbols;
+
       ctx.bones = b;
       return s;
     },
@@ -184,6 +188,7 @@
       b.hairFront.setAttribute("transform", mid);
       b.headwear.setAttribute("transform", mid);
       b.faceShadow.setAttribute("transform", mid);
+      b.symbols.setAttribute("transform", `${headT} ${near}`);
 
       // Gestures. pose.arms tells the hand part which hands to draw. Between
       // gestures the arms return to their rest state, so a frame's markup

@@ -181,7 +181,7 @@ id="s<n>-<kind>">` per scene in order (`kind` is the scene name;
 - `.presenter-frame[data-role="host"]` holding `.presenter-crop` (cut to the
   frame's rounded box, with `.presenter-bg` and a `.presenter-stage` for the
   rig's `<svg>`), `.presenter-ring` and `.presenter-front` (a second
-  `.presenter-stage` with the arms, which reach past the frame);
+  `.presenter-stage` with the arms and symbols, which reach past the frame);
 - the talk scene's name tag `.lower-third`;
 - `#captions`, a `.cap-box` of `span.cap-w` words, `.on` once spoken;
 - `#blackout`, the final fade;
@@ -271,13 +271,19 @@ The vocabulary is the contract between scenes, the performer and every rig:
 
 - **Visemes**: `sil mbp aa ah ee ih oh ou fv th cdg sz ch l r w`, each
   `{ open, wide, round, teeth }` in 0..1. Unknown visemes count as `sil`.
-- **Moods**: `neutral happy joy surprised thinking concerned smug wink`. Every
-  avatar renders all of them; an avatar may add more. An unknown mood shows
+- **Moods**: `neutral happy joy surprised thinking concerned smug wink
+  excited confused determined sad embarrassed sleepy`. The last six bring a
+  symbol. Every avatar renders all of them; an avatar may add more. An
+  unknown mood shows
   as `neutral`, and the performer logs a console warning once per name,
   which `avatars check` reports.
 - **Expression parameters** (`EXPR_KEYS`): `brow` (-1 frown .. 1 raised),
   `browTilt` (+ worried), `eye` (openness), `squint`, `happyEyes` (^^ arcs),
-  `smile` (-1..1), `mouthOpen`, `blush`, `pupil` (scale), `winkL`, `winkR`.
+  `smile` (-1..1), `mouthOpen`, `blush` (above 1 adds blush lines), `pupil`
+  (scale), `winkL`, `winkR`, and the symbols, each 0..1: `sparkle` (stars),
+  `question` (a question mark), `resolve` (short strokes), `tear`, `sweat` (a
+  drop), `doze` (rising z's). An avatar that shows a mood without its symbol
+  sets that key to 0.
 - **Gestures**: `wave`, `point`, `present`, `thumbs-up`, `count`, `think`,
   `shrug`. `point` and `present` turn to their `aim`. A rig ignores a gesture its
   base does not list, and
@@ -288,7 +294,8 @@ The vocabulary is the contract between scenes, the performer and every rig:
 ```js
 {
   t,
-  expr:    { brow, browTilt, eye, squint, happyEyes, smile, mouthOpen, blush, pupil, winkL, winkR },
+  expr:    { brow, browTilt, eye, squint, happyEyes, smile, mouthOpen, blush, pupil, winkL, winkR,
+             sparkle, question, resolve, tear, sweat, doze },
   mouth:   { open, wide, round, teeth, energy },   // after coarticulation and loudness
   gaze:    { x, y },                               // including micro-saccades
   head:    { rot, x, y, yaw },                     // degrees, base units, base units, -1..1
@@ -347,7 +354,7 @@ A **base** is `base.json` (data, read by the CLI and the runtime) plus
   "slots": ["hair-back", "neck", "top", "chest", "face", "face-shadow", "blush", "nose",
             "eyes", "mouth", "eyewear", "hair-front", "hair-side", "hair-top", "headwear",
             "hair-accessory", "brows", "upper-arm-left", "hand-left", "sleeve-left", "cuff-left",
-            "upper-arm", "hand", "sleeve", "cuff"],
+            "upper-arm", "hand", "sleeve", "cuff", "symbols"],
   "clips": ["face"],
   "gestures": ["wave", "point", "present", "thumbs-up", "count", "think", "shrug"]
 }
@@ -383,6 +390,7 @@ in these bones:
 | `brows` | head | parallax 10, above the bangs |
 | `upper-arm`, `sleeve`, `cuff`, `hand` | right arm, front layer | see below |
 | `upper-arm-left`, `sleeve-left`, `cuff-left`, `hand-left` | left arm, front layer | the right arm mirrored, so a part draws both alike |
+| `symbols` | head, front layer | parallax 10; the moods' symbols |
 
 An arm shows only during a gesture and rises from below the frame. Parts draw
 its pieces pointing up: the upper arm from the shoulder at the origin to
@@ -429,7 +437,7 @@ A part is a directory with `part.json` and `part.js`.
   (`avatars/<avatar>/parts/<name>/`). `title` and an optional `description`
   say what it draws.
 - **Categories.** Identity: `body`, `face`, `eyes`, `brows`, `mouth`, `nose`,
-  `hands`.
+  `hands`, `symbols`.
   Wardrobe: `hair`, `tops`, `eyewear`, `headwear`, `accessories`.
 - `fits` lists the bases whose slots and geometry the part was drawn for;
   `slots` the slots it draws into.
@@ -483,11 +491,12 @@ with `skin.base`, `skin.shade`, `skin.line`, `skin.blush`; `hair.base`,
 `tops/blazer` adds `top.button` and `top.inner-shade` (the inner top's rib
 and shadows) and paints its pocket square with `top.trim`; eyewear parts use
 `eyewear.frame`, `eyewear.frame-light` (rim sheen), `eyewear.lens` (tint) and
-`eyewear.glint`.
+`eyewear.glint`. `symbols/anime` uses `symbol.sparkle`, `symbol.question`, `symbol.resolve`,
+`symbol.tear`, `symbol.sweat`, `symbol.doze` and `symbol.flush` (blush lines).
 
 Library parts: `body/anime-slim`, `face/anime-oval`, `eyes/anime-large`,
 `brows/anime-soft`, `mouth/anime`, `nose/anime-line`,
-`hands/anime`, `hair/long-bangs`,
+`hands/anime`, `symbols/anime`, `hair/long-bangs`,
 `tops/hoodie`, `tops/blazer` (colourways `charcoal`, `navy`, `camel`,
 `ivory`; option `pocketSquare`, default `true`), `eyewear/round-glasses`
 (colourways `black`, `tortoise`, `gold`, `silver`),

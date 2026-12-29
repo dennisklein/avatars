@@ -39,8 +39,8 @@ describe("performer", () => {
 
   test("the library's moods and the cast's own moods do not warn", () => {
     const { A, warnings } = runtime();
-    const names = [...Object.keys(A.performer.MOODS), "sleepy"];
-    A.performer.create({ expressions: names.map((name, i) => ({ t: i, name })), moods: { sleepy: { eye: 0.3 } } });
+    const names = [...Object.keys(A.performer.MOODS), "proud"];
+    A.performer.create({ expressions: names.map((name, i) => ({ t: i, name })), moods: { proud: { eye: 0.3 } } });
     assert.deepEqual(warnings, []);
   });
 

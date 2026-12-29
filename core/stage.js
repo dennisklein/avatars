@@ -11,8 +11,8 @@
 //     <div class="presenter-front"> <div class="presenter-stage"></div> </div>
 //   </div>
 //
-// The crop follows the frame's rounded box. The front layer holds the
-// arms: they may reach past the frame, but below a bubble's lower arc they
+// The crop follows the frame's rounded box. The front layer holds the arms and
+// symbols: they may reach past the frame, but below a bubble's lower arc they
 // stay inside it, so an arm comes out of the bubble and not from under it.
 (function (global) {
   "use strict";

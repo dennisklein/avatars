@@ -38,7 +38,10 @@
   // brow: raise (-1 frown .. 1 raised), browTilt: inner-end tilt (+ = worried),
   // eye: openness multiplier, squint: lower-lid raise, happyEyes: ^^ arcs,
   // smile: mouth corner curve (-1..1), mouthOpen: resting jaw opening,
-  // blush: 0..1, pupil: pupil scale, winkL/winkR: force one eye closed.
+  // blush: 0..1 (above 1 adds blush lines), pupil: pupil scale, winkL/winkR:
+  // force one eye closed. The symbols beside the head, each 0..1: sparkle
+  // (stars), question (a question mark), resolve (short strokes), tear, sweat
+  // (a drop) and doze (rising z's).
   const MOODS = {
     neutral: { brow: 0, browTilt: 0, eye: 1, squint: 0.05, happyEyes: 0, smile: 0.35, mouthOpen: 0, blush: 0.35, pupil: 1 },
     happy: { brow: 0.35, browTilt: 0.1, eye: 0.95, squint: 0.3, happyEyes: 0, smile: 0.85, mouthOpen: 0.15, blush: 0.6, pupil: 1 },
@@ -48,8 +51,17 @@
     concerned: { brow: 0.1, browTilt: 0.7, eye: 0.95, squint: 0.1, happyEyes: 0, smile: -0.25, mouthOpen: 0, blush: 0.3, pupil: 1 },
     smug: { brow: -0.1, browTilt: -0.2, eye: 0.8, squint: 0.35, happyEyes: 0, smile: 0.7, mouthOpen: 0, blush: 0.5, pupil: 1 },
     wink: { brow: 0.3, browTilt: 0.1, eye: 1, squint: 0.2, happyEyes: 0, smile: 0.9, mouthOpen: 0.2, blush: 0.7, pupil: 1, winkR: 1 },
+    excited: { brow: 0.9, browTilt: 0.1, eye: 1.15, squint: 0, happyEyes: 0, smile: 1, mouthOpen: 0.8, blush: 0.9, pupil: 1.25, sparkle: 1 },
+    confused: { brow: 0.3, browTilt: 0.5, eye: 1, squint: 0.05, happyEyes: 0, smile: -0.5, mouthOpen: 0.12, blush: 0.2, pupil: 0.8, question: 1 },
+    determined: { brow: -0.9, browTilt: -0.9, eye: 0.92, squint: 0.35, happyEyes: 0, smile: 0.6, mouthOpen: 0, blush: 0.2, pupil: 1, resolve: 1 },
+    sad: { brow: 0.4, browTilt: 1.2, eye: 0.72, squint: 0.1, happyEyes: 0, smile: -1, mouthOpen: 0, blush: 0.2, pupil: 1.1, tear: 1 },
+    embarrassed: { brow: 0.4, browTilt: 0.8, eye: 0.8, squint: 0.4, happyEyes: 0, smile: 0.3, mouthOpen: 0.15, blush: 1.8, pupil: 0.9, sweat: 1 },
+    sleepy: { brow: -0.1, browTilt: 0.3, eye: 0.38, squint: 0.2, happyEyes: 0, smile: 0, mouthOpen: 0.3, blush: 0.2, pupil: 1, doze: 1 },
   };
-  const EXPR_KEYS = ["brow", "browTilt", "eye", "squint", "happyEyes", "smile", "mouthOpen", "blush", "pupil", "winkL", "winkR"];
+  const EXPR_KEYS = [
+    "brow", "browTilt", "eye", "squint", "happyEyes", "smile", "mouthOpen", "blush", "pupil", "winkL", "winkR",
+    "sparkle", "question", "resolve", "tear", "sweat", "doze",
+  ];
 
   // --------------------------------------------------------- temperament --
   // Motion constants of the reference avatar; an avatar overrides any of them.

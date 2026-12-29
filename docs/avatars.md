@@ -28,9 +28,11 @@ creates the presenter from them.
 The vocabulary is the contract between scenes, the performer and every
 avatar:
 
-- **Moods**: `neutral happy joy surprised thinking concerned smug wink`, each a set of
+- **Moods**: `neutral happy joy surprised thinking concerned smug wink
+  excited confused determined sad embarrassed sleepy`, each a set of
   expression parameters (`brow`, `browTilt`, `eye`, `squint`,
-  `happyEyes`, `smile`, `mouthOpen`, `blush`, `pupil`, `winkL`, `winkR`).
+  `happyEyes`, `smile`, `mouthOpen`, `blush`, `pupil`, `winkL`, `winkR`,
+  and the symbols `sparkle`, `question`, `resolve`, `tear`, `sweat`, `doze`).
   Every avatar renders all of them and may add more.
 - **Visemes**: `sil mbp aa ah ee ih oh ou fv th cdg sz ch l r w`, each a
   mouth shape `{ open, wide, round, teeth }`. The voice tool maps phonemes to
@@ -62,6 +64,7 @@ top:
 | `neck`, `top`, `chest` | the body, which breathes |
 | `face`, `face-shadow`, `blush`, `nose`, `eyes`, `mouth`, `eyewear`, `hair-front`, `hair-side`, `hair-top`, `headwear`, `hair-accessory`, `brows` | the head, which rotates about the neck; features shift more than the outline when the head turns (parallax), and the features are clipped to the face |
 | `upper-arm`, `sleeve`, `cuff`, `hand`, and the same with `-left` | the two arms, which rise for a gesture; they lie in a front layer that reaches past a cropped frame |
+| `symbols` | the head; the symbols of the moods, in the front layer |
 
 The avatar faces the camera; a head turn is faked by that parallax.
 Shots (the format's framings) place the stage by the base canvas, and a base
@@ -78,8 +81,8 @@ parts/<category>/<name>/part.json    what it is: slots, roles, defaults, colourw
 parts/<category>/<name>/part.js      how it draws: build() once, update() every frame
 ```
 
-Identity categories are `body`, `face`, `eyes`, `brows`, `mouth`, `nose` and
-`hands`;
+Identity categories are `body`, `face`, `eyes`, `brows`, `mouth`, `nose`,
+`hands` and `symbols`;
 wardrobe categories `hair`, `tops`, `eyewear`, `headwear` and `accessories`.
 A part only one avatar wears lives in `avatars/<avatar>/parts/<name>/` with
 the id `<avatar>/<name>` (Sindy's `sindy/ahoge`).

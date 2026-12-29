@@ -215,7 +215,8 @@ Builder reference (each scene's README has its own options):
 Acting is part of the job, not decoration:
 
 - `mood` per line and `cues: { word: mood }` at the payoff word. Every avatar
-  renders `neutral happy joy surprised thinking concerned smug wink`, and its
+  renders `neutral happy joy surprised thinking concerned smug wink`, and
+  with a symbol `excited confused determined sad embarrassed sleepy`; its
   `CHARACTER.md` says when to use which (an avatar may add moods of its own;
   an unknown name shows as `neutral` and `avatars check` warns).
   As a rule: neutral while explaining, happy when a command succeeds, joy for
@@ -229,7 +230,7 @@ Acting is part of the job, not decoration:
   `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
   `point: true` on a bullet or a diagram node. The names are `wave point
   present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
-  names, about once per scene.
+  names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.
   A gesture the avatar's base does not animate is ignored, and `check` warns.
 - Time on-screen events to the words that name them: a bullet at its

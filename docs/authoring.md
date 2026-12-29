@@ -269,11 +269,15 @@ say: [
   after the last one the scene's own (0.2 s in most scenes).
 
 The moods are `neutral`, `happy`, `joy`, `surprised`, `thinking`,
-`concerned`, `smug` and `wink` (an unknown name shows as `neutral` and logs a
+`concerned`, `smug`, `wink`, and six with a symbol: `excited` (stars),
+`confused` (a question mark), `determined` (short strokes), `sad` (a tear),
+`embarrassed` (a drop of sweat) and `sleepy` (rising z's; an
+unknown name shows as `neutral` and logs a
 warning), and the avatar's `CHARACTER.md` says when to use which. As a rule:
 `neutral` while explaining, `happy` when something works, `joy` for big
 moments, `thinking` for a choice or caveat, `concerned` for warnings, `smug`
-for a neat trick; `wink` belongs to the sign-off, which the outro does.
+for a neat trick; `wink` belongs to the sign-off, which the outro does. Keep
+the moods with symbols for the one moment that earns them.
 
 Scenes act on their own: slides, diagrams and code panels make her glance at
 items with a cue, terminals at typed commands, the intro and outro wave. The
