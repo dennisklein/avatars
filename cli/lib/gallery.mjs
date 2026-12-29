@@ -159,7 +159,7 @@ async function themedEpisode(browser, demo, id, theme, outDir, opts) {
     const ep = await tab.evaluate(() => window.__episode || null);
     await tab.close();
     if (!ep) throw new Error(`no window.__episode${log.errors.length ? `: ${log.errors.join("; ")}` : ""}`);
-    const sheets = snapshot(dir, stillTimes(ep), path.join(dir, "snapshots"));
+    const sheets = await snapshot(dir, stillTimes(ep), path.join(dir, "snapshots"));
     mkdirSync(outDir, { recursive: true });
     for (const f of sheets) cpSync(path.join(dir, "snapshots", f), path.join(outDir, f));
     const out = { sheets, format: r.format, video: null };

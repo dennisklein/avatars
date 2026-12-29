@@ -4,7 +4,7 @@
 // could fetch another version), the voice tool through Python, and FFmpeg.
 // Failures throw an Error whose message names the tool, so the command line
 // prints one readable line instead of a stack trace.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -75,6 +75,21 @@ export const hyperframesVersion = () => hyperframesPackage().meta.version;
 // `hyperframes <args>` in a project directory, output inherited.
 export function hyperframes(args, cwd) {
   run(process.execPath, [hyperframesBin(), ...args], { cwd: cwd || PKG, env: HF_ENV, what: `hyperframes ${args[0]}` });
+}
+
+// The same without blocking, so several can run at once; its output appears
+// only when it fails.
+export async function hyperframesAsync(args, cwd) {
+  const what = `hyperframes ${args[0]}`;
+  const r = await new Promise((done) => {
+    const p = spawn(process.execPath, [hyperframesBin(), ...args], { cwd: cwd || PKG, env: envOf(HF_ENV), stdio: ["ignore", "pipe", "pipe"] });
+    let text = "";
+    for (const stream of [p.stdout, p.stderr]) stream.on("data", (d) => (text += d));
+    p.on("error", (error) => done({ error }));
+    p.on("close", (status, signal) => done({ status, signal, stderr: text }));
+  });
+  if (r.status !== 0 && r.stderr) process.stderr.write(r.stderr);
+  settle(r, what);
 }
 
 export function hyperframesOutput(args, cwd) {
