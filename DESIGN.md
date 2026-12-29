@@ -67,7 +67,7 @@ lexicons/<lang>/         pronunciation packs: en-us/core.json, en-us/hpc.json
 cli/                     avatars.mjs, lib/ (the commands), tools/ (frame-diff, mouth-stats, shot)
 templates/               project/ and episode/, copied by avatars new
 examples/demo/           a neutral project with two episodes; CI and the gallery use it
-gallery/                 index.html and sheet.html, the pages avatars gallery and avatars sheet fill
+gallery/                 index.html, sheet.html, base.css, gallery.css and gallery.js: the pages avatars gallery and avatars sheet fill
 integrations/            hugo/ (shortcode, stylesheet), github/render/ (composite action), claude-code/ (plugin setup)
 skills/                  Claude Code skills: avatars-episode, avatars-voice, avatars-design
 .claude-plugin/          marketplace.json: the marketplace and the plugin that ships skills/
@@ -1139,22 +1139,27 @@ and that line ids are unique. It prints one `file: message` line per problem
 and `validate: N files, M problems`.
 
 **gallery and sheets.** `avatars gallery --out DIR` writes `DIR/index.html`
-(`gallery/index.html` filled), `DIR/avatars/<avatar>-<look>-expr.png` and
-`-visemes.png` for every avatar and look of the package and the project
-library (a project avatar shadows a package avatar of the same id), and
-`DIR/episodes/<theme>/<episode>/contact-sheet-*.jpg` for every `examples/demo`
-episode in every theme, with an episode's own theme removed and fixture
-narration when it is not voiced. `--videos` adds the published files of every
-voiced demo episode in every theme
+(`gallery/index.html` filled with its styles, script and content),
+`DIR/gallery.json` (what the page shows, as data),
+`DIR/avatars/<avatar>-<look>-expr.png` and `-visemes.png` for every avatar and
+look of the package and the project library (a project avatar shadows a
+package avatar of the same id) and `DIR/live/avatars.js`, the presenter
+runtime with one cast role `<theme>/<avatar>/<look>` per theme and look, which
+the page draws live. For every `examples/demo` episode in every theme, with an
+episode's own theme removed and fixture narration when it is not voiced, it
+writes `DIR/episodes/<theme>/<episode>/scene-<n>-<scene>.jpg`, a still late in
+each scene, and `contact-sheet-*.jpg`. `--videos` adds the published files of
+every voiced demo episode in every theme
 (`DIR/episodes/<theme>/<episode>/<episode>.webm`, `.jpg` and `.vtt`, as
-`publish` writes them), shown in a player before its contact sheets; an
-episode that is not voiced gets a note instead. `--store DIR` keeps these
+`publish` writes them), shown in a player with its chapters, and
+`DIR/live/<avatar>.webm`, the `sample` text of each avatar's voice.json; an
+episode that is not voiced gets a note instead. `--store DIR` keeps the demo
 videos in DIR, one entry `gallery-<theme>-<episode>-<hash>/` per render, where
 the hash covers the render hash of the themed episode and its narration files:
 a run publishes only what the store lacks, and a run that made every video
 removes the `gallery-*` entries it did not use. Each run first removes
-`DIR/avatars/` and `DIR/episodes/` of an earlier run; when either holds
-anything a run does not write, it fails and names that directory, without
+`DIR/avatars/`, `DIR/live/` and `DIR/episodes/` of an earlier run; when one
+holds anything a run does not write, it fails and names that directory, without
 removing anything. Sheets must succeed; demo stills and videos are best effort
 and reported. `avatars sheet` draws `gallery/sheet.html` next to a vendor
 bundle for a cast of that avatar and look, in the project's theme (else

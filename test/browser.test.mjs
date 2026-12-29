@@ -154,6 +154,27 @@ describe("in a browser", { skip: SKIP }, () => {
       }
     });
 
+    test("the gallery's live bundle draws every look in every theme without scenes and GSAP", async () => {
+      const { liveBundle, liveRole } = await import("../cli/lib/live.mjs");
+      const looks = lib.avatarLooks(null);
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      try {
+        await page.addScriptTag({ content: liveBundle(lib.loadProject(DEMO), looks, THEMES) });
+        const drawn = await page.evaluate(() =>
+          Object.keys(window.Avatars.data.cast).map((role) => {
+            window.Avatars.createPresenter(role, document.body, {}).render(1);
+            return role;
+          })
+        );
+        assert.deepEqual(drawn.sort(), THEMES.flatMap((t) => looks.map((l) => liveRole(t, l.avatar, l.look))).sort());
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+
     test("an avatar without a project: no brand, so its emblem parts draw nothing", async () => {
       const { result, r } = await presenter(null, { avatar: "sindy" }, "big");
       assert.ok(r.warnings.length > 0, "the missing marks are reported");
