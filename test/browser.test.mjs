@@ -213,7 +213,7 @@ describe("in a browser", { skip: SKIP }, () => {
     // Wardrobe's 2 s step puts neighbouring frames inside one caption phrase,
     // so state left over from a later frame of the same phrase shows. The
     // tour, twice as long, keeps a coarse step within the time budget.
-    for (const [id, step] of [["wardrobe", 2], ["tour", 15]]) {
+    for (const [id, step] of [["wardrobe", 2], ["tour", 15], ["acting", 3]]) {
       test(`${id} renders the same DOM in any seek order`, () => {
         const r = runNode(FRAME_DIFF, [id, "--project", root, "--step", String(step)], { timeout: 300000 });
         assert.equal(r.status, 0, outputOf(r));

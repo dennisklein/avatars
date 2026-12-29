@@ -9,6 +9,7 @@ example.org.
 | Episode | Length | Shows |
 | --- | --- | --- |
 | `tour` | about 2 minutes | how a project makes a video: every library scene, a custom `compare` scene registered in the page, terminal sessions of the `avatars` command and grounding against `docs/tour.md` |
+| `acting` | under a minute | Benny with every gesture, pointing at named things, and the moods with symbols; cast in its `episode.json` |
 | `wardrobe` | under a minute | the `blazer-glasses` look on the `daylight` theme, set in its `episode.json` |
 
 ```text
@@ -18,6 +19,7 @@ lexicon.json            how the narration says file names such as avatars.json
 docs/                   the pages that embed the episodes; check compares them
 episodes/tour/          script.json, index.html, hyperframes.json
 episodes/wardrobe/      the same, plus episode.json
+episodes/acting/        the same, plus episode.json
 ```
 
 From the repository root:
