@@ -1,0 +1,19 @@
+{
+  "lines": [
+    { "id": "intro", "text": "Hi, I'm Sindy! Here are a few more ways to explain something." },
+    { "id": "seq1", "text": "A sequence shows who talks to whom. You push a change, and CI asks the store for the video." },
+    { "id": "seq2", "text": "The store has none, so CI renders it, saves it, and copies it to the docs." },
+    { "id": "diff1", "text": "A diff shows what changed. This project now casts a second presenter, and picks the light theme." },
+    { "id": "diff2", "text": "Each hunk opens on its own word, and a note says why." },
+    { "id": "quiz", "text": "Now a question for you. One line of one script changes. How many videos render again?" },
+    { "id": "why", "text": "Only the one with that line. The others have the same key, so CI takes them from the store." },
+    { "id": "board1", "text": "On the board, a drawing grows with the words. The library holds scenes and avatars." },
+    { "id": "board2", "text": "Your project holds its brand and its episodes. An episode asks the library for a scene." },
+    { "id": "chart1", "text": "A chart draws while I talk. Longer episodes take longer to render." },
+    { "id": "chart2", "text": "These numbers are invented, so measure your own." },
+    { "id": "ask", "text": "Sindy, why did my video render again? I didn't touch the script.", "role": "guest" },
+    { "id": "answer", "text": "Did you change the brand? The brand is part of the picture, so it is part of the key." },
+    { "id": "thanks", "text": "I did change the colours. That explains it, thank you!", "role": "guest" },
+    { "id": "outro", "text": "That's it! Pick the scene that fits what you want to say. See you!" }
+  ]
+}

@@ -1,0 +1,18 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Board scene: paper, hand-drawn strokes and words. */
+.scene-board { background: var(--av-board-paper); }
+.scene-board .bg-glow { background: var(--av-board-paper); }
+.scene-board .slide-title { color: var(--av-board-ink); }
+.scene-board .chapter { color: var(--av-board-ink); }
+.scene-board .chapter b { color: var(--av-board-accent); }
+.board-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.board-stroke { fill: none; stroke: var(--av-board-ink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.board-stroke.accent, .board-stroke.arrow { stroke: var(--av-board-accent); stroke-width: 8; }
+.board-stroke.mark { stroke: var(--av-board-mark); stroke-width: 9; }
+.board-word { position: absolute; display: flex; justify-content: center; opacity: 0; }
+.board-word span { white-space: nowrap; color: var(--av-board-ink); }
+.board-title span { font-size: var(--av-board-title-size); font-weight: var(--av-board-title-weight); }
+.board-text span { font-size: var(--av-board-text-size); font-weight: var(--av-font-weight-semibold); }
+.board-word.accent span { color: var(--av-board-accent); }
+.board-word.mark span { color: var(--av-board-mark); }

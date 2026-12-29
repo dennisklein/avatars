@@ -1,0 +1,19 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Diff scene: a file window (the code scene's panel) whose lines change. */
+.diff-body { position: absolute; left: 0; right: 0; top: var(--av-window-bar-height); bottom: 0; margin: var(--av-code-pad-y) 0; font-family: var(--av-font-mono); color: var(--av-code-text); white-space: pre; font-variant-ligatures: none; }
+.diff-row { position: absolute; left: 0; right: 0; overflow: hidden; }
+.diff-bg { position: absolute; inset: 0; opacity: 0; }
+.diff-add .diff-bg { background: var(--av-diff-add-bg); }
+.diff-del .diff-bg { background: var(--av-diff-del-bg); }
+.diff-sign { position: absolute; left: var(--av-code-pad-x); font-weight: var(--av-font-weight-bold); }
+.diff-add .diff-sign { color: var(--av-diff-add); }
+.diff-del .diff-sign { color: var(--av-diff-del); }
+.diff-txt { position: absolute; left: calc(var(--av-code-pad-x) + var(--av-diff-sign-width)); }
+.diff-txt .k { color: var(--av-code-key); }
+.diff-txt .s { color: var(--av-code-string); }
+.diff-txt .c { color: var(--av-code-comment); font-style: italic; }
+.diff-txt .w { color: var(--av-code-keyword); }
+.diff-txt .p { color: var(--av-code-punct); }
+.diff-del.struck .diff-txt { text-decoration: line-through; opacity: 0.6; }
+.diff-note { height: auto; min-height: var(--av-code-note-height); line-height: 1.2; }

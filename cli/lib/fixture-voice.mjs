@@ -87,6 +87,7 @@ export function writeFixtureVoice(scriptFile, out) {
   const index = [];
   for (const line of spec.lines) {
     const meta = fixtureLine(line.text, spec.voice || "fixture");
+    if (line.role && line.role !== "host") meta.role = line.role;
     writeFileSync(path.join(out, `${line.id}.json`), JSON.stringify(meta));
     bundle[line.id] = meta;
     index.push({ id: line.id, duration: meta.duration, text: line.text });

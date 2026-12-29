@@ -212,7 +212,7 @@ export async function checkEpisode(project, id, opts = {}) {
     warnings.push(...gestureProblems(presenters, r));
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
+      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
     );
     for (const text of clipped) warnings.push(`text cut off in a node: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
     // The intro draws the brand's wordmark at a fixed size beside the hero shot's presenter.
@@ -285,7 +285,10 @@ export async function checkEpisode(project, id, opts = {}) {
     }
   }
   for (let i = 1; i < ep.lines.length; i++) {
-    const gap = ep.lines[i].start - ep.lines[i - 1].end;
+    // Less the silence a scene means (a quiz's time to think).
+    const [from, to] = [ep.lines[i - 1].end, ep.lines[i].start];
+    const meant = (ep.pauses || []).reduce((sum, p) => sum + Math.max(0, Math.min(p.end, to) - Math.max(p.start, from)), 0);
+    const gap = to - from - meant;
     if (gap > DEAD_AIR) warnings.push(`${gap.toFixed(1)} s without narration before "${ep.lines[i].id}" at ${clock(ep.lines[i].start)}`);
   }
 

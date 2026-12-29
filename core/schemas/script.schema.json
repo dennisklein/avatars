@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dennisklein/avatars/core/schemas/script.schema.json",
   "title": "script.json",
-  "description": "An episode's narration: one line per id, spoken by the host (DESIGN.md, \"Voice\").",
+  "description": "An episode's narration: one line per id, spoken by the host or the role it names (DESIGN.md, \"Voice\").",
   "type": "object",
   "required": ["lines"],
   "properties": {
@@ -20,6 +20,7 @@
             "pattern": "^(?!\\.\\.?$)[^/\\\\?#%]+$"
           },
           "text": { "type": "string" },
+          "role": { "description": "The cast role that speaks the line; default: host.", "$ref": "defs.schema.json#/$defs/roleName" },
           "lead": { "description": "Seconds of silence before the speech.", "type": "number", "minimum": 0 }
         },
         "patternProperties": { "^_": {} },

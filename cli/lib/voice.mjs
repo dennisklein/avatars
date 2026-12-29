@@ -14,6 +14,11 @@ export function voiceFlags(voice) {
   if (voice.voices) args.push("--voices", voice.voices);
   if (voice.preset) args.push("-v", voice.preset);
   for (const f of voice.lexicons || []) args.push("--lexicon", f);
+  for (const [role, v] of Object.entries(voice.roles || {})) {
+    if (v.voices) args.push("--role-voices", `${role}=${v.voices}`);
+    if (v.preset) args.push("--role-preset", `${role}=${v.preset}`);
+    for (const f of v.lexicons || []) args.push("--role-lexicon", `${role}=${f}`);
+  }
   return args;
 }
 

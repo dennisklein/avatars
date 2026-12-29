@@ -1,0 +1,15 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Quiz scene: answers, the right one lit, and the countdown ring. */
+.quiz-option { position: absolute; display: flex; align-items: center; gap: 34px; padding: 0 34px; border-radius: var(--av-quiz-option-radius); background: var(--av-quiz-option-bg); border: 3px solid var(--av-quiz-option-border); }
+.quiz-option.right { border-color: var(--av-quiz-right); background: var(--av-quiz-right-bg); }
+.quiz-key { flex: none; width: 76px; height: 76px; border-radius: var(--av-radius-circle); display: grid; place-items: center; font-size: var(--av-quiz-text-size); font-weight: var(--av-font-weight-extrabold); color: var(--av-quiz-text-color); background: var(--av-quiz-key-bg); }
+.quiz-option.right .quiz-key { background: var(--av-quiz-right); color: var(--av-quiz-right-on); }
+.quiz-text { font-size: var(--av-quiz-text-size); font-weight: var(--av-quiz-text-weight); color: var(--av-quiz-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quiz-text.code { font-family: var(--av-font-mono); }
+.quiz-note { margin-left: auto; font-size: var(--av-quiz-note-size); color: var(--av-quiz-note-color); white-space: nowrap; }
+.quiz-timer { position: absolute; }
+.quiz-timer svg { display: block; }
+.quiz-track { fill: none; stroke: var(--av-quiz-track); stroke-width: 14; }
+.quiz-left { fill: none; stroke: var(--av-quiz-timer); stroke-width: 14; stroke-linecap: round; }
+.quiz-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--av-quiz-count-size); font-weight: var(--av-font-weight-extrabold); color: var(--av-quiz-text-color); }

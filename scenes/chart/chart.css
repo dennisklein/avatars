@@ -1,0 +1,21 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Chart scene: grid, series, labels and the singled-out value. */
+.chart-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.chart-grid { stroke: var(--av-chart-grid); stroke-width: 3; }
+.series-1 { --av-chart-series: var(--av-chart-first); }
+.series-2 { --av-chart-series: var(--av-chart-second); }
+.chart-line { fill: none; stroke: var(--av-chart-series); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.chart-area { fill: var(--av-chart-series); opacity: 0.16; }
+.chart-point { fill: var(--av-color-bg); stroke: var(--av-chart-series); stroke-width: 6; }
+.chart-bar { fill: var(--av-chart-series); }
+.chart-mark { fill: none; stroke: var(--av-chart-mark); stroke-width: 8; }
+.chart-label { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; }
+.chart-label span { white-space: nowrap; font-size: var(--av-chart-label-size); color: var(--av-chart-label-color); }
+.chart-y { justify-content: flex-end; }
+.chart-legend { position: absolute; display: flex; gap: 36px; font-size: var(--av-chart-label-size); color: var(--av-chart-label-color); }
+.chart-legend span { display: flex; align-items: center; gap: 12px; }
+.chart-legend i { width: 22px; height: 22px; border-radius: var(--av-radius-xs); background: var(--av-chart-series); }
+.chart-legend b { font-weight: var(--av-font-weight-semibold); }
+.chart-note { position: absolute; text-align: right; font-size: var(--av-chart-note-size); color: var(--av-chart-label-color); }
+.chart-big { position: absolute; width: 400px; text-align: center; font-size: var(--av-chart-big-size); font-weight: var(--av-font-weight-extrabold); color: var(--av-chart-mark); opacity: 0; }
