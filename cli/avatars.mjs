@@ -44,7 +44,7 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
   validate                             schema validation of every manifest
   gallery --out DIR [--theme T] [--videos [--store DIR]]
                                        avatar sheets, demo contact sheets and videos
-  sheet AVATAR [--look L] [--mode expr|visemes|gaze|big] [--theme T] -o PNG
+  sheet AVATAR [--look L] [--mode expr|visemes|gaze|gestures|big] [--theme T] -o PNG
                                        one avatar sheet
 
 --all instead of ids selects every episode. The project is --project DIR, else

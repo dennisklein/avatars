@@ -149,9 +149,11 @@
     // Narrate, then schedule: groups, nodes, edges, raw elements.
     const all = [...groups, ...items, ...edges, ...reveals];
     for (const it of all) for (const e of it.els) tl.set(e, { opacity: 0 }, 0);
+    for (const it of [...groups, ...items]) if (it.spec.id) ctx.object(it.spec.id, { x: it.x, y: it.y });
     f.narrate();
     const center = ctx.format.shots[ctx.shot] && ctx.format.shots[ctx.shot].frame;
     const glanceAt = (it, at) => {
+      if (it.spec.point && it.x != null) return ctx.point(at, { x: it.x, y: it.y });
       if (it.spec.at == null) return;
       if (it.x == null || !center) return ctx.glance(at);
       const cx = center.left + center.width / 2;

@@ -20,9 +20,15 @@
     "headwear",
     "hair-accessory",
     "brows",
+    "upper-arm-left",
+    "hand-left",
+    "sleeve-left",
+    "cuff-left",
+    "upper-arm",
+    "hand",
     "sleeve",
-    "hand"
+    "cuff"
   ],
   "clips": ["face"],
-  "gestures": ["wave"]
+  "gestures": ["wave", "point", "present", "thumbs-up", "count", "think", "shrug"]
 }

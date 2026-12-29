@@ -12,7 +12,7 @@
       "$ref": "defs.schema.json#/$defs/partId"
     },
     "category": {
-      "enum": ["body", "face", "eyes", "brows", "mouth", "nose", "hair", "tops", "eyewear", "headwear", "accessories"]
+      "enum": ["body", "face", "eyes", "brows", "mouth", "nose", "hands", "hair", "tops", "eyewear", "headwear", "accessories"]
     },
     "title": { "type": "string" },
     "description": { "type": "string" },

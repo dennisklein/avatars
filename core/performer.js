@@ -81,6 +81,8 @@
 
   // Gestures without a duration last this long (s).
   const GESTURE_DUR = 1.8;
+  // Aimed gestures no further apart than this join (s).
+  const JOIN = 0.6;
 
   // Moods merged per mood and per parameter: later tables win.
   function mergeMoods(over) {
@@ -94,8 +96,9 @@
   // speech: one segment or an array of segments, each
   //   { offset, visemes: [[start, end, viseme, weight?], ...], envelope?: {fps, values} }
   // with viseme/envelope times relative to the segment's offset (seconds).
-  // expressions: [{ t, name, blend? }]  gaze: [{ t, x, y }]  (x,y in -1..1)
-  // gestures: [{ t, name, dur? }]
+  // expressions: [{ t, name, blend? }]  gaze: [{ t, x, y }]  (x,y in -1..1;
+  // { t, to } with a function of t returning { x, y } follows something)
+  // gestures: [{ t, name, dur?, side?, count?, aim?, near? }] (see gesturesAt)
   function normalizeTracks(opts) {
     let segs = opts.speech || [];
     if (!Array.isArray(segs)) segs = [segs];
@@ -114,7 +117,23 @@
     if (!expr.length || expr[0].t > 0) expr.unshift({ t: 0, name: "neutral" });
     const gaze = (opts.gaze || [{ t: 0, x: 0, y: 0 }]).slice().sort((a, b) => a.t - b.t);
     if (!gaze.length || gaze[0].t > 0) gaze.unshift({ t: 0, x: 0, y: 0 });
-    const gestures = (opts.gestures || []).slice().sort((a, b) => a.t - b.t);
+    // One gesture at a time: a gesture ends where the next one starts, so the
+    // arms lower before they rise again.
+    const gestures = (opts.gestures || []).map((g) => Object.assign({}, g, { dur: g.dur || GESTURE_DUR })).sort((a, b) => a.t - b.t);
+    // Two aimed gestures of one kind and arm in close succession join: the arm
+    // stays up and moves from one target to the next.
+    gestures.forEach((g, i) => {
+      const next = gestures[i + 1];
+      if (!next) return;
+      const same = g.name === next.name && g.side === next.side && !g.near === !next.near;
+      if (same && g.aim && next.aim && next.t <= g.t + g.dur + JOIN) {
+        g.dur = next.t - g.t;
+        g.held = true;
+        next.joined = g.aim;
+      } else {
+        g.dur = Math.min(g.dur, next.t - g.t);
+      }
+    });
     return { vis, envs, expr, gaze, gestures };
   }
 
@@ -250,12 +269,13 @@
       const gz = tracks.gaze;
       let i = 0;
       while (i + 1 < gz.length && gz[i + 1].t <= t) i++;
-      let x = gz[i].x;
-      let y = gz[i].y;
+      const at = (g) => (g.to ? g.to(t) : g);
+      let { x, y } = at(gz[i]);
       if (i > 0) {
         const k = smooth((t - gz[i].t) / T.gazeBlend);
-        x = lerp(gz[i - 1].x, x, k);
-        y = lerp(gz[i - 1].y, y, k);
+        const from = at(gz[i - 1]);
+        x = lerp(from.x, x, k);
+        y = lerp(from.y, y, k);
       }
       // Micro-saccades: stepped noise sampled every ~0.9s, eased quickly.
       const step = T.saccadeStep;
@@ -277,14 +297,29 @@
       return { rot: sway, y: nod, x: shift, yaw: clamp(gz.x * T.yawGaze + nShift(t * T.yawNoiseRate) * T.yawNoise, -1, 1) };
     }
 
-    // Active gestures: d is the time since the gesture started.
+    // Active gestures: d is the time since the gesture started. side is the
+    // arm ("left" or "right" as the viewer sees it), count the number of raised
+    // fingers, aim the target in base units ([x, y], or a function of t that
+    // returns one) and near asks for the poses that fit a round bubble. joined
+    // and held say that the arm is up already, and that it stays up.
     function gesturesAt(t) {
       const out = [];
       for (const g of tracks.gestures) {
-        const dur = g.dur || GESTURE_DUR;
         const d = t - g.t;
-        if (d < 0 || d > dur) continue;
-        out.push({ name: g.name, t: g.t, dur, d });
+        const dur = g.dur || GESTURE_DUR; // a live page adds gestures to the tracks
+        if (d < 0 || d >= dur) continue;
+        const active = { name: g.name, t: g.t, dur, d };
+        for (const key of ["side", "count", "near"]) if (g[key] != null) active[key] = g[key];
+        const at = (aim) => (typeof aim === "function" ? aim(t) : aim);
+        if (g.aim) active.aim = at(g.aim);
+        if (g.joined) {
+          const from = at(g.joined);
+          const k = smooth(d / 0.35);
+          active.aim = [lerp(from[0], active.aim[0], k), lerp(from[1], active.aim[1], k)];
+          active.joined = true;
+        }
+        if (g.held) active.held = true;
+        out.push(active);
       }
       return out;
     }

@@ -5,6 +5,9 @@
 //
 //   const host = Avatars.createPresenter("host", el, { speech, expressions, gaze, gestures });
 //   host.render(3.2); // any time, in any order
+//
+// A fourth argument, { front: el }, names a container over the first one for
+// the arms, which may reach past a cropped frame.
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
@@ -18,7 +21,7 @@
     return out;
   }
 
-  A.createPresenter = function (role, container, tracks) {
+  A.createPresenter = function (role, container, tracks, opts) {
     tracks = tracks || {};
     const cast = (A.data && A.data.cast) || {};
     const member = cast[role];
@@ -34,7 +37,7 @@
         seed: tracks.seed != null ? tracks.seed : member.seed,
       })
     );
-    const view = rig.create(container, member, performer);
+    const view = rig.create(container, member, performer, opts && opts.front);
     return {
       render: view.render,
       svg: view.svg,

@@ -5,7 +5,7 @@ Sindy is an anime-style virtual presenter. Her name is pronounced like
 with; a project that casts her brings its own topic, brand and pronunciations.
 
 `avatars sheet sindy --mode expr -o sheet.png` renders her expression sheet
-(modes `expr`, `visemes`, `gaze`).
+(modes `expr`, `visemes`, `gaze`, `gestures`).
 
 ## Personality and writing voice
 
@@ -63,8 +63,10 @@ same in every theme.
 
 ## Gestures and gaze
 
-- Gesture `wave`, for the intro and the outro: the arm rises, waves and
-  lowers (2.2 s by default, 2.4 s in the outro).
+- `wave` for the intro and the outro: the arm rises, waves and lowers (2.2 s
+  by default, 2.4 s in the outro). She points and presents often, gives a
+  `thumbs-up` for a success and counts short lists; `think` and `shrug` are
+  rare.
 - Gaze: she looks at content when it appears (`x < 0` when it is on the left
   of the screen), then back to the camera.
 - Idle motion is seeded (seed 11): blinks with an occasional double blink,

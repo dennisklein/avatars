@@ -2,9 +2,9 @@
   "id": "tops/blazer",
   "category": "tops",
   "title": "Tailored blazer over a crew-neck top",
-  "description": "A notched-lapel blazer with a stand collar behind the neck, shoulder and armhole seams, a button at the break point and one below, a breast welt pocket on the viewer's right (an emblem patch sits just under it) with an optional pocket square, hip pocket flaps, and a sleeve with the top's cuff on the waving arm.",
+  "description": "A notched-lapel blazer with a stand collar behind the neck, shoulder and armhole seams, a button at the break point and one below, a breast welt pocket on the viewer's right (an emblem patch sits just under it) with an optional pocket square, hip pocket flaps, and sleeves with the top's cuffs.",
   "fits": ["anime-600x800"],
-  "slots": ["top", "sleeve"],
+  "slots": ["top", "upper-arm", "sleeve", "cuff", "upper-arm-left", "sleeve-left", "cuff-left"],
   "roles": ["top.base", "top.light", "top.dark", "top.seam", "top.button", "top.inner", "top.inner-shade", "top.trim"],
   "defaults": {
     "top.base": "{color.slate.700}",

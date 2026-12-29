@@ -1,10 +1,10 @@
 {
   "id": "body/anime-slim",
   "category": "body",
-  "title": "Slim anime neck and open hand",
+  "title": "Slim anime neck",
   "fits": ["anime-600x800"],
-  "slots": ["neck", "hand"],
-  "roles": ["skin.base", "skin.shade", "skin.line"],
+  "slots": ["neck"],
+  "roles": ["skin.base", "skin.shade"],
   "defaults": {},
   "colourways": {},
   "hides": [],

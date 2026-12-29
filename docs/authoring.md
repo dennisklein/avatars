@@ -263,6 +263,8 @@ say: [
 - `cues` change the mood at a word.
 - `look` turns her eyes at a word: `x` from -1 (the left of the screen) to 1,
   `"camera"` back to the viewer.
+- `gestures` starts a gesture at a word: a name (`{ agree: "thumbs-up" }`) or
+  `{ name, dur, side, count, at }`, where `at` names what it aims at.
 - `gap` is the pause after the line: 0.25 s between the lines of a list, and
   after the last one the scene's own (0.2 s in most scenes).
 
@@ -283,8 +285,40 @@ or seconds:
 | `feel(at, mood, blend)` | change the mood, blended over `blend` seconds (0.3) |
 | `look(at, x, y)` | look towards `x`, `y` (-1..1) and stay |
 | `glance(at, hold, x, y)` | look at content (default `-0.7, 0.1`) for `hold` seconds (0.8), then back |
-| `wave(at, dur)`, `gesture(at, name, dur)` | a gesture (2.2 s); the only one is `wave` |
+| `gesture(at, name, dur, o)`, `wave(at, dur)` | a gesture (2.2 s); `o` is `{ side, count, at }` |
+| `point(at, what, dur)` | point at something on screen and look at it |
+| `object(name, what)` | give something on screen a name to point at |
 | `time(ref)`, `lineEnd(id)` | a time reference in seconds; the end of a said line |
+
+The gestures:
+
+| Gesture | Use it for |
+| --- | --- |
+| `wave` | the hello and the goodbye |
+| `point` | one thing on screen: a node, a bullet, a title |
+| `present` | an area or a result, with an open hand |
+| `thumbs-up` | something worked |
+| `count` | "two things", with `count: 2` (1 to 5) |
+| `think` | a question or a choice |
+| `shrug` | an open question, or something nobody knows |
+
+`point` and `present` aim at a named thing. Diagram nodes and groups are named
+by their `id`; bullets by an `id` you give them, else `bullet-1`, `bullet-2`
+and so on; `object` names anything else. A CSS selector or `[x, y]` in page
+pixels works too:
+
+```js
+.diagram({
+  nodes: [{ id: "db", title: "Database", at: "flow:database", point: true }, /* … */],
+  say: { id: "flow", gestures: { slow: { name: "point", at: "db" } } },
+})
+```
+
+`point: true` on a bullet or a node points at it as it appears, in place of the
+glance. The arm on the target's side rises. Points in close succession join
+into one movement. One gesture shows at a time. In the corner bubble the hand
+comes out over the ring. A gesture that starts just before a shot change is
+drawn for the shot it starts in, so leave a second between them.
 
 A gesture the avatar's base cannot animate is ignored, and `check` warns.
 

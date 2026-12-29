@@ -57,9 +57,9 @@ function renderFrames() {
     speech: { offset: 0.2, visemes: [[0, 0.3, "aa"], [0.3, 0.6, "oh"], [0.6, 0.9, "mbp"], [0.9, 1.4, "ee"], [1.4, 1.6, "nonsense"]] },
     expressions: [{ t: 0, name: "happy" }, { t: 1.5, name: "surprised" }, { t: 3, name: "wink" }, { t: 4.5, name: "concerned" }],
     gaze: [{ t: 0, x: -1, y: 0 }, { t: 2, x: 0.8, y: 0.4 }],
-    gestures: (base.gestures || []).map((name) => ({ t: 0.5, name, dur: 2 })),
+    gestures: (base.gestures || []).map((name, i) => ({ t: 0.5 + i * 2.2, name, dur: 2, near: i % 2 === 1, aim: [-400, 200] })),
   });
-  const times = [0, 0.35, 0.8, 1.6, 2.4, 3.3, 5.1, 9.7, 31.4];
+  const times = [0, 0.35, 0.8, 1.6, 2.4, 3.3, 5.1, 6.4, 7.9, 9.7, 12.5, 14.6, 31.4];
   const shown = (n) => {
     const attrs = [...n.attributes].map((a) => ` ${a.name}="${a.value}"`).join("");
     return `<${n.tagName}${attrs}>${[...n.children].map(shown).join("")}</${n.tagName}>`;

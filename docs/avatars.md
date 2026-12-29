@@ -22,20 +22,22 @@ pure function: lip sync from the narration's visemes with coarticulation and
 loudness, the mood with blends between moods, gaze with micro-saccades, a
 head that sways, nods with speech and turns towards the gaze, breathing,
 seeded blinks and active gestures. Scenes never move the avatar directly;
-they add to the tracks (`feel`, `look`, `glance`, `wave`), and `done()`
+they add to the tracks (`feel`, `look`, `glance`, `point`, `gesture`), and `done()`
 creates the presenter from them.
 
 The vocabulary is the contract between scenes, the performer and every
 avatar:
 
-- **Moods**: `neutral happy joy surprised thinking concerned smug wink`, each
-  a set of expression parameters (`brow`, `browTilt`, `eye`, `squint`,
+- **Moods**: `neutral happy joy surprised thinking concerned smug wink`, each a set of
+  expression parameters (`brow`, `browTilt`, `eye`, `squint`,
   `happyEyes`, `smile`, `mouthOpen`, `blush`, `pupil`, `winkL`, `winkR`).
   Every avatar renders all of them and may add more.
 - **Visemes**: `sil mbp aa ah ee ih oh ou fv th cdg sz ch l r w`, each a
   mouth shape `{ open, wide, round, teeth }`. The voice tool maps phonemes to
   them.
-- **Gestures**: `wave`. A base lists the gestures it animates; others are
+- **Gestures**: `wave`, `point`, `present`, `thumbs-up`, `count`, `think`,
+  `shrug`. `point` and `present` aim at something on screen. A base lists the
+  gestures it animates; others are
   ignored, and `avatars check` warns.
 
 How the avatar moves is its temperament: about twenty constants for lip
@@ -59,7 +61,7 @@ top:
 | `hair-back` | the head, shifted against the turn |
 | `neck`, `top`, `chest` | the body, which breathes |
 | `face`, `face-shadow`, `blush`, `nose`, `eyes`, `mouth`, `eyewear`, `hair-front`, `hair-side`, `hair-top`, `headwear`, `hair-accessory`, `brows` | the head, which rotates about the neck; features shift more than the outline when the head turns (parallax), and the features are clipped to the face |
-| `sleeve`, `hand` | the waving arm |
+| `upper-arm`, `sleeve`, `cuff`, `hand`, and the same with `-left` | the two arms, which rise for a gesture; they lie in a front layer that reaches past a cropped frame |
 
 The avatar faces the camera; a head turn is faked by that parallax.
 Shots (the format's framings) place the stage by the base canvas, and a base
@@ -76,7 +78,8 @@ parts/<category>/<name>/part.json    what it is: slots, roles, defaults, colourw
 parts/<category>/<name>/part.js      how it draws: build() once, update() every frame
 ```
 
-Identity categories are `body`, `face`, `eyes`, `brows`, `mouth` and `nose`;
+Identity categories are `body`, `face`, `eyes`, `brows`, `mouth`, `nose` and
+`hands`;
 wardrobe categories `hair`, `tops`, `eyewear`, `headwear` and `accessories`.
 A part only one avatar wears lives in `avatars/<avatar>/parts/<name>/` with
 the id `<avatar>/<name>` (Sindy's `sindy/ahoge`).
@@ -94,8 +97,8 @@ The library's wardrobe:
 | Part | Slots | Notes |
 | --- | --- | --- |
 | `hair/long-bangs` | `hair-back`, `face-shadow`, `hair-front`, `hair-side` | long hair with pointed bangs and side locks that lag behind the head |
-| `tops/hoodie` | `top`, `sleeve` | hoodie with drawstrings in `top.trim` and `top.trim-tip` |
-| `tops/blazer` | `top`, `sleeve` | notched-lapel blazer over a crew-neck top, buttons, breast pocket with an optional pocket square in `top.trim` |
+| `tops/hoodie` | `top`, the arms | hoodie with drawstrings in `top.trim` and `top.trim-tip` |
+| `tops/blazer` | `top`, the arms | notched-lapel blazer over a crew-neck top, buttons, breast pocket with an optional pocket square in `top.trim` |
 | `eyewear/round-glasses` | `eyewear` | round rims, keyhole bridge, a lens tint and a glint that keeps its angle on screen |
 | `accessories/emblem-patch` | `chest` | the brand's `emblem` on the chest |
 | `accessories/emblem-clip` | `hair-accessory` | the brand's `badge` (else `emblem`) as a hair clip, `side` `left` or `right` |
@@ -188,6 +191,7 @@ node cli/avatars.mjs sheet sindy --look blazer-glasses --mode expr --project exa
 ![Sindy's moods in the blazer-glasses look](images/sindy-blazer-glasses.png)
 
 (The pictures in `docs/images/` are these sheets.)
+
 An episode switches looks in its `episode.json`; the demo's `wardrobe`
 episode wears `blazer-glasses` on the `daylight` theme:
 
@@ -274,6 +278,7 @@ with the same seed, so two sheets differ only by what changed:
 | `expr` (default) | every mood of the vocabulary, then the avatar's own |
 | `visemes` | every mouth shape, held |
 | `gaze` | looking left, right, up, and down to the right |
+| `gestures` | every gesture of the base, in a wide shot and in the bubble |
 | `big` | neutral, and talking happily with a wave where the base supports it, at full size |
 
 With `--project` (or inside a project) the sheet uses the project's library,

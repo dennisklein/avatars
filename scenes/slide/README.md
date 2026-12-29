@@ -27,7 +27,7 @@ presenter in the corner. Use it for a concept or a list of steps.
 | `chapter` | | chapter title, listed under the player and shown top left |
 | `label` | `chapter` | on-screen chapter text, if it should differ |
 | `title` | `""` | the slide title |
-| `bullets` | `[]` | `{ icon, title, text, at }`: `icon` is an icon name (unknown names show `check`), `text` an optional second line |
+| `bullets` | `[]` | `{ id, icon, title, text, at, point }`: `point: true` points at the bullet as it appears, `id` names it for pointing (default `bullet-1`, …), `icon` is an icon name (unknown names show `check`), `text` an optional second line |
 | `say` | none | narration; default mood from `mood` (`neutral`) |
 | `mood` | `"neutral"` | default mood of the lines |
 | `lead` | `0.6` | seconds before the narration starts |

@@ -87,6 +87,7 @@ node cli/avatars.mjs sheet sindy --mode big --theme midnight -o big.png
 | `expr` (default) | every mood of the vocabulary (`Avatars.performer.MOODS`), then the avatar's own moods |
 | `visemes` | every viseme, held |
 | `gaze` | looking left, right, up, and down to the right |
+| `gestures` | every gesture of the base, in a wide shot and in the bubble |
 | `big` | neutral, and talking happily with a wave where the base supports it, at full size |
 
 Every cell renders the presenter with seed 3 at a fixed time, so sheets are

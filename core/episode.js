@@ -16,7 +16,7 @@
 //   window.__timelines["main"] = tl;         // in the page, so HyperFrames' lint sees it
 //
 // Narration (`say`): a line id, or { id, mood, cues: { word: mood }, look, gap },
-// or an array of those. Times are written as "line:word" (the start of the
+// or an array of those; `gestures: { word: name }` adds gestures. Times are written as "line:word" (the start of the
 // first word beginning with "word" in the line's latest occurrence;
 // "line:word#2" for the third match), and every helper accepts seconds instead.
 (function (global) {
@@ -64,7 +64,7 @@
 
   // ------------------------------------------------------ registries --
   // Builder members a scene may not replace.
-  const RESERVED = new Set(["tl", "P", "root", "time", "lineEnd", "feel", "look", "wave", "gesture", "glance", "say", "custom", "done"]);
+  const RESERVED = new Set(["tl", "P", "root", "time", "lineEnd", "feel", "look", "wave", "gesture", "point", "object", "glance", "say", "custom", "done"]);
   const sceneBuilders = new Map();
   A.scenes = {
     register(name, build) {
@@ -128,13 +128,20 @@
     const chapters = [];
     const scenes = [];
     const shown = []; // terminal commands and output, code lines: for `avatars check`
+    const objects = new Map(); // name -> what is on screen under that name, for pointing
+    const shots = []; // { t, name }: the shot from each move's start
     let shotName = null;
     let shotEnd = 0; // when the last presenter move ends
     let sceneCount = 0;
 
     // Layers above the scenes: presenter, name tag, captions, fade.
     const stage = h("div", { class: "presenter-stage" });
-    const frame = h("div", { class: "presenter-frame", "data-role": "host" }, [h("div", { class: "presenter-bg" }), stage, h("div", { class: "presenter-ring" })]);
+    const front = h("div", { class: "presenter-stage" });
+    const frame = h("div", { class: "presenter-frame", "data-role": "host" }, [
+      h("div", { class: "presenter-crop" }, [h("div", { class: "presenter-bg" }), stage]),
+      h("div", { class: "presenter-ring" }),
+      h("div", { class: "presenter-front" }, [front]),
+    ]);
     const captionsEl = h("div", { id: "captions" });
     const blackout = h("div", { id: "blackout" });
     root.appendChild(frame);
@@ -166,8 +173,110 @@
     // ---- acting ----
     const feel = (at, mood, blend) => expressions.push({ t: time(at), name: mood, blend });
     const look = (at, x, y) => gaze.push({ t: time(at), x, y: y || 0 });
-    const gesture = (at, name, dur) => gestures.push({ t: time(at), name, dur: dur || 2.2 });
+    // o: { side: "left" | "right", count: 1..5, at: what the gesture aims at }.
+    const gesture = (at, name, dur, o) => {
+      o = o || {};
+      const g = { t: time(at), name, dur: dur || 2.2 };
+      if (o.side) g.side = o.side;
+      if (o.count != null) g.count = o.count;
+      if (o.at != null) g.target = target(o.at);
+      gestures.push(g);
+    };
     const wave = (at, dur) => gesture(at, "wave", dur || 2.2);
+    // Point at something on screen and look at it, then back to the camera.
+    const point = (at, what, dur) => {
+      gesture(at, "point", dur, { at: what });
+      const g = gestures[gestures.length - 1];
+      g.look = true;
+    };
+
+    // ---- what is on screen ----
+    // Scenes name what they show (diagram nodes, bullets), pages may add names.
+    // An object is an element, a box { x, y, w, h } in page pixels with x and y
+    // its centre, or a function of t that returns a box (under a camera). A
+    // name used again means the latest object.
+    const object = (name, what) => {
+      objects.set(String(name), what);
+    };
+    // An object's name, else a CSS selector in the current scene or the page,
+    // an element, a box or [x, y].
+    function target(what) {
+      if (Array.isArray(what)) return { x: what[0], y: what[1] };
+      if (typeof what !== "string") return what;
+      if (objects.has(what)) return objects.get(what);
+      const scene = scenes[scenes.length - 1];
+      let el = null;
+      try {
+        el = (scene && scene.querySelector(what)) || root.querySelector(what);
+      } catch (e) {
+        el = null; // a name that is no selector
+      }
+      if (!el) throw new Error(`nothing on screen is called "${what}" (names: ${[...objects.keys()].join(", ") || "none"}; a CSS selector works too)`);
+      return el;
+    }
+    // The centre of an element in page pixels, from its layout alone: tweens
+    // move elements with transforms, which would make a frame depend on the
+    // order in which the timeline applies them.
+    function centre(el) {
+      let x = 0;
+      let y = 0;
+      let w = el.offsetWidth;
+      let ht = el.offsetHeight;
+      let node = el;
+      if (el.ownerSVGElement) {
+        const b = el.getBBox();
+        const m = el.getCTM();
+        const cx = b.x + b.width / 2;
+        const cy = b.y + b.height / 2;
+        x = m.a * cx + m.c * cy + m.e;
+        y = m.b * cx + m.d * cy + m.f;
+        w = ht = 0;
+        node = el.ownerSVGElement.parentElement;
+      }
+      for (; node && node !== root; node = node.offsetParent) {
+        x += node.offsetLeft;
+        y += node.offsetTop;
+      }
+      return { x: x + w / 2, y: y + ht / 2 };
+    }
+    // The gestures as the performer takes them: in the shot on screen while
+    // they are held, aimed in base units, with the arm on the content's side.
+    function stagedGestures() {
+      const base = S.baseOf(frame);
+      const width = (data.format && data.format.width) || root.offsetWidth;
+      const [fx, fy] = (base.anchors && base.anchors.face && base.anchors.face.center) || [0, 0];
+      return gestures.map((g) => {
+        const out = { t: g.t, name: g.name, dur: g.dur };
+        for (const key of ["side", "count"]) if (g[key] != null) out[key] = g[key];
+        const at = shots.findLast((s) => s.t <= g.t + 0.3) || shots[0];
+        const s = at && S.SHOTS[at.name];
+        if (!s) return out;
+        if (s.ring > 0) out.near = true;
+        const where = g.target;
+        if (where != null) {
+          out.aim = (t) => {
+            const p = where.nodeType ? centre(where) : typeof where === "function" ? where(t) : where;
+            return S.toBase(at.name, base, p.x, p.y);
+          };
+          if (!out.side) out.side = out.aim(g.t)[0] < fx ? "left" : "right";
+          if (g.look) {
+            const to = (t) => {
+              const [x, y] = out.aim(t);
+              const far = Math.hypot(x - fx, y - fy) || 1;
+              return { x: (0.85 * (x - fx)) / far, y: (0.5 * (y - fy)) / far };
+            };
+            gaze.push({ t: g.t, to });
+            // Back to the camera, unless another target follows.
+            const back = g.t + Math.min(g.dur, 1.2);
+            if (!gestures.some((o) => o !== g && o.look && o.t >= g.t && o.t <= back)) look(back, 0, 0);
+          }
+        } else if (!out.side && (g.name === "point" || g.name === "present")) {
+          out.side = s.frame.left + s.frame.width / 2 > width / 2 ? "left" : "right";
+        }
+        return out;
+      });
+    }
+
     // Glance at content (on the left of the screen) and back to the camera.
     const glance = (at, hold, x, y) => {
       const t = time(at);
@@ -185,6 +294,12 @@
         if (spec.mood || defaultMood) feel(s.start, spec.mood || defaultMood);
         for (const [word, mood] of Object.entries(spec.cues || {})) feel(`${spec.id}:${word}`, mood);
         for (const [word, x] of Object.entries(spec.look || {})) look(`${spec.id}:${word}`, x === "camera" ? 0 : x);
+        // { word: "count" } or { word: { name, dur, side, count, at } }
+        for (const [word, g] of Object.entries(spec.gestures || {})) {
+          if (typeof g === "string") gesture(`${spec.id}:${word}`, g);
+          else if (g.name === "point") point(`${spec.id}:${word}`, g.at, g.dur);
+          else gesture(`${spec.id}:${word}`, g.name, g.dur, g);
+        }
         out.push(s);
       });
       return out;
@@ -198,6 +313,7 @@
       at = Math.max(at, shotEnd);
       S.shot(tl, frame, name, at, dur, ease);
       shotName = name;
+      shots.push({ t: at, name });
       shotEnd = at + (dur || 0);
     }
 
@@ -273,7 +389,8 @@
       tl.to(blackout, { opacity: 1, duration: fade, ease: "power1.in" }, END - fade);
       tl.fromTo(root.querySelectorAll(".bg-grid"), { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(END * T.num("grid.drift-x"))}px ${Math.round(END * T.num("grid.drift-y"))}px`, duration: END, ease: "none" }, 0);
       P.audio(root);
-      const host = A.createPresenter("host", stage, { speech: P.speech(), expressions, gaze, gestures, seed: opts.seed || member.seed || 11, maxDuration: END + 5 });
+      const acts = stagedGestures(); // adds glances, so before the gaze is used
+      const host = A.createPresenter("host", stage, { speech: P.speech(), expressions, gaze, gestures: acts, seed: opts.seed || member.seed || 11, maxDuration: END + 5 }, { front });
       const list = [host.render, ...renderers];
       // Docs renders turn burned-in captions off and ship a WebVTT track instead.
       if (S.vars({ captions: true }).captions) list.push(S.captions(captionsEl, P.said));
@@ -282,7 +399,7 @@
       return tl;
     }
 
-    const api = { tl, P, root, time, lineEnd, feel, look, wave, gesture, glance, say, custom, done };
+    const api = { tl, P, root, time, lineEnd, feel, look, wave, gesture, point, object, glance, say, custom, done };
 
     // The scene context (DESIGN.md, "Scenes").
     const ctx = {
@@ -299,6 +416,8 @@
       look,
       glance,
       gesture,
+      point,
+      object,
       wave,
       say,
       begin,

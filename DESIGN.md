@@ -178,8 +178,10 @@ Inside the root, the builder adds one `<section class="scene scene-<kind>"
 id="s<n>-<kind>">` per scene in order (`kind` is the scene name;
 `terminal-wide` for a wide terminal), then above the scenes:
 
-- `.presenter-frame[data-role="host"]` holding `.presenter-bg`,
-  `.presenter-stage` (the rig's `<svg>`) and `.presenter-ring`;
+- `.presenter-frame[data-role="host"]` holding `.presenter-crop` (cut to the
+  frame's rounded box, with `.presenter-bg` and a `.presenter-stage` for the
+  rig's `<svg>`), `.presenter-ring` and `.presenter-front` (a second
+  `.presenter-stage` with the arms, which reach past the frame);
 - the talk scene's name tag `.lower-third`;
 - `#captions`, a `.cap-box` of `span.cap-w` words, `.on` once spoken;
 - `#blackout`, the final fade;
@@ -250,8 +252,15 @@ gazeAt(t), headAt(t), tracks }`. Options:
 - `expressions`: `[{ t, name, blend? }]` (mood changes; `blend` defaults to
   0.3 s; `neutral` at 0 unless an entry starts there).
 - `gaze`: `[{ t, x, y }]`, `x` and `y` in -1..1, `x < 0` towards the left of
-  the screen; `{ t: 0, x: 0, y: 0 }` unless an entry starts at 0.
-- `gestures`: `[{ t, name, dur? }]`; `dur` defaults to 1.8 s.
+  the screen; `{ t: 0, x: 0, y: 0 }` unless an entry starts at 0. An entry
+  `{ t, to }` with a function of `t` that returns `{ x, y }` follows something.
+- `gestures`: `[{ t, name, dur?, side?, count?, aim?, near? }]`; `dur`
+  defaults to 1.8 s. `side` is the arm, `left` or `right` as the viewer sees
+  it; `count` the raised fingers (1 to 5); `aim` the target in base units
+  (`[x, y]`, or a function of `t` that returns one); `near` asks for the poses
+  that fit a round bubble. One gesture shows at a time: it ends where the next
+  one starts. Aimed gestures of one name and side that follow within 0.6 s
+  join, so the arm stays up and moves to the next target.
 - `seed` (default 7), `maxDuration` (default 600): blinks and idle motion
   are seeded noise over that span.
 - `moods`: mood name → expression parameters (merged over `MOODS` per mood
@@ -269,7 +278,9 @@ The vocabulary is the contract between scenes, the performer and every rig:
 - **Expression parameters** (`EXPR_KEYS`): `brow` (-1 frown .. 1 raised),
   `browTilt` (+ worried), `eye` (openness), `squint`, `happyEyes` (^^ arcs),
   `smile` (-1..1), `mouthOpen`, `blush`, `pupil` (scale), `winkL`, `winkR`.
-- **Gestures**: `wave`. A rig ignores a gesture its base does not list, and
+- **Gestures**: `wave`, `point`, `present`, `thumbs-up`, `count`, `think`,
+  `shrug`. `point` and `present` turn to their `aim`. A rig ignores a gesture its
+  base does not list, and
   `avatars check` warns about it.
 
 `poseAt(t)` returns, for `t` clamped to ≥ 0:
@@ -284,7 +295,9 @@ The vocabulary is the contract between scenes, the performer and every rig:
   headLag: { rot, x, y, yaw },                     // head at max(0, t - temperament.lag)
   breath,                                          // -1..1, sin(2π t / breathPeriod)
   blink,                                           // 0 open .. 1 closed
-  gestures: [{ name, t, dur, d }],                 // active gestures, d = time since start
+  gestures: [{ name, t, dur, d, side?, count?, near?, aim?, joined?, held? }],
+                                                   // the active gesture, d = time since start;
+                                                   // joined, held: the arm is up already, stays up
 }
 ```
 
@@ -317,7 +330,9 @@ with the base canvas as its `viewBox` (100 % of its container, overflow
 visible), a `<defs>` element and the layer tree of the base. It hides the
 slots in `member.hidden` (`display="none"`), then builds every part in cast
 order. Each frame it computes the pose, lets the base apply it to the bones
-and calls every part's `update`. Ids are unique per presenter, so several
+and calls every part's `update`. `create(container, member, performer, front)`
+takes an optional container over the first one and adds a second `<svg>` of
+the same canvas there, for what a base draws outside a cropped frame. Ids are unique per presenter, so several
 presenters can share a page: `<avatar><n>-<part slug>-<name>`,
 `<avatar><n>-clip-<name>` and `<avatar><n>-base-<name>`.
 
@@ -331,9 +346,10 @@ A **base** is `base.json` (data, read by the CLI and the runtime) plus
   "anchors": { "face": { "center": [300, 283], "height": 382 }, "neck": [300, 500] },
   "slots": ["hair-back", "neck", "top", "chest", "face", "face-shadow", "blush", "nose",
             "eyes", "mouth", "eyewear", "hair-front", "hair-side", "hair-top", "headwear",
-            "hair-accessory", "brows", "sleeve", "hand"],
+            "hair-accessory", "brows", "upper-arm-left", "hand-left", "sleeve-left", "cuff-left",
+            "upper-arm", "hand", "sleeve", "cuff"],
   "clips": ["face"],
-  "gestures": ["wave"]
+  "gestures": ["wave", "point", "present", "thumbs-up", "count", "think", "shrug"]
 }
 ```
 
@@ -345,7 +361,8 @@ Avatars.bases.register("anime-600x800", {
 ```
 
 `layers(ctx)` and `apply(ctx, pose)` receive the same per-presenter context
-`{ svg, defs, el, id, url, clip, math, base, member }`. `layers` returns the
+`{ svg, front, defs, el, id, url, clip, math, base, member }`; `front` is the
+second `<svg>`, or `svg` when there is none. `layers` returns the
 slot groups and may keep its bones on the context for `apply` (the anime base
 uses `ctx.bones`); it references a base clip as
 `url(#${ctx.clip("face").id})`.
@@ -364,8 +381,17 @@ in these bones:
 | `hair-front`, `headwear` | head | parallax 6 |
 | `hair-side`, `hair-top`, `hair-accessory` | head | parts animate their own sway |
 | `brows` | head | parallax 10, above the bangs |
-| `sleeve` | arm | the gesture arm, rotated by `wave` |
-| `hand` | hand | the hand at the end of the sleeve |
+| `upper-arm`, `sleeve`, `cuff`, `hand` | right arm, front layer | see below |
+| `upper-arm-left`, `sleeve-left`, `cuff-left`, `hand-left` | left arm, front layer | the right arm mirrored, so a part draws both alike |
+
+An arm shows only during a gesture and rises from below the frame. Parts draw
+its pieces pointing up: the upper arm from the shoulder at the origin to
+y -100, the sleeve (the forearm) from the elbow at the origin to y -180, the
+cuff and the hand with the wrist at the origin. The base places, turns and
+stretches them. The base has two sets of poses: one for wide shots, and `near`
+ones for the bubble, where the hand comes out over the ring. It adds
+`pose.arms` for the parts, `{ left?, right?: { shape, count } }`, with the hand
+shape `open`, `point`, `thumb` or `count`.
 
 `clips` names the clip paths the layers use. The rig creates each one once
 per presenter; the part that defines a clip appends its shape to it (the face
@@ -386,7 +412,7 @@ A part is a directory with `part.json` and `part.js`.
   "category": "tops",
   "title": "Hoodie with drawstrings",
   "fits": ["anime-600x800"],
-  "slots": ["top", "sleeve"],
+  "slots": ["top", "upper-arm", "sleeve", "cuff", "upper-arm-left", "sleeve-left", "cuff-left"],
   "roles": ["top.base", "top.light", "top.dark", "top.inner", "top.seam", "top.trim", "top.trim-tip"],
   "defaults": { "top.base": "{color.slate.800}", "top.trim": "{color.accent}" },
   "colourways": {},
@@ -402,7 +428,8 @@ A part is a directory with `part.json` and `part.js`.
   and `<avatar>/<name>` for parts only that avatar wears
   (`avatars/<avatar>/parts/<name>/`). `title` and an optional `description`
   say what it draws.
-- **Categories.** Identity: `body`, `face`, `eyes`, `brows`, `mouth`, `nose`.
+- **Categories.** Identity: `body`, `face`, `eyes`, `brows`, `mouth`, `nose`,
+  `hands`.
   Wardrobe: `hair`, `tops`, `eyewear`, `headwear`, `accessories`.
 - `fits` lists the bases whose slots and geometry the part was drawn for;
   `slots` the slots it draws into.
@@ -459,7 +486,8 @@ and shadows) and paints its pocket square with `top.trim`; eyewear parts use
 `eyewear.glint`.
 
 Library parts: `body/anime-slim`, `face/anime-oval`, `eyes/anime-large`,
-`brows/anime-soft`, `mouth/anime`, `nose/anime-line`, `hair/long-bangs`,
+`brows/anime-soft`, `mouth/anime`, `nose/anime-line`,
+`hands/anime`, `hair/long-bangs`,
 `tops/hoodie`, `tops/blazer` (colourways `charcoal`, `navy`, `camel`,
 `ivory`; option `pocketSquare`, default `true`), `eyewear/round-glasses`
 (colourways `black`, `tortoise`, `gold`, `silver`),
@@ -743,7 +771,8 @@ not the mark. A part that draws a mark the brand lacks draws nothing, and
 episode builder created afterwards; `build(ctx, o)` lays out the scene and
 returns nothing, and the method returns the builder. It refuses the names of
 the builder's own members (`tl`, `P`, `root`, `time`, `lineEnd`, `feel`,
-`look`, `wave`, `gesture`, `glance`, `say`, `custom`, `done`). A scene
+`look`, `wave`, `gesture`, `point`, `object`, `glance`, `say`, `custom`,
+`done`). A scene
 directory holds `<name>.js`, `<name>.css`, `tokens.json` and a `README.md`
 with its options, the presenter's shot and the default transition. Scenes ask
 for shots, moods, glances and gestures by name and never for a particular
@@ -757,7 +786,8 @@ intro's default title, `root` the composition root (default
 `window.AVATAR_LINES`) and `seed` the presenter's seed (default: the cast
 member's, else 11). The builder has `tl`, `P`, `root`, `time(ref)`,
 `lineEnd(id)`, `feel(at, mood, blend)`, `look(at, x, y)`, `wave(at, dur)`,
-`gesture(at, name, dur)` (`dur` defaults to 2.2 s), `glance(at, hold, x, y)`,
+`gesture(at, name, dur, o)` (`dur` defaults to 2.2 s; `o` is `{ side, count,
+at }`), `point(at, what, dur)`, `object(name, what)`, `glance(at, hold, x, y)`,
 `say(items, mood, gap)`, `custom(kind, o)`, `done({ tail })` and a method per
 registered scene.
 
@@ -769,7 +799,8 @@ The scene context:
 | `h(tag, attrs, children)`, `svg(tag, attrs, children)` | create HTML and SVG elements (`attrs`: `class`, `text`, `html`, `style` or attributes) |
 | `icon(name)` | an icon tile element |
 | `time(ref)`, `lineEnd(id)` | resolve a time reference, end of a said line |
-| `feel(at, mood, blend)`, `look(at, x, y)`, `glance(at, hold, x, y)`, `gesture(at, name, dur)`, `wave(at, dur)` | acting |
+| `feel(at, mood, blend)`, `look(at, x, y)`, `glance(at, hold, x, y)`, `gesture(at, name, dur, o)`, `point(at, what, dur)`, `wave(at, dur)` | acting |
+| `object(name, what)` | name something on screen, so gestures can aim at it |
 | `say(items, mood, gap)` | narrate lines (`docs/authoring.md`) |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
@@ -796,6 +827,18 @@ and adds the background, chapter label and title; `narrate()` waits
 one. `custom(kind, o)` begins a scene without content, with a push and the
 current shot. The intro ignores `o.shot` and `o.transition`: the presenter
 always rises in from `hidden` to `hero`.
+
+`point(at, what, dur)` is a `point` gesture at `what` with a look at it.
+`what`, and `at` in the options of `gesture`, is an object's name, else a CSS
+selector (in the current scene first), an element, `[x, y]` or `{ x, y }` in
+page pixels, or a function of `t` that returns `{ x, y }`; a name nothing on
+screen has throws. `object(name, what)` registers a name; a name used again
+means the latest object. Diagram nodes and groups are named by their `id`, and
+bullets by theirs, else `bullet-1`, `bullet-2` and so on. The position of an
+element comes from its layout, without transforms. The builder turns it into
+base units for the shot on screen, picks the arm on that side and uses the
+`near` poses in shots with a ring. Without a target, `point` and `present`
+use the arm on the side of the page's centre.
 
 `setShot(name, at, dur, ease)` moves the frame, the stage and the ring to the
 shot over `dur` seconds (`ease` default `power3.inOut`), or sets them at once
@@ -1168,9 +1211,10 @@ removing anything. Sheets must succeed; demo stills and videos are best effort
 and reported. `avatars sheet` draws `gallery/sheet.html` next to a vendor
 bundle for a cast of that avatar and look, in the project's theme (else
 `midnight`, or `--theme`) with the project's brand marks (none without a
-project), and takes a full-page screenshot at 1300 px wide. Every cell uses
+project), and takes a full-page screenshot at 1940 px wide. Every cell uses
 seed 3. Modes: `expr` (`Avatars.performer.MOODS`, then the avatar's own
-moods), `visemes`, `gaze` (left, right, up, down right) and `big` (neutral,
+moods), `visemes`, `gaze` (left, right, up, down right), `gestures`
+(every gesture of the base in a wide shot and in the bubble) and `big` (neutral,
 and talking happily with a wave where the base lists it, at 600 px).
 
 **Tools.** `cli/tools/` holds scripts for library work:

@@ -13,7 +13,7 @@ import { compile, parseColor, resolveRef } from "./tokens.mjs";
 export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
 
-export const IDENTITY = ["body", "face", "eyes", "brows", "mouth", "nose"];
+export const IDENTITY = ["body", "face", "eyes", "brows", "mouth", "nose", "hands"];
 export const WARDROBE = ["hair", "tops", "eyewear", "headwear", "accessories"];
 export const CATEGORIES = [...IDENTITY, ...WARDROBE];
 // Categories a cast member may wear more than one part of.

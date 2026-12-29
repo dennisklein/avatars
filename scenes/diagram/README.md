@@ -34,7 +34,7 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`,
 
 | Option | Meaning |
 | --- | --- |
-| `nodes` | `[{ id, title, text, icon, pos: [col, row], width, accent, ghost, code, at }]`: fractional positions are fine; `text` adds a second line (in the monospace font with `code: true`); `icon: false` leaves the icon out; `ghost` draws a dashed outline |
+| `nodes` | `[{ id, title, text, icon, pos: [col, row], width, accent, ghost, code, at, point }]`: fractional positions are fine; `text` adds a second line (in the monospace font with `code: true`); `icon: false` leaves the icon out; `ghost` draws a dashed outline; `point: true` points at the node as it appears; `id` names it for `point` and `gestures` |
 | `grid` | `[cols, rows]`; default: enough columns and rows for the positions |
 | `nodeWidth` | default node width (260 px, which fits a title of about 11 characters) |
 | `groups` | `[{ id, label, around: [node ids], accent, pad, at }]`; edges may connect to a group by its `id` |

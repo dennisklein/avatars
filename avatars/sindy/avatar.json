@@ -4,7 +4,7 @@
   "pronunciation": "sˈɪndi",
   "base": "anime-600x800",
   "rig": "svg",
-  "identity": ["body/anime-slim", "face/anime-oval", "eyes/anime-large", "brows/anime-soft", "mouth/anime", "nose/anime-line"],
+  "identity": ["body/anime-slim", "face/anime-oval", "eyes/anime-large", "brows/anime-soft", "mouth/anime", "nose/anime-line", "hands/anime"],
   "palette": {
     "skin.base": "#fde8dc",
     "skin.shade": "#f4c9b8",

@@ -15,16 +15,21 @@
   .cell { background: linear-gradient(var(--av-color-surface), var(--av-color-bg)); border-radius: 12px; overflow: hidden; }
   /* The SVG draws past its box (rigs/svg); clip it, so the label below stays readable. */
   .cell .av { width: var(--w, 300px); height: var(--h, 400px); overflow: hidden; }
+  /* Gestures: room for the arms beside the canvas, then the round bubble. */
+  .cell .wide { position: relative; width: 460px; height: 336px; overflow: hidden; }
+  .cell .wide .av { position: absolute; left: 90px; width: 280px; height: 373px; overflow: visible; }
+  .cell .bubble { position: relative; width: 460px; height: 320px; overflow: hidden; }
+  .cell .bubble > div { position: absolute; left: 90px; top: 30px; transform: scale(0.72); transform-origin: 0 0; }
   .cell p { margin: 0; padding: 6px 10px; font-size: 14px; }
 </style>
 </head>
 <body>
 <div id="grid"></div>
 <script>
-  // An avatar sheet: the host of Avatars.data.cast in every mood, mouth shape
-  // or gaze direction. `avatars sheet` puts this page next to a vendor/ bundle
+  // An avatar sheet: the host of Avatars.data.cast in every mood, mouth shape,
+  // gaze direction or gesture. `avatars sheet` puts this page next to a vendor/ bundle
   // built for one avatar, look and theme, and screenshots it.
-  //   ?mode=expr (default) | visemes | gaze | big
+  //   ?mode=expr (default) | visemes | gaze | gestures | big
   (function () {
     "use strict";
     const A = window.Avatars;
@@ -65,6 +70,45 @@
       for (const v of Object.keys(A.performer.VISEMES)) cell(v, { speech: { offset: 0, visemes: [[0, 1, v]] } }, 0.5);
     } else if (mode === "gaze") {
       for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0.6, 0.6]]) cell(`gaze ${x},${y}`, { gaze: [{ t: 0, x, y }] }, 0.5);
+    } else if (mode === "gestures") {
+      // Every gesture of the base as the wide shots show it and in the bubble.
+      root.setProperty("--cols", 4);
+      root.setProperty("--w", "460px");
+      const S = window.Scenes;
+      const shots = { point: { aim: [-900, 100] }, count: { count: 3 } };
+      const moods = { wave: "happy", point: "neutral", present: "happy", "thumbs-up": "joy", count: "neutral", think: "thinking", shrug: "thinking" };
+      const box = (cls, parent) => {
+        const el = document.createElement("div");
+        el.className = cls;
+        parent.appendChild(el);
+        return el;
+      };
+      for (const name of base.gestures || []) {
+        for (const near of [false, true]) {
+          const c = box("cell", grid);
+          const tracks = { seed: 3, expressions: [{ t: 0, name: moods[name] || "neutral" }], gestures: [Object.assign({ t: 0, name, dur: 2.2, near }, shots[name])] };
+          let presenter;
+          if (near) {
+            const frame = box("presenter-frame", box("", box("bubble", c)));
+            frame.setAttribute("data-role", "host");
+            const crop = box("presenter-crop", frame);
+            box("presenter-bg", crop);
+            const stage = box("presenter-stage", crop);
+            box("presenter-ring", frame);
+            const front = box("presenter-stage", box("presenter-front", frame));
+            const tl = window.gsap.timeline({ paused: true });
+            S.shot(tl, frame, "cornerR", 0);
+            tl.set(frame, { left: 0, top: 0 }, 0);
+            tl.seek(0.01);
+            presenter = A.createPresenter("host", stage, tracks, { front });
+          } else {
+            presenter = A.createPresenter("host", box("av", box("wide", c)), tracks);
+          }
+          presenter.render(1);
+          box("", c).innerHTML = `<p>${name}${near ? " (bubble)" : ""}</p>`;
+          cells++;
+        }
+      }
     } else if (mode === "big") {
       root.setProperty("--cols", 2);
       size(600);
@@ -77,7 +121,7 @@
         gestures: waves ? [{ t: 0, name: "wave", dur: 2 }] : [],
       }, 0.6);
     } else {
-      throw new Error(`unknown sheet mode "${mode}": expr, visemes, gaze or big`);
+      throw new Error(`unknown sheet mode "${mode}": expr, visemes, gaze, gestures or big`);
     }
     // `avatars sheet` waits for this before it takes the screenshot.
     window.__sheet = { mode, cells, avatar: member.avatar, look: member.look };
