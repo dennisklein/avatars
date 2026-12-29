@@ -1,0 +1,16 @@
+{
+  "lines": [
+    { "id": "ask", "text": "Here's a question. If you jump into the middle of a video, how do you know what to draw?" },
+    { "id": "steps1", "text": "Most animations take small steps. Each frame starts from the one before it." },
+    { "id": "steps2", "text": "So to draw frame one thousand, you first need all the others." },
+    { "id": "mouth1", "text": "We do it in a different way. Look at this curve." },
+    { "id": "mouth2", "text": "It's my mouth, while I say these words. High means open, and low means closed." },
+    { "id": "mouth3", "text": "Give it a time, and it gives you a shape." },
+    { "id": "pose1", "text": "My smile is a curve too. So are my eyes, my breath, and even my blinks." },
+    { "id": "pose2", "text": "Now draw one line through all of them. Those numbers are my pose, and the pose is all you need to draw me." },
+    { "id": "work1", "text": "So nobody has to wait. Four workers can start in four places, all at once." },
+    { "id": "work2", "text": "The pieces fit together, because every worker reads the same curves." },
+    { "id": "same1", "text": "And if your text didn't change, the curves didn't change. So we keep the old video." },
+    { "id": "end", "text": "One time goes in, and one picture comes out. That's the whole idea." }
+  ]
+}

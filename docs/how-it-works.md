@@ -3,6 +3,8 @@
 You write text. The library makes a web page that can draw the video at any
 time. HyperFrames takes a picture of that page for every frame.
 
+<!-- video: how-a-frame-is-made -->
+
 ![script.json goes through the voice tool; with the scenes and the project files it forms a timeline that is checked, rendered and published](images/pipeline.svg)
 
 ## The voice comes first

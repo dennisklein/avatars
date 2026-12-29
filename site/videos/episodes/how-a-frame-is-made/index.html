@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"captions","type":"boolean","label":"Burned-in captions","default":true}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>How a frame is made</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/avatars.js"></script>
+<script src="assets/voice/lines.js"></script>
+<link rel="stylesheet" href="vendor/avatars.css" />
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("vendor/fonts/inter-400.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("vendor/fonts/inter-600.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700 800; src: url("vendor/fonts/inter-800.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("vendor/fonts/jetbrains-mono-400.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("vendor/fonts/jetbrains-mono-700.woff2") format("woff2"); }
+
+  .plot { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  .plot text { font-family: var(--av-font-sans); font-weight: 600; font-size: 32px; fill: var(--av-color-text); }
+  .plot .num { font-family: var(--av-font-mono); font-size: 32px; fill: var(--av-color-text-strong); }
+  .plot .small { font-weight: 400; font-size: 28px; fill: var(--av-color-text-muted); }
+  .plot .axis { stroke: var(--av-color-border); stroke-width: 2; fill: none; }
+  .plot .ghost { fill: none; stroke: var(--av-color-border); stroke-width: 5; stroke-linejoin: round; }
+  .plot .ink { fill: none; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+  .plot .now { stroke: var(--av-color-text-strong); stroke-width: 3; }
+  .plot .cell { fill: var(--av-color-surface); stroke: var(--av-color-border); stroke-width: 3; }
+  .formula { position: absolute; left: 120px; top: 380px; width: 1680px; text-align: center; font-family: var(--av-font-mono); font-size: 120px; font-weight: 700; color: var(--av-color-text-strong); }
+  .formula i { font-style: normal; color: var(--av-color-accent-soft); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080"></div>
+<script>
+  // How a frame is made: each frame is a function of its time. The curves are
+  // real: they are read from the presenter of this video, so the mouth curve
+  // is the one of the words that are spoken over it.
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) if (k === "text") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    if (parent) parent.append(e);
+    return e;
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // What needs the finished presenter runs after done().
+  const later = [];
+  let host = null;
+  const createPresenter = Avatars.createPresenter;
+  Avatars.createPresenter = (...args) => (host = createPresenter(...args));
+
+  const X = [420, 1420];
+  // A curve of value(pose) from t0 to t1 in a row; draws the part before now.
+  // clips: [[from, to, start, end]] parts that are drawn from start to end.
+  let clipCount = 0;
+  function curve(svg, { y, h, t0, t1, value, color, clips, ghost = true }) {
+    const x = (t) => X[0] + ((t - t0) / (t1 - t0)) * (X[1] - X[0]);
+    const at = (t) => y + h - clamp(value(host.poseAt(t)), 0, 1) * h;
+    let d = "";
+    const n = 500;
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + ((t1 - t0) * i) / n;
+      d += `${i ? "L" : "M"}${x(t).toFixed(1)} ${at(t).toFixed(1)}`;
+    }
+    if (ghost) make("path", { class: "ghost", d }, svg);
+    const rects = clips.map(([a, b]) => {
+      const id = `clip-${clipCount++}`;
+      const cp = make("clipPath", { id }, svg);
+      const r = make("rect", { x: x(a), y: y - 20, width: 0, height: h + 40 }, cp);
+      make("path", { class: "ink", d, style: `stroke: var(--av-color-${color})`, "clip-path": `url(#${id})` }, svg);
+      return { r, full: x(b) - x(a) };
+    });
+    return {
+      x,
+      at,
+      draw(t) {
+        clips.forEach(([, , from, to], i) => rects[i].r.setAttribute("width", (clamp((t - from) / (to - from), 0, 1) * rects[i].full).toFixed(2)));
+      },
+    };
+  }
+
+  // Frames that wait for each other: a row of cells that fill one by one.
+  Avatars.scenes.register("chain", (ctx, o) => {
+    const f = ctx.slideFrame("chain", o);
+    const svg = make("svg", { class: "plot", viewBox: "0 0 1920 1080" });
+    f.el.append(svg);
+    f.narrate();
+    const cells = [];
+    for (let i = 0; i < 7; i++) {
+      const x = 120 + i * 190;
+      const g = make("g", {}, svg);
+      make("rect", { class: "cell", x, y: 430, width: 150, height: 100, rx: 16 }, g);
+      const fill = make("rect", { x, y: 430, width: 150, height: 100, rx: 16, style: "fill: var(--av-color-accent-strong)", opacity: 0 }, g);
+      make("text", { class: "num", x: x + 75, y: 492, "text-anchor": "middle", text: ["1", "2", "3", "4", "5", "…", "1000"][i] }, g);
+      if (i < 6) make("path", { class: "axis", d: `M${x + 154} 480H${x + 186}` }, g);
+      cells.push({ g, fill });
+    }
+    Scenes.enter(ctx.tl, cells.map((c) => c.g), f.t + 0.9, { stagger: 0.12 });
+    const from = ctx.time("steps1:Each");
+    const to = ctx.lineEnd("steps2") - 0.5;
+    cells.forEach((c, i) => ctx.tl.fromTo(c.fill, { opacity: 0 }, { opacity: 1, duration: 0.3 }, from + ((to - from) * i) / 6));
+    make("text", { class: "small", x: 120, y: 610, text: "Each frame needs the frame before it" }, svg);
+  });
+
+  // Curves of the pose with a line at the time that is on screen.
+  //   rows: [{ label, value(pose), color, at }]; from, to: line ids of the span
+  Avatars.scenes.register("curves", (ctx, o) => {
+    const f = ctx.slideFrame("curves", o);
+    const svg = make("svg", { class: "plot", viewBox: "0 0 1920 1080", opacity: 0 });
+    f.el.append(svg);
+    f.narrate();
+    const t0 = ctx.P.said.findLast((s) => s.id === o.from).start;
+    const t1 = ctx.lineEnd(o.to);
+    ctx.tl.fromTo(svg, { opacity: 0 }, { opacity: 1, duration: 0.5 }, o.show ? ctx.time(o.show) : f.t + 0.7);
+    const times = o.rows.map((r) => (r.at ? ctx.time(r.at) - 0.2 : 0));
+    let rows = null;
+    let line;
+    later.push(() => {
+      const gap = 580 / o.rows.length;
+      rows = o.rows.map((r, i) => {
+        const g = make("g", {}, svg);
+        const y = 300 + i * gap;
+        const h = gap - (o.rows.length > 1 ? 44 : 170);
+        make("path", { class: "axis", d: `M${X[0]} ${y + h}H${X[1]}` }, g);
+        make("text", { x: 120, y: y + h / 2 + 10, text: r.label }, g);
+        const c = curve(g, { y, h, t0, t1, value: r.value, color: r.color, clips: [[t0, t1, t0, t1]] });
+        const dot = make("circle", { r: 11, style: `fill: var(--av-color-${r.color})` }, g);
+        const num = make("text", { class: "num", x: 285, y: y + h / 2 + 10 }, g);
+        return Object.assign(c, { g, dot, num, value: r.value });
+      });
+      line = make("path", { class: "now" }, svg);
+      if (o.rows.length === 1) for (const [text, y] of [["open", 330], ["closed", 712]]) make("text", { class: "small", x: X[0] - 16, y, "text-anchor": "end", text }, svg);
+    });
+    ctx.renderers.push((t) => {
+      if (!rows) return;
+      const now = clamp(t, t0, t1);
+      const pose = host.poseAt(now);
+      rows.forEach((r, i) => {
+        r.g.setAttribute("opacity", clamp((t - times[i]) / 0.4, 0, 1));
+        r.draw(t);
+        r.dot.setAttribute("cx", r.x(now));
+        r.dot.setAttribute("cy", r.at(now));
+        r.num.textContent = o.rows.length > 1 ? clamp(r.value(pose), 0, 1).toFixed(2) : "";
+      });
+      line.setAttribute("d", `M${rows[0].x(now)} 285V${o.rows.length > 1 ? 865 : 720}`);
+      line.setAttribute("opacity", clamp((t - (o.line ? ctx.time(o.line) - 0.2 : 0)) / 0.3, 0, 1));
+    });
+  });
+
+  // One curve over the whole video, drawn from four places at once.
+  Avatars.scenes.register("workers", (ctx, o) => {
+    const f = ctx.slideFrame("workers", o);
+    const svg = make("svg", { class: "plot", viewBox: "0 0 1920 1080", opacity: 0 });
+    f.el.append(svg);
+    f.narrate();
+    ctx.tl.fromTo(svg, { opacity: 0 }, { opacity: 1, duration: 0.5 }, f.t + 0.7);
+    const from = ctx.time("work1:start");
+    const to = ctx.time("work2:together");
+    const colors = ["accent-soft", "info-soft", "warn", "danger"];
+    const parts = [];
+    later.push(() => {
+      const q = 6;
+      for (let i = 0; i < 4; i++) {
+        const c = curve(svg, { y: 400, h: 300, t0: 0, t1: 4 * q, value: (p) => 0.5 + p.head.rot / 9, color: colors[i], clips: [[i * q, (i + 1) * q, from, to]], ghost: i === 0 });
+        parts.push(c);
+        const x = c.x((i + 0.5) * q);
+        make("text", { x, y: 350, "text-anchor": "middle", style: `fill: var(--av-color-${colors[i]})`, text: `Worker ${i + 1}` }, svg);
+        if (i) make("path", { class: "axis", d: `M${c.x(i * q)} 330V740`, "stroke-dasharray": "8 10" }, svg);
+      }
+      make("text", { x: 120, y: 560, text: "Head tilt" }, svg);
+      make("text", { class: "small", x: X[0], y: 780, text: "0 s" }, svg);
+      make("text", { class: "small", x: X[1], y: 780, "text-anchor": "end", text: "24 s" }, svg);
+    });
+    ctx.renderers.push((t) => parts.forEach((p) => p.draw(t)));
+  });
+
+  Avatars.scenes.register("formula", (ctx, o) => {
+    const { el, t } = ctx.begin("formula", o, { transition: "blur", shot: "mini" });
+    const box = ctx.h("div", { class: "formula", html: "<span>picture = </span><span>f(<i>time</i>)</span>" });
+    el.append(ctx.h("div", { class: "bg-glow" }), box);
+    ctx.P.wait(0.6);
+    ctx.say(o.say);
+    Scenes.enter(ctx.tl, box.children[1], ctx.time("end:time") - 0.15);
+    Scenes.enter(ctx.tl, box.children[0], ctx.time("end:picture") - 0.15);
+  });
+
+  const mouth = { label: "Mouth", value: (p) => p.mouth.open / 1.3, color: "accent-soft" };
+  const tl = gsap.timeline({ paused: true });
+  Episode.create({ tl, id: "how-a-frame-is-made", title: "How a frame is made", series: "How it works" })
+    .talk({ chapter: "The question", kicker: "How it works", title: "What is on screen at second 40?", sub: "Without a look at the 39 seconds before it.", say: { id: "ask", mood: "thinking", cues: { how: "surprised" } } })
+    .chain({ chapter: "Small steps", title: "The usual way: step by step", say: [{ id: "steps1", mood: "neutral" }, { id: "steps2", mood: "concerned" }] })
+    .curves({
+      chapter: "A curve",
+      title: "Our way: ask a curve",
+      say: [{ id: "mouth1", mood: "happy" }, { id: "mouth2", mood: "happy" }, { id: "mouth3", mood: "smug" }],
+      show: "mouth1:Look",
+      from: "mouth2",
+      to: "mouth3",
+      rows: [mouth],
+    })
+    .curves({
+      chapter: "The pose",
+      title: "Many curves, one pose",
+      say: [{ id: "pose1", mood: "happy", look: { eyes: -0.9, breath: "camera" } }, { id: "pose2", mood: "neutral", cues: { "all#0": "joy" } }],
+      from: "pose1",
+      to: "pose2",
+      line: "pose2:line",
+      rows: [
+        mouth,
+        { label: "Smile", value: (p) => p.expr.smile, color: "warn", at: "pose1:smile" },
+        { label: "Eyes", value: (p) => 0.5 + p.gaze.x / 2, color: "info-soft", at: "pose1:eyes" },
+        { label: "Breath", value: (p) => 0.5 + p.breath / 2, color: "ok", at: "pose1:breath" },
+        { label: "Blink", value: (p) => p.blink, color: "danger", at: "pose1:blinks" },
+      ],
+    })
+    .workers({ chapter: "Many workers", title: "Four workers, one curve", say: [{ id: "work1", mood: "happy" }, { id: "work2", mood: "neutral" }] })
+    .diagram({
+      chapter: "No change",
+      title: "Same text, same curves, same video",
+      say: { id: "same1", mood: "happy", cues: { keep: "wink" } },
+      grid: [3, 1],
+      nodeWidth: 340,
+      nodes: [
+        { id: "text", title: "Your text", text: "no change", icon: "job", pos: [0, 0], at: "same1:text" },
+        { id: "curves", title: "The curves", text: "no change", icon: "nodes", pos: [1, 0], at: "same1:curves" },
+        { id: "video", title: "The old video", text: "still correct", icon: "check", accent: true, pos: [2, 0], at: "same1:keep" },
+      ],
+      edges: [{ from: "text", to: "curves", at: "same1:curves" }, { from: "curves", to: "video", at: "same1:keep" }],
+    })
+    .formula({ chapter: "The idea", say: { id: "end", mood: "happy", cues: { "whole": "joy" } } })
+    .done({ tail: 2.2 });
+  for (const f of later) f();
+  tl.seek(0.001).seek(0);
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
