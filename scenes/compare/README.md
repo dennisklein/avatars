@@ -25,7 +25,7 @@ Everything the slide frame takes, and:
 
 | Option | Meaning |
 | --- | --- |
-| `columns` | two or three `[{ id, title, icon, accent, at, rows }]`; `icon: false` leaves the icon out |
+| `columns` | two or three `[{ id, title, code, icon, accent, at, rows }]`; the title is in the monospace font, or with `code: false` in the text font; `icon: false` leaves the icon out |
 | `rows` | `[{ text, id, at }]`, about three per column |
 
 Columns are named `column-1`, `column-2`, …, else by their `id`; rows by
