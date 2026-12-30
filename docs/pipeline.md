@@ -164,7 +164,7 @@ line) and reports:
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
   contrast pairs below their minimum with this episode's tokens; fixture
-  narration; lines never said; more than 2.5 s without narration;
+  narration; lines never said; more than 2.5 s without narration, less a line's `read` and a quiz's time to think;
   monotony (below); an
   episode id that differs from the directory; no page that embeds the
   episode; ungrounded terminal and code lines.
@@ -186,7 +186,8 @@ carries most of it. `check` warns before the render:
 
 A layout is a scene's kind; each camera view of a canvas counts as a layout of
 its own. The third warning compares the picture every half second, in the
-project's own scenes too. A large presenter, as in `talk`, counts as movement.
+project's own scenes too. A large presenter, as in `talk`, counts as movement. Pauses
+that are meant (`read`, a quiz's time to think) do not count.
 
 ### Grounding
 

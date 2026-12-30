@@ -47,6 +47,8 @@ describe("monotony", () => {
     assert.deepEqual(warnings(ep, samples), []);
     samples[15 / STEP] = false;
     assert.match(warnings(ep, samples)[0], /^monotony: nothing changes beside the presenter for 11 s from 5s;/);
+    // A silence that the scene means does not count.
+    assert.deepEqual(warnings({ ...ep, pauses: [{ start: 12, end: 15 }] }, samples), []);
     // Also up to the end of the episode.
     samples.fill(true).fill(false, 30 / STEP + 1);
     assert.match(warnings(ep, samples)[0], /for 20 s from 30s;/);

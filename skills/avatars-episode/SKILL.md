@@ -207,7 +207,7 @@ Builder reference (each scene's README has its own options):
   starts). The intro ignores `shot`, `transition` and `lead` (it uses
   `start`). `shot` moves only the presenter: code and terminal lay out for
   `cornerR`, so `cornerL` covers them and logs a warning.
-- `say` is a line id, `{ id, mood, cues, look, gap }`, or a list of those.
+- `say` is a line id, `{ id, mood, cues, look, gap, read }`, or a list of those.
 - Times are `"line:word"` (the first word in that line that starts with
   `word`, case and punctuation ignored, in the line's latest occurrence),
   `"line:word#1"` for the second match, `"line:word+0.5"` or
@@ -260,8 +260,8 @@ Acting is part of the job, not decoration:
   keyword, a command at "Run", output at "shows", a highlight
   (`{ mark: "running" }`) on the word itself. Viewers read what the host
   says.
-- Leave reading time after dense output: a larger `gap` on the line, or a
-  `lead` on the next scene.
+- Leave reading time after dense output: `read: 3` on the line is a pause of
+  3 s that `check` does not count as dead air.
 
 ### 6. Grounding
 
@@ -327,7 +327,7 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |
 | `command not on the episode's pages …`, `output line not on …`, `line of <file> not on …` | copy it from the page: the episode is wrong, not the page. If the page is wrong, fix the page in the same change |
 | `no page under … embeds …` | embed the episode on its page (step 6) |
-| `N s without narration before …` | dead air: shorten the wait or add a line |
+| `N s without narration before …` | dead air: shorten the wait or add a line; if viewers read meanwhile, use `read: N` on the line before instead of `gap` |
 | `line "…" is in script.json but never said` | use it or delete it |
 | `N lines have fixture narration without audio …` | fine for layout; voice it before rendering |
 | `gesture "…" of the host is ignored …` | the avatar's base cannot animate it; leave it out |

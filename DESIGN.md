@@ -848,7 +848,7 @@ The scene context:
 | `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
 | `pause(start, end)` | a silence the scene means, which `check` does not count as dead air |
 | `object(name, what)` | name something on screen, so gestures can aim at it |
-| `say(items, mood, gap)` | narrate lines (`docs/authoring.md`) |
+| `say(items, mood, gap)` | narrate lines (`docs/authoring.md`); an item's `read` is a `pause` after the line |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
 | `chapterLabel(o)` | the chapter label element (`o.label`, else `o.chapter`; `null` without) |
@@ -1260,7 +1260,8 @@ more than half of an episode of at least 60 s, or more than 10 s in which
 nothing changes but the presenter, unless the presenter fills most of the
 height. `check` finds the last by seeking through the page in steps of 0.5 s
 and comparing the markup of the visible scenes, so it also covers scenes of
-the project. Cursors, the drifting grid and captions do not count.
+the project. Cursors, the drifting grid, captions and the pauses a scene means
+do not count.
 
 It prints the timeline (chapters and the start of every line) and, without
 `--quick`, runs `hyperframes lint` and writes two stills per chapter (in the

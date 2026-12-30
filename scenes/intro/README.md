@@ -21,7 +21,7 @@ Episode.create({ tl, id: "first-steps", title: "First steps: a guided tour", ser
 | `chapter` | `"Intro"` | the first chapter's title (always starts at 0) |
 | `kicker` | `""` | small uppercase line above the title (the docs section, the series) |
 | `title` | the builder's `series` | the episode title |
-| `say` | none | narration: a line id, `{ id, mood, cues, look, gap }` or a list; default mood `joy`, switching to `happy` after the first sentence |
+| `say` | none | narration: a line id, `{ id, mood, cues, look, gap, read }` or a list; default mood `joy`, switching to `happy` after the first sentence |
 | `start` | `1.5` | seconds before the first line |
 | `wave` | `true` | `false` leaves out the wave on the first line |
 | `transition`, `shot`, `lead` | | ignored: the intro shows at 0, the presenter always rises in from `hidden` to `hero`, and the narration starts at `start` |
