@@ -11,7 +11,7 @@
 // The suites share one browser; they skip when no browser is found
 // (HYPERFRAMES_BROWSER_PATH, the Playwright headless shell, google-chrome).
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { DEMO, REPO, copyProject, findBrowser, fixture, outputOf, pythonAvailable, runCli, runNode, suiteDir } from "./helpers.mjs";
@@ -283,6 +283,13 @@ describe("in a browser", { skip: SKIP }, () => {
       still: `.intro({ title: "Still", say: "a" })
         .slide({ chapter: "Slide", title: "Slide", say: ["b", "c", "d", "b", "c", "d", "b", "c", "d", "b", "c", "d"] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // Lenses on marks as wide as the page and partly outside it.
+      lens: `.intro({ title: "Lens", say: "a" })
+        .browser({ chapter: "Page", capture: "page", wide: true, say: "b", steps: [{ lens: "bar", at: "b:slide", until: "b:one" }, { lens: "bar", scale: 2, at: "b:one", until: "b:bullet" }, { lens: "edge", at: "b:bullet" }, { lens: "small", scale: 1.5, after: 0.5 }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      below: `.intro({ title: "Below", say: "a" })
+        .browser({ chapter: "Page", capture: "page", say: "b", steps: [{ lens: "off", at: "b:slide" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
         .outro({ chapter: "Bye", say: "e" })`,
@@ -299,6 +306,14 @@ describe("in a browser", { skip: SKIP }, () => {
         const page = readFileSync(path.join(dir, "index.html"), "utf8");
         const create = `Episode.create({ tl, id: "${id}", title: "Edge", series: "Edge" })`;
         writeFileSync(path.join(dir, "index.html"), page.replace(/Episode\.create\([\s\S]*?\.done\(\);/, () => `${create}\n        ${chain}\n    .done();`));
+      }
+      const still = path.join(DEMO, "episodes", "record", "captures", "status", "000.jpg");
+      const marks = { bar: [240, 642, 1336, 50], edge: [1400, 850, 300, 100], small: [100, 100, 200, 60], off: [240, 1200, 300, 60] };
+      for (const id of ["lens", "below"]) {
+        const dir = path.join(root, "episodes", id, "captures", "page");
+        mkdirSync(dir, { recursive: true });
+        cpSync(still, path.join(dir, "000.jpg"));
+        writeFileSync(path.join(dir, "capture.json"), JSON.stringify({ viewport: [1600, 900], shots: { first: { images: ["captures/page/000.jpg"], marks, address: "localhost" } } }));
       }
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -467,6 +482,35 @@ describe("in a browser", { skip: SKIP }, () => {
       ];
       assert.equal(warnings.length, expected.length, warnings.join("\n"));
       warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
+    });
+
+    test("a lens shows its whole mark, and of a mark at the edge the part inside the page", async () => {
+      const { page, log } = await open("lens");
+      try {
+        assert.deepEqual(log.errors, []);
+        assert.deepEqual(log.warnings.sort(), [
+          'browser: the lens on "bar" shows it at scale 1.17, not 2, which would cut it off',
+          'browser: the mark "edge" of the still "first" (1400, 850, 300, 100) is partly outside the 1600x900 page; only the part inside shows',
+        ]);
+        // What each lens shows, in page pixels: [x, y, w, h].
+        const seen = await page.evaluate(() =>
+          [...document.querySelectorAll(".web-lens")].map((e) => {
+            const [, x, y, s] = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([\d.]+)\)/.exec(e.querySelector("img").style.transform).map(Number);
+            return [-x / s, -y / s, e.clientWidth / s, e.clientHeight / s].map(Math.round);
+          })
+        );
+        const near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= 1, `${a} is not ${b}`));
+        assert.equal(seen.length, 4);
+        [[240, 642, 1336, 50], [240, 642, 1336, 50], [1400, 850, 200, 50], [100, 100, 200, 60]].forEach((want, i) => near(seen[i], want));
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check fails on a mark outside the page", () => {
+      const r = runCli(["check", "below", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 1, outputOf(r));
+      assert.match(r.stderr, /error: page error: browser: the mark "off" of the still "first" \(240, 1200, 300, 60\) is outside the 1600x900 page/);
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

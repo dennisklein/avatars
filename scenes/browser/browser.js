@@ -76,10 +76,17 @@
     const lenses = [];
     let current = shows[0].id;
     let prevEnd = t + 1;
+    // The part of a mark that the still shows: [x, y, w, h] in page pixels.
     const rect = (mark) => {
       const r = shotOf(current).marks[mark];
       if (!r) throw new Error(`browser: the still "${current}" has no mark "${mark}" (it has ${Object.keys(shotOf(current).marks).join(", ") || "none"})`);
-      return r;
+      const [x0, y0] = [Math.max(0, r[0]), Math.max(0, r[1])];
+      const [w, hh] = [Math.min(vw, r[0] + r[2]) - x0, Math.min(vh, r[1] + r[3]) - y0];
+      const where = `the mark "${mark}" of the still "${current}" (${r.join(", ")})`;
+      if (w <= 0 || hh <= 0) throw new Error(`browser: ${where} is outside the ${vw}x${vh} page; scroll to it in the capture, or make the viewport larger`);
+      // Borders and rounding may reach a pixel over the edge.
+      if (r[2] - w > 2 || r[3] - hh > 2) console.warn(`browser: ${where} is partly outside the ${vw}x${vh} page; only the part inside shows`);
+      return [x0, y0, w, hh];
     };
     const centre = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
     const show = (at, id, over) => {
@@ -126,7 +133,7 @@
       }
       if (st.lens != null) {
         const until = st.until != null ? ctx.time(st.until) : at + 3;
-        lenses.push({ at, until, rect: rect(st.lens), id: current, scale: st.scale });
+        lenses.push({ at, until, mark: st.lens, rect: rect(st.lens), id: current, scale: st.scale });
         prevEnd = Math.max(prevEnd, until);
       }
       if (st.sound) ctx.sound(at, st.sound);
@@ -143,9 +150,12 @@
     const dim = h("div", { class: "web-dim" });
     const lensEls = lenses.map((l) => {
       const [x, y, w, hh] = l.rect;
-      const k = l.scale || clamp(Math.min((width * 0.7) / (w * scale), (height * 0.6) / (hh * scale)), 1.3, 3);
-      const bw = Math.min(width - 40, Math.round(w * scale * k));
-      const bh = Math.min(height - 40, Math.round(hh * scale * k));
+      // Never larger than the window has room for, so the whole mark shows.
+      const room = Math.min((width - 40) / (w * scale), (height - 40) / (hh * scale));
+      if (l.scale > room) console.warn(`browser: the lens on "${l.mark}" shows it at scale ${room.toFixed(2)}, not ${l.scale}, which would cut it off`);
+      const k = Math.min(room, l.scale || clamp(Math.min((width * 0.7) / (w * scale), (height * 0.6) / (hh * scale)), 1.3, 3));
+      const bw = Math.round(w * scale * k);
+      const bh = Math.round(hh * scale * k);
       const s = scale * k;
       const img = image(shotOf(l.id).images[0]);
       img.style.transform = `translate(${bw / 2 - (x + w / 2) * s}px,${bh / 2 - (y + hh / 2) * s}px) scale(${s})`;
