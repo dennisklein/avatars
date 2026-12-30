@@ -219,7 +219,8 @@ Builder reference (each scene's README has its own options):
   `time(ref)`, `lineEnd(id)`, `custom(kind, o)` and `done({ tail })`.
 - Icons are the file names in the project's icon packs (`avatars.json`
   `icons`; `ls "$AV/icons/core" "$AV/icons/tech"`, plus
-  `library/icons/<pack>/`). Unknown names show `check`.
+  `library/icons/<pack>/`). Unknown names show `check` and log a
+  warning.
 
 **Real sessions and pages.** Where a real run or page exists, record it
 instead of typing it: write `recordings/<name>.json` and run
@@ -320,7 +321,7 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `console: code …: N columns do not fit …` | `wide: true`, fewer panels, or leave out long lines (never shorten them) |
 | `console: cue "line:word" matches N words …` | the cue picked the first match; write `line:word#0` if that is right, or a longer prefix |
 | `console: diagram …: nodes … overlap`, `… reaches outside the diagram area`, `groups … overlap` | change `grid`, `pos` or `width`; with many columns, `shot: "mini"` gives the diagram the full width |
-| `text cut off in a node: …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
+| `…: text cut off in "…": …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
 | `console: canvas …: …` | nodes overlap or an item does not fit: change `pos` or `size`; a view is too small to read: move the nodes closer together |
 | `monotony: …` | one layout stays too long or nothing changes: put another scene in between, turn a terminal into an `effect` or a `canvas`, or cue something the line names |
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |
@@ -350,6 +351,9 @@ timeline names, run inside the episode directory:
 ```bash
 npx hyperframes snapshot --no-end --describe false -o snapshots/extra --at 41.5,42,42.5
 ```
+
+If `npx` does not find the command (the library is a `file:` dependency), run
+`"$AV/node_modules/.bin/hyperframes"` in place of `npx hyperframes`.
 
 ### 9. Render and review
 
@@ -432,7 +436,11 @@ re-render. Voice and check them all, and look at their stills.
   positions in a column, keep terminal lines short, and keep the clip short.
 - `tokens` are design-token JSON, merged over the brand's and the project's
   one token at a time; each scene's README lists its component tokens.
-- Nothing else is allowed (a schema error); lexicons, icons and scenes are
+- `poster` is the time of a frame in seconds, or an image in the episode's
+  directory with the video's aspect ratio. Without it `publish` takes the
+  frame at 2.6 s, which is usually the intro: set it when a page lists several
+  episodes of one series.
+- Nothing else but `music` is allowed (a schema error); lexicons, icons and scenes are
   project-wide.
 
 Change colours and sizes through tokens, never with literal values in the

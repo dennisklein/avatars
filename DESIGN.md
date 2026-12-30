@@ -765,9 +765,9 @@ differ. The templates take the size from the project's format.
 Icons are `icons/<pack>/<name>.svg` with `viewBox="0 0 24 24"`; the CLI keeps
 their inner markup, later packs override earlier ones, and the scenes stroke
 them with the `icon.stroke` token (`Episode.icon(name)`, an `.icon` tile;
-unknown names show `check`). Packs: `core` (`check`, `gear`, `globe`, `key`,
-`lock`, `user`, `warn`) and `tech` (`db`, `disk`, `docker`, `host`, `job`,
-`network`, `nodes`, `server`, `terminal`). Projects choose packs in
+unknown names show `check` and log a warning). Packs: `core` (`check`, `gear`, `globe`, `key`,
+`lock`, `user`, `warn`) and `tech` (`cooling`, `db`, `disk`, `docker`, `host`, `job`,
+`network`, `nodes`, `power`, `server`, `terminal`). Projects choose packs in
 `avatars.json` and may add their own in `library/icons/<pack>/`.
 
 `brand.json` (in the project):
@@ -1147,7 +1147,9 @@ and `library`, no music, no tokens, no grounding, no checks, and `publish` into
   `<id>.css` and `tokens.json`.
 - `episodes/<id>/episode.json` (optional) overrides `cast` (merged per role
   and key; `palette` per role name, `options` per part and option),
-  `theme`, `format` and `tokens` for one episode.
+  `theme`, `format`, `tokens` and `music` for one episode, and sets its
+  `poster`: the time of a frame in seconds, or an image (PNG, JPEG or WebP)
+  relative to the episode's directory.
 - `grounding` turns on the check that every terminal command and output line
   and every code line an episode shows appears in a page that embeds it.
   Pages are the Markdown files (`.md`, `.markdown`) under `sources` (files
@@ -1241,10 +1243,11 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   (`hash` in lines.js) differs from the voice tool's `keys` because its
   preset, lexicon entries or `lead` changed (only computed when a line is
   voiced, so fixture narration needs no Python; a voice tool that cannot run
-  is an error), failing project checks, and without `--quick` a failing lint
+  is an error), a `poster` that does not exist or lies after the end,
+  failing project checks, and without `--quick` a failing lint
   or snapshot;
 - warnings: console warnings and errors, gestures the presenter's base does
-  not list, text cut off in nodes of a diagram or a canvas, a brand wordmark in the intro
+  not list, text cut off in nodes of a diagram or a canvas (with the scene and the node's id), a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two
@@ -1267,8 +1270,8 @@ middle and 0.35 s before the next chapter) as contact sheets into
 **publish.** `publish` reads `window.__episode` in the browser, renders a
 master at standard quality without burned-in captions, and writes `<id>.webm`
 (AV1 by SVT-AV1 at preset 10, CRF 40 and `tune=0`, Opus 64 kbit/s mono, cues
-at the front), `<id>.jpg` (the frame at min(2.6 s, duration − 0.5 s), 1280 px
-wide) and `<id>.vtt` (the caption cues, with `&`, `<` and `>` escaped) to the
+at the front), `<id>.jpg` (the `poster` of `episode.json`, else the frame at min(2.6 s,
+duration − 0.5 s), 1280 px wide) and `<id>.vtt` (the caption cues, with `&`, `<` and `>` escaped) to the
 static directory and `<id>.json` to the data directory: `--static` and
 `--data`, else `publish` in `avatars.json`. It needs voiced narration (it
 refuses fixture narration, as `render` does) and does not voice. Files are

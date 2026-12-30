@@ -131,6 +131,11 @@ describe("validateData", () => {
     assert.match(validateData("look", { id: "x", wear: ["hoodie"] })[0], /^wear\[0\] is "hoodie"; expected <category>\/<name> for a library part/);
   });
 
+  test("a poster is a time from 0 or a PNG, JPEG or WebP file", () => {
+    for (const poster of [0, 26.2, "poster.png", "img/a.jpeg"]) assert.deepEqual(validateData("episode", { poster }), []);
+    for (const poster of [-1, "poster.svg", true]) assert.equal(validateData("episode", { poster }).length, 1);
+  });
+
   test("line ids are file names that a URL can load", () => {
     const ids = (id) => validateData("script", { lines: [{ id, text: "x" }] });
     for (const id of ["why?", "100%", "a#b", "a/b", "a\\b", ".", ".."]) {

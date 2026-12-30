@@ -19,6 +19,7 @@ import { launch, openEpisode } from "./browser.mjs";
 import { groundingPages, ungrounded } from "./grounding.mjs";
 import { STEP, monotony, samplePicture } from "./monotony.mjs";
 import { prepareMusic } from "./music.mjs";
+import { posterOf } from "./publish.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
@@ -221,9 +222,12 @@ export async function checkEpisode(project, id, opts = {}) {
     }
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)
+      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => {
+        const of = (attr) => (e.closest(`[${attr}]`) || e).getAttribute(attr);
+        return { scene: of("data-scene"), id: of("data-id"), text: e.textContent };
+      })
     );
-    for (const text of clipped) warnings.push(`text cut off in a node: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
+    for (const { scene, id, text } of clipped) warnings.push(`${scene ? `${scene}: ` : ""}text cut off in ${id ? `"${id}"` : "a node"}: "${text}"; widen it (width in a diagram, size on a canvas) or shorten the text`);
     // The intro draws the brand's wordmark at a fixed size next to the hero shot's presenter.
     const hero = ((r.format.shots || {}).hero || {}).frame;
     const marks = await page.evaluate(() =>
@@ -270,6 +274,11 @@ export async function checkEpisode(project, id, opts = {}) {
   }
   printTimeline(id, ep);
   if (ep.id && ep.id !== id) warnings.push(`window.__episode.id is "${ep.id}", but the episode directory is "${id}"; publish uses "${id}"`);
+  try {
+    posterOf(dir, ep.duration);
+  } catch (e) {
+    errors.push(e.message);
+  }
 
   // Narration: every script line voiced, up to date and used.
   const scriptFile = path.join(dir, "script.json");

@@ -3,17 +3,18 @@
 // The command line (cli/avatars.mjs): exit codes and messages of usage
 // errors and failures, `avatars new` with the package's templates, what
 // render, publish and gallery refuse before they open a browser, the
-// gallery's output and store housekeeping, and the WebVTT captions of
-// publish. Commands that load pages are covered by
+// gallery's output and store housekeeping, the marks that capture warns
+// about, and the poster and WebVTT captions of publish. Commands that load pages are covered by
 // browser.test.mjs.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { markProblems } from "../cli/lib/capture.mjs";
 import { fontFaceProblems } from "../cli/lib/check.mjs";
 import { clearOutput, pruneStore } from "../cli/lib/gallery.mjs";
 import { loadProject, resolveEpisode } from "../cli/lib/project.mjs";
-import { webVtt } from "../cli/lib/publish.mjs";
+import { posterOf, webVtt } from "../cli/lib/publish.mjs";
 import { titleOf } from "../cli/lib/templates.mjs";
 import { DEMO, copyProject, fixture, outputOf, runCli, tempDir, walkFiles } from "./helpers.mjs";
 
@@ -200,7 +201,33 @@ describe("gallery housekeeping", () => {
   });
 });
 
+describe("capture", () => {
+  test("marks outside the viewport are named, a pixel over the edge is not", () => {
+    const marks = { in: [0, 0, 1600, 900], border: [-1, 0, 1602, 40], low: [240, 1200, 300, 60], cut: [240, 880, 300, 60] };
+    assert.deepEqual(markProblems("first", marks, [1600, 900]), [
+      'the mark "low" of "first" (240, 1200, 300, 60) is outside the 1600x900 viewport; scroll to it first, or make the viewport larger',
+      'the mark "cut" of "first" (240, 880, 300, 60) is partly outside the 1600x900 viewport; scroll to it first, or make the viewport larger',
+    ]);
+  });
+});
+
 describe("publish", () => {
+  test("the poster is a time or an image of episode.json, else the frame at 2.6 s", (t) => {
+    const dir = tempDir(t);
+    const poster = (v) => writeFileSync(path.join(dir, "episode.json"), JSON.stringify({ poster: v }));
+    assert.deepEqual(posterOf(dir, 60), { at: 2.6 });
+    assert.deepEqual(posterOf(dir, 2), { at: 1.5 });
+    poster(0);
+    assert.deepEqual(posterOf(dir, 60), { at: 0 });
+    poster(26.2);
+    assert.deepEqual(posterOf(dir, 60), { at: 26.2 });
+    assert.throws(() => posterOf(dir, 20), /the poster is at 26\.2 s, but the episode ends at 20 s/);
+    poster("poster.png");
+    assert.throws(() => posterOf(dir, 60), /the poster poster\.png does not exist/);
+    writeFileSync(path.join(dir, "poster.png"), "");
+    assert.deepEqual(posterOf(dir, 60), { image: path.join(dir, "poster.png") });
+  });
+
   test("WebVTT cue text escapes &, < and >, so text such as <Enter> or --> stays text", () => {
     const vtt = webVtt([
       { start: 0, end: 1.5, text: "Press <Enter> & x --> y" },

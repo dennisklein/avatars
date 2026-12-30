@@ -265,9 +265,9 @@ elements should not set their own stroke colour. A project picks packs in
 ones. Packs:
 
 - `core`: `check`, `gear`, `globe`, `key`, `lock`, `user`, `warn`;
-- `tech`: `db`, `disk`, `docker`, `host`, `job`, `network`, `nodes`,
-  `server`, `terminal`.
+- `tech`: `cooling`, `db`, `disk`, `docker`, `host`, `job`, `network`,
+  `nodes`, `power`, `server`, `terminal`.
 
 A project adds a pack in `library/icons/<pack>/` and lists it, and a page can
 add one icon inline: `Episode.ICON_PATHS.chat = "<path d=\"…\"/>"`. Unknown
-names show `check`.
+names show `check`, and the page logs a warning.

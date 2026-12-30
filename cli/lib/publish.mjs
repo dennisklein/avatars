@@ -11,10 +11,11 @@
 // publishes window.__episode (id, title, duration, chapters, caption cues).
 // This file is part of the render hash (hash.mjs): changing it re-renders
 // every episode in CI.
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { launch, openEpisode } from "./browser.mjs";
+import { isFile, readJson } from "./project.mjs";
 import { ffmpeg, hyperframes } from "./run.mjs";
 
 const POSTER_AT = 2.6; // seconds: past the intro's logo animation
@@ -74,11 +75,28 @@ export function manifestOf(ep, bytes, presenter) {
   return manifest;
 }
 
+// The poster of the episode in `dir`: { image } or { at }, from "poster" in
+// episode.json, else the frame at POSTER_AT, earlier in shorter episodes.
+export function posterOf(dir, duration) {
+  const file = path.join(dir, "episode.json");
+  const poster = existsSync(file) ? readJson(file).poster : undefined;
+  if (typeof poster === "string") {
+    const image = path.resolve(dir, poster);
+    if (!isFile(image)) throw new Error(`episode.json: the poster ${poster} does not exist in ${dir}`);
+    return { image };
+  }
+  if (poster == null) return { at: Math.min(POSTER_AT, Math.max(0, duration - 0.5)) };
+  if (poster >= duration) throw new Error(`episode.json: the poster is at ${poster} s, but the episode ends at ${duration} s`);
+  // The last frame starts before the end.
+  return { at: Math.min(poster, Math.max(0, duration - 0.1)) };
+}
+
 // Publish the episode in `dir` as `id` into out = { static, data }.
 // opts: { master } an existing master render to encode instead of rendering one.
 export async function publishEpisode(dir, id, out, opts = {}) {
   const { ep, presenter } = await readEpisode(dir);
   if (ep.id && ep.id !== id) console.warn(`warning: ${id}: window.__episode.id is "${ep.id}"; publishing as "${id}"`);
+  const poster = posterOf(dir, ep.duration); // before the render, which takes minutes
 
   // Master render without burned-in captions (the player shows the WebVTT track).
   let master = opts.master;
@@ -96,9 +114,7 @@ export async function publishEpisode(dir, id, out, opts = {}) {
     // whole file has loaded.
     ffmpeg(["-i", master, "-c:v", "libsvtav1", "-preset", String(PRESET), "-crf", String(CRF), "-svtav1-params", "tune=0", "-pix_fmt", "yuv420p",
       "-c:a", "libopus", "-b:a", "64k", "-ac", "1", "-cues_to_front", "1", file("webm")]);
-    // The poster frame must exist in short episodes too.
-    const posterAt = Math.min(POSTER_AT, Math.max(0, ep.duration - 0.5));
-    ffmpeg(["-ss", String(posterAt), "-i", master, "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'", "-q:v", "3", file("jpg")]);
+    ffmpeg([...(poster.image ? ["-i", poster.image] : ["-ss", String(poster.at), "-i", master]), "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'", "-q:v", "3", file("jpg")]);
     writeFileSync(file("vtt"), webVtt(ep.cues));
     const manifest = manifestOf(ep, statSync(file("webm")).size, presenter);
     writeFileSync(path.join(out.data, `${id}.json`), JSON.stringify(manifest, null, 2) + "\n");

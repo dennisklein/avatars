@@ -66,7 +66,9 @@ whatever the page showed.
 | `say`, `mood`, `lead` | | narration, as on every scene |
 
 Steps take `at` (a time reference, plus `delay`) or `after` (seconds after
-the previous step, default 0.6). Marks are those of the still on screen.
+the previous step, default 0.6). Marks are those of the still on screen. A
+mark outside the page is an error, and of one that is partly outside only the
+part inside shows, with a warning: `scroll` to it in the capture first.
 
 | Step | Does |
 | --- | --- |
@@ -74,9 +76,15 @@ the previous step, default 0.6). Marks are those of the still on screen.
 | `{ point: mark }` | move the pointer to an element |
 | `{ click: mark, then }` | move, click, and optionally change to the still `then` |
 | `{ zoom: mark, scale }` | move the camera to an element; `{ zoom: false }` shows the whole page |
-| `{ lens: mark, until, scale }` | dim the page and enlarge an element |
+| `{ lens: mark, until, scale }` | dim the page and enlarge an element; the scale is at most what shows the whole element in the window |
 
 A step may also take `sound: "done"` or `"fail"`, an accent of the music bed.
+
+With `wide: true` the captions cover the bottom of the page in landscape: one
+line of captions about a tenth of a 16:9 page, two lines a sixth, between a
+quarter and three quarters of its width. Scroll the page in the capture so
+that what matters is above that, or use the normal window, which ends above a
+line of captions.
 
 ## Geometry and tokens
 

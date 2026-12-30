@@ -8,6 +8,7 @@
 .cmp-head .icon { flex: none; width: 68px; height: 68px; border-radius: var(--av-compare-icon-radius); display: grid; place-items: center; background: var(--av-icon-bg); }
 .cmp-head .icon svg { width: 40px; height: 40px; }
 .cmp-name { font-family: var(--av-font-mono); font-size: var(--av-compare-name-size); font-weight: var(--av-font-weight-bold); color: var(--av-compare-name-color); }
+.cmp-name.text { font-family: var(--av-font-sans); }
 .cmp-row { display: flex; align-items: center; gap: 18px; padding: 20px 0; border-top: 2px solid var(--av-compare-rule); font-size: var(--av-compare-row-size); color: var(--av-compare-row-color); }
 .cmp-dot { flex: none; width: 12px; height: 12px; border-radius: var(--av-radius-circle); background: var(--av-compare-dot); }
 .cmp-col.accent .cmp-dot { background: var(--av-compare-accent); }

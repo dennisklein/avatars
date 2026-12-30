@@ -104,6 +104,14 @@ The CLI runs HyperFrames from its own dependency, never through a bare
 `npx`, with telemetry off. In an episode directory,
 `npx hyperframes preview` opens the HyperFrames studio once `vendor/` exists,
 and `npx hyperframes render --workers 1` renders on one worker.
+`npx` finds the command when npm installs HyperFrames beside the library, as
+it does for a git dependency. With the library as a `file:` dependency, npm
+leaves it in the library's own `node_modules`; name it by its path there, from
+the project's root:
+
+```bash
+node_modules/@dennisklein/avatars/node_modules/.bin/hyperframes snapshot episodes/<id> --at 41.5,42
+```
 
 ## The vendor bundle
 
@@ -151,8 +159,8 @@ line) and reports:
   cache key with the voice tool's, so it needs Python when any line is
   voiced); a failing project check, lint or snapshot.
 - **Warnings**: console warnings (cues that match several words, terminal or
-  code lines that do not fit, diagram overlaps); text cut off in a
-  node; a brand wordmark in the intro that runs under the presenter (about
+  code lines that do not fit, diagram overlaps, unknown icons); text cut off in a
+  node, with its scene and id; a brand wordmark in the intro that runs under the presenter (about
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
   contrast pairs below their minimum with this episode's tokens; fixture
@@ -230,7 +238,7 @@ off) and writes:
 | File | Contents |
 | --- | --- |
 | `<static>/<id>.webm` | AV1 (SVT-AV1, preset 10, CRF 40, visual tuning) and Opus 64 kbit/s mono in WebM, cues at the front for seeking; about 3 MB per minute |
-| `<static>/<id>.jpg` | the poster: the frame at 2.6 s (or half a second before the end of a shorter episode), 1280 px wide |
+| `<static>/<id>.jpg` | the poster: the frame at 2.6 s (or half a second before the end of a shorter episode), or the `poster` of `episode.json`, 1280 px wide |
 | `<static>/<id>.vtt` | WebVTT captions from the narration's word timings, with `&`, `<` and `>` escaped |
 | `<data>/<id>.json` | the manifest: `title`, `duration`, `length`, `bytes`, `presenter` (`name`, `disclosure`) and `chapters` (`title`, `start`, `time`) |
 

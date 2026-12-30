@@ -19,7 +19,7 @@
     if (ctx.shot === "cornerL") console.warn(`compare "${o.title || o.chapter || f.el.id}": the cornerL bubble covers the columns, which lay out for cornerR`);
     const items = [];
     const cols = specs.map((c, i) => {
-      const head = h("div", { class: "cmp-head" }, [c.icon === false ? null : ctx.icon(c.icon), h("div", { class: "cmp-name", text: c.title })]);
+      const head = h("div", { class: "cmp-head" }, [c.icon === false ? null : ctx.icon(c.icon), h("div", { class: c.code === false ? "cmp-name text" : "cmp-name", text: c.title })]);
       items.push({ spec: c, el: head, name: c.id || `column-${i + 1}` });
       const rows = (c.rows || []).map((r) => {
         const row = h("div", { class: "cmp-row" }, [h("span", { class: "cmp-dot" }), h("span", { text: r.text })]);
