@@ -290,6 +290,12 @@ describe("in a browser", { skip: SKIP }, () => {
       below: `.intro({ title: "Below", say: "a" })
         .browser({ chapter: "Page", capture: "page", say: "b", steps: [{ lens: "off", at: "b:slide" }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      typos: `.intro({ title: "Typos", say: "a" })
+        .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one" }], grid: [2, 2],
+          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1], until: "c:without" }],
+          edges: [{ from: "n", to: "k", until: "c:without" }],
+          changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
         .outro({ chapter: "Bye", say: "e" })`,
@@ -511,6 +517,21 @@ describe("in a browser", { skip: SKIP }, () => {
       const r = runCli(["check", "below", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 1, outputOf(r));
       assert.match(r.stderr, /error: page error: browser: the mark "off" of the still "first" \(240, 1200, 300, 60\) is outside the 1600x900 page/);
+    });
+
+    test("check names the scene and the node of unknown icons, cut text and until on a node", () => {
+      const r = runCli(["check", "typos", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*(canvas|effect) "Typos"/.test(l)).map((l) => l.slice(11));
+      const expected = [
+        /^console: canvas "Typos": edge "n-k" stays: until works only on changes/,
+        /^console: canvas "Typos": node "k" stays: until works only on changes/,
+        /^console: effect "Typos": unknown icon "nochange" shows as a check mark \(icons: check, cooling, /,
+        /^console: effect "Typos": unknown icon "nosuch" shows as a check mark/,
+        /^effect "Typos": text cut off in "m": "A title far too long for its node"/,
+      ];
+      assert.equal(warnings.length, expected.length, warnings.join("\n"));
+      warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

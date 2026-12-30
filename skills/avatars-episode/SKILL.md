@@ -321,7 +321,7 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `console: code …: N columns do not fit …` | `wide: true`, fewer panels, or leave out long lines (never shorten them) |
 | `console: cue "line:word" matches N words …` | the cue picked the first match; write `line:word#0` if that is right, or a longer prefix |
 | `console: diagram …: nodes … overlap`, `… reaches outside the diagram area`, `groups … overlap` | change `grid`, `pos` or `width`; with many columns, `shot: "mini"` gives the diagram the full width |
-| `text cut off in a node: …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
+| `…: text cut off in "…": …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas) or shorten the title |
 | `console: canvas …: …` | nodes overlap or an item does not fit: change `pos` or `size`; a view is too small to read: move the nodes closer together |
 | `monotony: …` | one layout stays too long or nothing changes: put another scene in between, turn a terminal into an `effect` or a `canvas`, or cue something the line names |
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |

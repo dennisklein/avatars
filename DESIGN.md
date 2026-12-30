@@ -1244,7 +1244,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), failing project checks, and without `--quick` a failing lint
   or snapshot;
 - warnings: console warnings and errors, gestures the presenter's base does
-  not list, text cut off in nodes of a diagram or a canvas, a brand wordmark in the intro
+  not list, text cut off in nodes of a diagram or a canvas (with the scene and the node's id), a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two

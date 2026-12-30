@@ -55,7 +55,7 @@
       const ht = n.text ? NODE.tall : NODE.height;
       const b = { x: area.x + ((n.pos[0] + 0.5) * area.w) / cols, y: area.y + ((n.pos[1] + 0.5) * area.h) / rows, w, h: ht };
       box[n.id] = b;
-      const node = h("div", { class: "dnode" + (n.accent ? " accent" : "") + (n.ghost ? " ghost" : ""), style: `left:${r1(b.x - w / 2)}px;top:${r1(b.y - ht / 2)}px;width:${w}px;height:${ht}px` }, [
+      const node = h("div", { class: "dnode" + (n.accent ? " accent" : "") + (n.ghost ? " ghost" : ""), "data-id": n.id, style: `left:${r1(b.x - w / 2)}px;top:${r1(b.y - ht / 2)}px;width:${w}px;height:${ht}px` }, [
         n.icon === false ? null : ctx.icon(n.icon || "nodes"),
         h("div", { class: "txt" }, [h("div", { class: "t1", text: n.title || n.id }), n.text ? h("div", { class: n.code ? "t2 code" : "t2", text: n.text }) : null]),
       ]);

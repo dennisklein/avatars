@@ -44,7 +44,7 @@
         strokes.push({ path, L: path.getTotalLength() });
       };
       const word = (x, y, cls, text, width) => {
-        const el = h("div", { class: `board-word ${cls}`, style: `left:${r1(x - width / 2)}px;top:${r1(y)}px;width:${r1(width)}px` }, [h("span", { text })]);
+        const el = h("div", { class: `board-word ${cls}`, "data-id": s.id || `item-${i + 1}`, style: `left:${r1(x - width / 2)}px;top:${r1(y)}px;width:${r1(width)}px` }, [h("span", { text })]);
         f.el.append(el);
         words.push(el);
       };

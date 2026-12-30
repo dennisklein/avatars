@@ -82,12 +82,12 @@
       const g = svg("g", { class: cls }, [path, tip, dot]);
       layer.append(g);
       const label = m.text
-        ? h("div", { class: "seq-label-at" + (box.anchor === "start" ? " left" : ""), style: `left:${r1(box.x)}px;top:${r1(box.y)}px` }, [h("span", { class: "seq-label", text: m.text })])
+        ? h("div", { class: "seq-label-at" + (box.anchor === "start" ? " left" : ""), "data-id": m.id, style: `left:${r1(box.x)}px;top:${r1(box.y)}px` }, [h("span", { class: "seq-label", text: m.text })])
         : null;
       return { m, path, tip, dot, g, label, L: path.getTotalLength() };
     });
     const heads = actors.map((a) =>
-      h("div", { class: "seq-actor" + (a.accent ? " accent" : ""), style: `left:${r1(a.x - headW / 2)}px;top:${area.y}px;width:${r1(headW)}px;height:${G.head.height}px` }, [
+      h("div", { class: "seq-actor" + (a.accent ? " accent" : ""), "data-id": a.id, style: `left:${r1(a.x - headW / 2)}px;top:${area.y}px;width:${r1(headW)}px;height:${G.head.height}px` }, [
         h("div", { class: "seq-title", text: a.title || a.id }),
         a.text ? h("div", { class: "seq-text", text: a.text }) : null,
       ])

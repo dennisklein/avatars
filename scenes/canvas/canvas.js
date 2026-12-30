@@ -71,7 +71,7 @@
       const t1 = h("div", { class: "cv-title", text: spec.title || (type === "card" ? spec.id : "") });
       const t2 = h("div", { class: "cv-text", text: spec.text || "" });
       const n = add(spec.id || `n${i}`, { kind: "node", type, spec, x, y, w, h: ht, t1, t2, head: 0 });
-      n.el = h("div", { class: `cv-node cv-${type}${spec.accent ? " accent" : ""}`, style: `left:${r2(x - w / 2)}px;top:${r2(y - ht / 2)}px;width:${w}px;height:${ht}px` });
+      n.el = h("div", { class: `cv-node cv-${type}${spec.accent ? " accent" : ""}`, "data-id": n.id, style: `left:${r2(x - w / 2)}px;top:${r2(y - ht / 2)}px;width:${w}px;height:${ht}px` });
       if (type === "card") {
         // A narrow card stacks its icon and text.
         if (ht > w * 0.6) n.el.classList.add("stack");
@@ -107,7 +107,7 @@
       it.home = node(spec.in, `item "${it.id}": in`);
       it.icon = spec.icon ? ctx.icon(spec.icon) : null;
       it.bar = spec.progress ? h("i") : null;
-      it.el = h("div", { class: `cv-item${spec.plain ? " plain" : ""}`, style: `left:${-w / 2}px;top:${-ht / 2}px;width:${w}px;height:${ht}px` });
+      it.el = h("div", { class: `cv-item${spec.plain ? " plain" : ""}`, "data-id": it.id, style: `left:${-w / 2}px;top:${-ht / 2}px;width:${w}px;height:${ht}px` });
       it.body = [it.icon, h("div", { class: "cv-txt" }, [t1, t2, it.bar ? (it.track = h("div", { class: "cv-bar" }, [it.bar])) : null])];
       return it;
     });
