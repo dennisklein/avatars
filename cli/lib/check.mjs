@@ -19,6 +19,7 @@ import { launch, openEpisode } from "./browser.mjs";
 import { groundingPages, ungrounded } from "./grounding.mjs";
 import { STEP, monotony, samplePicture } from "./monotony.mjs";
 import { prepareMusic } from "./music.mjs";
+import { posterOf } from "./publish.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
@@ -273,6 +274,11 @@ export async function checkEpisode(project, id, opts = {}) {
   }
   printTimeline(id, ep);
   if (ep.id && ep.id !== id) warnings.push(`window.__episode.id is "${ep.id}", but the episode directory is "${id}"; publish uses "${id}"`);
+  try {
+    posterOf(dir, ep.duration);
+  } catch (e) {
+    errors.push(e.message);
+  }
 
   // Narration: every script line voiced, up to date and used.
   const scriptFile = path.join(dir, "script.json");

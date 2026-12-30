@@ -14,7 +14,7 @@ import { markProblems } from "../cli/lib/capture.mjs";
 import { fontFaceProblems } from "../cli/lib/check.mjs";
 import { clearOutput, pruneStore } from "../cli/lib/gallery.mjs";
 import { loadProject, resolveEpisode } from "../cli/lib/project.mjs";
-import { webVtt } from "../cli/lib/publish.mjs";
+import { posterOf, webVtt } from "../cli/lib/publish.mjs";
 import { titleOf } from "../cli/lib/templates.mjs";
 import { DEMO, copyProject, fixture, outputOf, runCli, tempDir, walkFiles } from "./helpers.mjs";
 
@@ -212,6 +212,22 @@ describe("capture", () => {
 });
 
 describe("publish", () => {
+  test("the poster is a time or an image of episode.json, else the frame at 2.6 s", (t) => {
+    const dir = tempDir(t);
+    const poster = (v) => writeFileSync(path.join(dir, "episode.json"), JSON.stringify({ poster: v }));
+    assert.deepEqual(posterOf(dir, 60), { at: 2.6 });
+    assert.deepEqual(posterOf(dir, 2), { at: 1.5 });
+    poster(0);
+    assert.deepEqual(posterOf(dir, 60), { at: 0 });
+    poster(26.2);
+    assert.deepEqual(posterOf(dir, 60), { at: 26.2 });
+    assert.throws(() => posterOf(dir, 20), /the poster is at 26\.2 s, but the episode ends at 20 s/);
+    poster("poster.png");
+    assert.throws(() => posterOf(dir, 60), /the poster poster\.png does not exist/);
+    writeFileSync(path.join(dir, "poster.png"), "");
+    assert.deepEqual(posterOf(dir, 60), { image: path.join(dir, "poster.png") });
+  });
+
   test("WebVTT cue text escapes &, < and >, so text such as <Enter> or --> stays text", () => {
     const vtt = webVtt([
       { start: 0, end: 1.5, text: "Press <Enter> & x --> y" },

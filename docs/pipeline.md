@@ -230,7 +230,7 @@ off) and writes:
 | File | Contents |
 | --- | --- |
 | `<static>/<id>.webm` | AV1 (SVT-AV1, preset 10, CRF 40, visual tuning) and Opus 64 kbit/s mono in WebM, cues at the front for seeking; about 3 MB per minute |
-| `<static>/<id>.jpg` | the poster: the frame at 2.6 s (or half a second before the end of a shorter episode), 1280 px wide |
+| `<static>/<id>.jpg` | the poster: the frame at 2.6 s (or half a second before the end of a shorter episode), or the `poster` of `episode.json`, 1280 px wide |
 | `<static>/<id>.vtt` | WebVTT captions from the narration's word timings, with `&`, `<` and `>` escaped |
 | `<data>/<id>.json` | the manifest: `title`, `duration`, `length`, `bytes`, `presenter` (`name`, `disclosure`) and `chapters` (`title`, `start`, `time`) |
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dennisklein/avatars/core/schemas/episode.schema.json",
   "title": "episode.json",
-  "description": "Optional per-episode overrides of the project's cast, theme, format and tokens (DESIGN.md, \"Projects\").",
+  "description": "Optional per-episode overrides of the project's cast, theme, format and tokens, and the poster (DESIGN.md, \"Projects\").",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },
@@ -15,6 +15,12 @@
     "theme": { "$ref": "defs.schema.json#/$defs/id" },
     "format": { "$ref": "defs.schema.json#/$defs/id" },
     "tokens": { "$ref": "tokens.schema.json" },
+    "poster": {
+      "description": "The poster avatars publish writes: the time of a frame in seconds, or an image in the episode's directory. Default: the frame at 2.6 s.",
+      "type": ["number", "string"],
+      "minimum": 0,
+      "pattern": "\\.(png|jpe?g|webp)$"
+    },
     "music": { "$ref": "defs.schema.json#/$defs/music" }
   },
   "patternProperties": { "^_": {} },

@@ -524,6 +524,11 @@ The demo's `wardrobe` episode wears another look on the light theme:
   `portrait-1080x1920` ([Portrait videos](design-system.md#portrait-videos)).
 - `tokens` are a token tree merged over the brand's and the project's, one
   token at a time: `{ "terminal": { "cps": { "$value": 40 } } }`.
+- `poster` is the picture a player shows before the video starts: the time of
+  a frame in seconds (`"poster": 26.2`), or an image in the episode's
+  directory (`"poster": "poster.png"`) with the video's aspect ratio. Without
+  it, `publish` takes the frame at 2.6 s, which in most episodes is the
+  intro, so set it where a list shows several posters of one series.
 
 Lexicons, icons and scenes are project-wide.
 

@@ -513,10 +513,13 @@ describe("in a browser", { skip: SKIP }, () => {
       }
     });
 
-    test("check fails on a mark outside the page", () => {
-      const r = runCli(["check", "below", "--quick", "--project", root], { timeout: 180000 });
+    test("check fails on a mark outside the page, and on a poster after the end", () => {
+      const file = path.join(root, "episodes", "plain", "episode.json");
+      writeFileSync(file, JSON.stringify({ poster: 999 }));
+      const r = runCli(["check", "below", "plain", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 1, outputOf(r));
       assert.match(r.stderr, /error: page error: browser: the mark "off" of the still "first" \(240, 1200, 300, 60\) is outside the 1600x900 page/);
+      assert.match(r.stderr, /error: episode\.json: the poster is at 999 s, but the episode ends at [\d.]+ s/);
     });
 
     test("check names the scene and the node of unknown icons, cut text and until on a node", () => {

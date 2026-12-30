@@ -433,7 +433,11 @@ re-render. Voice and check them all, and look at their stills.
   positions in a column, keep terminal lines short, and keep the clip short.
 - `tokens` are design-token JSON, merged over the brand's and the project's
   one token at a time; each scene's README lists its component tokens.
-- Nothing else is allowed (a schema error); lexicons, icons and scenes are
+- `poster` is the time of a frame in seconds, or an image in the episode's
+  directory with the video's aspect ratio. Without it `publish` takes the
+  frame at 2.6 s, which is usually the intro: set it when a page lists several
+  episodes of one series.
+- Nothing else but `music` is allowed (a schema error); lexicons, icons and scenes are
   project-wide.
 
 Change colours and sizes through tokens, never with literal values in the
