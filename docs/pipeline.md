@@ -12,12 +12,22 @@ A project is a directory with `avatars.json`. This makes one from the
 template:
 
 ```bash
-npx --yes --package github:dennisklein/avatars#semver:^0.1 avatars new project my-videos
+npx --yes --package github:dennisklein/avatars#semver:^0.2 avatars new project my-videos
 ```
+
+To use a commit that has no release tag, make the project from its archive:
+
+```bash
+npx --yes --package https://codeload.github.com/dennisklein/avatars/tar.gz/<commit> avatars new project my-videos
+```
+
+`<commit>` is the full hash. Before `npm install`, replace `semver:^0.2` in the
+new project's `package.json` with that hash
+(`github:dennisklein/avatars#<commit>`).
 
 ```text
 avatars.json       cast, theme, format, brand, lexicons and icon packs
-package.json       the dependency "@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.1"
+package.json       the dependency "@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.2"
 brand/             brand.json, emblem.svg, emblem-badge.svg
 lexicon.json       pronunciations of the project's words
 episodes/<id>/     script.json, index.html, hyperframes.json, episode.json (optional)
@@ -254,7 +264,7 @@ up:
   with:
     node-version: 22
 - run: npm ci
-- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.1.0
+- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
   with:
     project: .
 ```
@@ -328,7 +338,7 @@ tag as its `package.json`:
 {
   "extraKnownMarketplaces": {
     "avatars": {
-      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.1.0" }
+      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.0" }
     }
   },
   "enabledPlugins": {

@@ -1405,7 +1405,7 @@ the build. `--videos --store DIR` adds the videos of the gallery and of
 ## Versioning
 
 Projects depend on a tag,
-`"@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.1"`; the
+`"@dennisklein/avatars": "github:dennisklein/avatars#semver:^0.2"`; the
 lockfile pins the commit. A
 change to the vocabulary, a registry or context signature, a schema or a slot
 is breaking. Changes that alter pixels or sound of existing episodes are

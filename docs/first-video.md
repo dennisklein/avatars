@@ -14,7 +14,7 @@ agent can do every step. Do them once yourself to see how the parts fit.
 ## Make a project
 
 ```bash
-npx --yes --package github:dennisklein/avatars#semver:^0.1 avatars new project my-videos
+npx --yes --package github:dennisklein/avatars#semver:^0.2 avatars new project my-videos
 cd my-videos
 npm install
 npx hyperframes browser ensure          # the browser that draws the frames

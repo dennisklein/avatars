@@ -95,7 +95,7 @@ the site must be a module itself (`hugo mod init <module path>` once):
       target = "assets"
 ```
 
-`hugo mod get github.com/dennisklein/avatars@v0.1.0` pins a release in the
+`hugo mod get github.com/dennisklein/avatars@v0.2.0` pins a release in the
 site's `go.mod`; without it, the first build records the latest release tag
 there. Only the two mounted directories reach the site.
 
