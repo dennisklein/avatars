@@ -4,7 +4,7 @@
 // and report what an author cannot see in a still: the timeline, console
 // warnings, page errors, missing files and network fetches, narration that
 // is never said, changed since it was voiced or voiced with other settings,
-// dead air, monotony (monotony.mjs), clipped diagram text, a wordmark that runs under the presenter,
+// dead air, monotony (monotony.mjs), text without time to read it (reading.mjs), clipped diagram text, a wordmark that runs under the presenter,
 // terminal and code content that is not grounded in the episode's pages,
 // the project's own checks, then lint and two stills per chapter as contact
 // sheets. Before loading it validates the project's and the episode's
@@ -21,6 +21,7 @@ import { STEP, monotony, samplePicture } from "./monotony.mjs";
 import { prepareMusic } from "./music.mjs";
 import { posterOf } from "./publish.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
+import { LOOK, reading, sampleText } from "./reading.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
 import { contrast } from "./tokens.mjs";
@@ -205,6 +206,7 @@ export async function checkEpisode(project, id, opts = {}) {
   let ep = null;
   let voiced = {};
   let samples = [];
+  let texts = [];
   const browser = await launch();
   try {
     const { page, log } = await openEpisode(browser, dir, { width: r.format.width, height: r.format.height, init: [recordPresenters] });
@@ -259,7 +261,10 @@ export async function checkEpisode(project, id, opts = {}) {
       const L = window.AVATAR_LINES || {};
       return Object.fromEntries(Object.keys(L).filter((k) => L[k] && !L[k].fixture).map((k) => [k, { text: L[k].text, hash: L[k].hash }]));
     });
-    if (ep) samples = await page.evaluate(samplePicture, STEP);
+    if (ep) {
+      samples = await page.evaluate(samplePicture, STEP);
+      texts = await page.evaluate(sampleText, LOOK);
+    }
     for (const w of log.warnings) warnings.push(`console: ${w}`);
     for (const e of log.errors) errors.push(`page error: ${e}`);
     for (const f of log.missing) if (!silent(f)) errors.push(`missing file: ${path.relative(dir, f)}`);
@@ -305,7 +310,7 @@ export async function checkEpisode(project, id, opts = {}) {
     }
   }
   for (let i = 1; i < ep.lines.length; i++) {
-    // Less the silence a scene means (a quiz's time to think).
+    // Less the silence a scene means (time to read, a quiz's time to think).
     const [from, to] = [ep.lines[i - 1].end, ep.lines[i].start];
     const meant = (ep.pauses || []).reduce((sum, p) => sum + Math.max(0, Math.min(p.end, to) - Math.max(p.start, from)), 0);
     const gap = to - from - meant;
@@ -313,6 +318,7 @@ export async function checkEpisode(project, id, opts = {}) {
   }
 
   warnings.push(...monotony(ep, samples, clock));
+  warnings.push(...reading(ep, texts, clock));
 
   // Terminal and code content must come from the pages that embed the episode.
   const grounding = project.config.grounding;

@@ -14,6 +14,7 @@ The Node test suites of the package, run with `npm test`
 | `fixture-voice.test.mjs` | fixture narration: deterministic, plausible timings, the voice tool's files, line ids it refuses |
 | `runtime.test.mjs` | runtime scripts in a Node vm: unknown moods warn and show as neutral, terminal marks |
 | `monotony.test.mjs` | `cli/lib/monotony.mjs`: long runs of one layout, its share of an episode, still pictures |
+| `reading.test.mjs` | `cli/lib/reading.mjs`: scenes that end before their text is read, typed commands, marked lines |
 | `source-rules.test.mjs` | no clocks, randomness, timers or network in runtime code; colours from tokens; SPDX lines; JSON; no project names; plugin version; `npm pack` leaves generated files out |
 | `cli.test.mjs` | exit codes and messages of the command line, `avatars new` and the titles it refuses, what `render`, `publish` and `gallery` refuse, WebVTT escaping |
 | `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |

@@ -544,7 +544,7 @@ npx avatars check first-steps           # also lint and contact sheets
 
 `check` prints the timeline and every warning and error: cues that match
 several words, terminal lines that do not fit, diagram overlaps, stale or
-unused narration, dead air, monotony, and terminal or code lines that are not on the
+unused narration, dead air, monotony, text without time to read it, and terminal or code lines that are not on the
 episode's pages. Look at the contact sheets in `episodes/<id>/snapshots/`,
 two stills per chapter, before rendering. [pipeline.md](pipeline.md) lists
 everything it checks.

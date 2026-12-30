@@ -1251,7 +1251,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two
-  lines, monotony (below), a `window.__episode.id` that differs from the directory, no page
+  lines, monotony and reading time (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
 
@@ -1262,6 +1262,15 @@ height. `check` finds the last by seeking through the page in steps of 0.5 s
 and comparing the markup of the visible scenes, so it also covers scenes of
 the project. Cursors, the drifting grid, captions and the pauses a scene means
 do not count.
+
+Reading time is found the same way, in steps of 0.25 s: the text of the
+visible scenes that is inside the page, opaque and large enough is read piece
+by piece in the order of its appearance, while it is on screen, at 0.28 s for a
+word and 14 characters of a command in a second. A scene that leaves more than
+1 s and more than 10 % of its reading time unread gives a warning. Of a
+command's output, a file or a diff with marked (or changed) lines only those
+count; `.chapter`, `.term-bar` and `.term-ff` do not. A terminal's rows are the
+children of `.term-body`, a file's `.code-line` and a diff's `.diff-row`.
 
 It prints the timeline (chapters and the start of every line) and, without
 `--quick`, runs `hyperframes lint` and writes two stills per chapter (in the
