@@ -765,7 +765,7 @@ differ. The templates take the size from the project's format.
 Icons are `icons/<pack>/<name>.svg` with `viewBox="0 0 24 24"`; the CLI keeps
 their inner markup, later packs override earlier ones, and the scenes stroke
 them with the `icon.stroke` token (`Episode.icon(name)`, an `.icon` tile;
-unknown names show `check`). Packs: `core` (`check`, `gear`, `globe`, `key`,
+unknown names show `check` and log a warning). Packs: `core` (`check`, `gear`, `globe`, `key`,
 `lock`, `user`, `warn`) and `tech` (`db`, `disk`, `docker`, `host`, `job`,
 `network`, `nodes`, `server`, `terminal`). Projects choose packs in
 `avatars.json` and may add their own in `library/icons/<pack>/`.

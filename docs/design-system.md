@@ -270,4 +270,4 @@ ones. Packs:
 
 A project adds a pack in `library/icons/<pack>/` and lists it, and a page can
 add one icon inline: `Episode.ICON_PATHS.chat = "<path d=\"…\"/>"`. Unknown
-names show `check`.
+names show `check`, and the page logs a warning.

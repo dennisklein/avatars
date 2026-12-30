@@ -219,7 +219,8 @@ Builder reference (each scene's README has its own options):
   `time(ref)`, `lineEnd(id)`, `custom(kind, o)` and `done({ tail })`.
 - Icons are the file names in the project's icon packs (`avatars.json`
   `icons`; `ls "$AV/icons/core" "$AV/icons/tech"`, plus
-  `library/icons/<pack>/`). Unknown names show `check`.
+  `library/icons/<pack>/`). Unknown names show `check` and log a
+  warning.
 
 **Real sessions and pages.** Where a real run or page exists, record it
 instead of typing it: write `recordings/<name>.json` and run

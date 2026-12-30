@@ -51,9 +51,16 @@
   // icon packs. Episodes may add their own: Episode.ICON_PATHS.chat = "<path …/>".
   const ICON_PATHS = (data.icons = data.icons || {});
 
+  const unknownIcons = new Set(); // warned about, by scene and name
+
   // An icon tile: a .icon box with the icon stroked in the icon.stroke colour.
-  // Unknown names fall back to "check".
-  function icon(name) {
+  // Unknown names fall back to "check", with a warning that names the scene.
+  function icon(name, where) {
+    const key = `${where}|${name}`;
+    if (name && !ICON_PATHS[name] && !unknownIcons.has(key)) {
+      unknownIcons.add(key);
+      console.warn(`${where ? `${where}: ` : ""}unknown icon "${name}" shows as a check mark (icons: ${Object.keys(ICON_PATHS).sort().join(", ")})`);
+    }
     const paths = ICON_PATHS[name] || ICON_PATHS.check || "";
     const stroke = A.tokens.get("icon.stroke");
     return h("div", { class: "icon", html: `<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>` });
@@ -145,6 +152,7 @@
     let shotName = null;
     let shotEnd = 0; // when the last presenter move ends
     let sceneCount = 0;
+    let building = ""; // the scene being built, as warnings name it
 
     // Layers above the scenes: presenter, name tag, captions, fade.
     function presenterFrame(role) {
@@ -387,7 +395,9 @@
     function begin(kind, o, defaults) {
       o = o || {};
       defaults = defaults || {};
-      const el = h("section", { class: `scene scene-${kind}`, id: `s${++sceneCount}-${kind}` });
+      const id = `s${++sceneCount}-${kind}`;
+      building = `${kind} "${o.title || o.chapter || id}"`;
+      const el = h("section", { class: `scene scene-${kind}`, id, "data-scene": building });
       root.insertBefore(el, frame);
       const t = P.t;
       const prev = scenes[scenes.length - 1];
@@ -487,7 +497,7 @@
       api,
       h,
       svg,
-      icon,
+      icon: (name) => icon(name, building),
       time,
       lineEnd,
       feel,

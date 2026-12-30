@@ -421,7 +421,15 @@
       // ---- the frame at t ----
       const label = el.querySelector(".chapter b");
       const title = label && label.textContent;
-      const icons = { get: (name) => ctx.icon(name).innerHTML };
+      // Every icon the picture shows, made once: an unknown name warns here.
+      const icons = new Map();
+      for (const th of [...nodes, ...items]) {
+        if (!th.icon) continue;
+        for (const c of [th, ...th.changes]) {
+          const name = (c.spec && c.spec.icon) || "nodes";
+          if (!icons.has(name)) icons.set(name, ctx.icon(name).innerHTML);
+        }
+      }
       // The state of a thing at t: its texts and icon, dimming and swelling.
       function look(th, t) {
         let pop = 0;
