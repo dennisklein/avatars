@@ -26,6 +26,16 @@ export function shownAddress(url) {
   return `${u.host}${u.pathname === "/" ? "" : u.pathname}`;
 }
 
+// Marks a still does not show whole: messages for marks outside its viewport.
+export function markProblems(id, marks, [width, height]) {
+  return Object.entries(marks).flatMap(([name, [x, y, w, h]]) => {
+    const over = Math.max(-x, -y, x + w - width, y + h - height);
+    if (over <= 2) return []; // a border or rounding
+    const outside = x >= width || y >= height || x + w <= 0 || y + h <= 0;
+    return [`the mark "${name}" of "${id}" (${[x, y, w, h].join(", ")}) is ${outside ? "" : "partly "}outside the ${width}x${height} viewport; scroll to it first, or make the viewport larger`];
+  });
+}
+
 async function rects(page, marks) {
   const out = {};
   for (const [name, selector] of Object.entries(marks || {})) {
@@ -102,6 +112,7 @@ export async function capture(project, dir, name, spec) {
           shots[id] = { images, every, marks, address };
         }
         console.log(`  ${id}: ${shots[id].images.length} still${shots[id].images.length > 1 ? "s" : ""}`);
+        for (const p of markProblems(id, marks, viewport)) console.warn(`  warning: ${p}`);
       } catch (e) {
         throw new Error(`capture ${name}, step ${i + 1} (${JSON.stringify(step)}): ${e.message}`);
       }

@@ -3,13 +3,14 @@
 // The command line (cli/avatars.mjs): exit codes and messages of usage
 // errors and failures, `avatars new` with the package's templates, what
 // render, publish and gallery refuse before they open a browser, the
-// gallery's output and store housekeeping, and the WebVTT captions of
-// publish. Commands that load pages are covered by
+// gallery's output and store housekeeping, the marks that capture warns
+// about, and the poster and WebVTT captions of publish. Commands that load pages are covered by
 // browser.test.mjs.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { markProblems } from "../cli/lib/capture.mjs";
 import { fontFaceProblems } from "../cli/lib/check.mjs";
 import { clearOutput, pruneStore } from "../cli/lib/gallery.mjs";
 import { loadProject, resolveEpisode } from "../cli/lib/project.mjs";
@@ -197,6 +198,16 @@ describe("gallery housekeeping", () => {
     }
     pruneStore(store, new Set(["gallery-midnight-tour-fedcba9876543210"]));
     assert.deepEqual(readdirSync(store).sort(), ["gallery-midnight-tour-fedcba9876543210", "tour-0123456789abcdef"]);
+  });
+});
+
+describe("capture", () => {
+  test("marks outside the viewport are named, a pixel over the edge is not", () => {
+    const marks = { in: [0, 0, 1600, 900], border: [-1, 0, 1602, 40], low: [240, 1200, 300, 60], cut: [240, 880, 300, 60] };
+    assert.deepEqual(markProblems("first", marks, [1600, 900]), [
+      'the mark "low" of "first" (240, 1200, 300, 60) is outside the 1600x900 viewport; scroll to it first, or make the viewport larger',
+      'the mark "cut" of "first" (240, 880, 300, 60) is partly outside the 1600x900 viewport; scroll to it first, or make the viewport larger',
+    ]);
   });
 });
 
