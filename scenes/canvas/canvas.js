@@ -91,6 +91,9 @@
       return n;
     });
     if (!nodes.length) fail("no nodes");
+    // Changes end with `until`; the things themselves stay.
+    for (const [kind, specs] of [["node", o.nodes], ["edge", o.edges], ["item", o.items]])
+      for (const s of list(specs)) if (s.until != null) warn(`${kind} "${s.id || (kind === "edge" ? `${s.from}-${s.to}` : s.title)}" stays: until works only on changes; dim it with a change to state "off"`);
     nodes.forEach((a, i) => {
       for (const b of nodes.slice(i + 1)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) warn(`nodes "${a.id}" and "${b.id}" overlap; move them apart (pos) or make them smaller (size)`);
     });
