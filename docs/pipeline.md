@@ -104,6 +104,14 @@ The CLI runs HyperFrames from its own dependency, never through a bare
 `npx`, with telemetry off. In an episode directory,
 `npx hyperframes preview` opens the HyperFrames studio once `vendor/` exists,
 and `npx hyperframes render --workers 1` renders on one worker.
+`npx` finds the command when npm installs HyperFrames beside the library, as
+it does for a git dependency. With the library as a `file:` dependency, npm
+leaves it in the library's own `node_modules`; name it by its path there, from
+the project's root:
+
+```bash
+node_modules/@dennisklein/avatars/node_modules/.bin/hyperframes snapshot episodes/<id> --at 41.5,42
+```
 
 ## The vendor bundle
 

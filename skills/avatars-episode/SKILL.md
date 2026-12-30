@@ -352,6 +352,9 @@ timeline names, run inside the episode directory:
 npx hyperframes snapshot --no-end --describe false -o snapshots/extra --at 41.5,42,42.5
 ```
 
+If `npx` does not find the command (the library is a `file:` dependency), run
+`"$AV/node_modules/.bin/hyperframes"` in place of `npx hyperframes`.
+
 ### 9. Render and review
 
 ```bash
