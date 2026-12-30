@@ -180,6 +180,7 @@
         { cmd: "npx avatars voice first-steps", at: "chk1:real" },
         { ff: "⏩ fast-forward", at: "chk1:skip" },
         { out: VOICE, after: 1.2 },
+        { mark: "2.37s", after: 0.4, until: "chk2:prints" },
         { cmd: "npx avatars check first-steps --quick", at: "chk2:check" },
         { out: CHECK, at: "chk2:prints" },
         { mark: "0 errors, 0 warnings", at: "chk3:Zero#0" },
