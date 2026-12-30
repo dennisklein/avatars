@@ -69,6 +69,21 @@ there from the start.
 - A **terminal** (`terminal: { title, steps, prompt, cps }`, with the steps of
   the [terminal scene](../terminal/README.md)) shows items at its bottom.
 
+Texts stay on one line, and `avatars check` warns about one that is cut off.
+About so many characters fit, with the default tokens:
+
+| Thing | Title | Text | At the default width |
+| --- | --- | --- | --- |
+| card, `w` px wide | (`w` − 124) / 14 | (`w` − 124) / 12 | 320 px: 14 and 16 |
+| card without an icon | (`w` − 50) / 14 | (`w` − 50) / 12 | 320 px: 19 and 22 |
+| stacked card | (`w` − 26) / 14 | (`w` − 26) / 12 | |
+| item | (`w` − 46) / 17 | (`w` − 46) / 12 | 280 px: 13 and 19 |
+| item with an icon | (`w` − 106) / 17 | (`w` − 106) / 12 | 280 px: 10 and 14 |
+
+The title and the text above a place or a terminal share one line: 21 px for
+each character of the title and 12 px for each of the text, plus 30 px. So
+"submitter" with "you log in" needs a place of about 340 px.
+
 ### Changes
 
 `state` is `accent`, `info`, `ok`, `warn`, `danger` or `off` (dimmed) and lasts

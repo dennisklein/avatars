@@ -80,6 +80,12 @@ part inside shows, with a warning: `scroll` to it in the capture first.
 
 A step may also take `sound: "done"` or `"fail"`, an accent of the music bed.
 
+With `wide: true` the captions cover the bottom of the page in landscape: one
+line of captions about a tenth of a 16:9 page, two lines a sixth, between a
+quarter and three quarters of its width. Scroll the page in the capture so
+that what matters is above that, or use the normal window, which ends above a
+line of captions.
+
 ## Geometry and tokens
 
 `format.json` `scenes.browser`: the `normal` and `wide` rectangles; the
