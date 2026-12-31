@@ -5,6 +5,10 @@ look, and moved by the performer. This guide explains the layers from the
 bottom up and how to add a look, a part or an avatar. [DESIGN.md](../DESIGN.md)
 ("Performer and pose" to "Avatars and looks") has the exact contracts.
 
+The commands below are those of the library's repository. In a project, write
+`npx avatars …` for `node cli/avatars.mjs …`; `examples/demo`, a complete
+project, is only in the repository.
+
 ```text
 narration timings, moods, gaze, gestures
         │

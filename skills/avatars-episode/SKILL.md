@@ -7,16 +7,22 @@ description: Make or update a tutorial video episode with the avatars library (e
 
 An episode is a short screencast and slideshow hybrid presented by an avatar,
 the cast's `host`. It lives in `episodes/<id>/` of a project, the directory
-with `avatars.json`. Only these files are written by hand:
+with `avatars.json` ("New project" below makes one). Only these files are
+written by hand:
 
 - `script.json`: the narration, one entry per line: `{ "id", "text" }`.
 - `index.html`: the composition, a chain of scene calls on the Episode
   builder.
 - `episode.json` (optional): per-episode overrides of cast, theme, format and
   tokens.
+- `recordings/<name>.json` and `captures/<name>.json` (optional): what
+  `avatars record` runs in a shell and `avatars capture` does in a browser.
+- pictures that a `gallery`, a poster or a page shows (optional).
 
-`hyperframes.json` comes from the template and stays as it is. Everything
-else is generated and git-ignored: `vendor/` (the library bundle),
+`hyperframes.json` comes from the template and stays as it is. A recording's
+`recordings/<name>.cast` and a capture's `captures/<name>/` are generated, but
+they are part of the episode and committed, because they show one real run.
+Everything else is generated and git-ignored: `vendor/` (the library bundle),
 `assets/voice/` (narration audio and timings), `snapshots/`, `renders/` and
 the publish directories. Rendered files are never committed.
 
@@ -68,6 +74,39 @@ names another one. `AVATARS_VOICE_CACHE` points at a model set up elsewhere
 `npx avatars fixture-voice <id>` writes narration with plausible timings and
 no audio: enough for layout work and `check`, not for a render. It replaces
 voiced timings, so the next `voice` run voices every line again.
+
+## New project
+
+Only where there is no `avatars.json` yet. `npm install` stands in for `npm ci`
+of "Setup" the first time, because it writes `package-lock.json`, which you
+commit:
+
+```bash
+npx --yes --package github:dennisklein/avatars#semver:^0.2 avatars new project <dir> --title "<Title>"
+cd <dir>
+npm install
+npx avatars validate           # names what is still a placeholder
+```
+
+For a commit without a release, name its archive, `--package
+https://codeload.github.com/dennisklein/avatars/tar.gz/<full hash>`, and put the
+hash in place of `semver:^0.2` in the new `package.json` before `npm install`.
+
+Then make it the project's own, before the first render:
+
+- `brand/brand.json`: `wordmark` (the large word of the intro, about five
+  characters), `tagline`, `role` (on the presenter's name tag), `links` (on the
+  outro) and `tokens`, such as `color.accent` with `color.accent-strong` (deeper)
+  and `color.accent-soft` (text and thin lines). The template has placeholders
+  ("brand", "example.org/docs"); `validate` and `check` warn while they are there.
+- `brand/emblem.svg` and `emblem-badge.svg`: the project's mark, self-contained
+  SVG with a `viewBox`.
+- `avatars.json`: the cast's look, the theme, and `grounding` and `publish`
+  where the project has docs.
+- `episodes/hello/` is an example that introduces the presenter: keep it as a
+  model or delete it.
+
+Ask the user for the name, the links and the mark; do not invent them.
 
 ## New episode
 
@@ -202,7 +241,8 @@ duration source. Load nothing from the network; everything comes from
 
 Builder reference (each scene's README has its own options):
 
-- Every scene takes `chapter` (listed under the player, shown top left),
+- Every scene takes `chapter` (listed under the player and shown top left,
+  except in the intro, the talk and the outro, which have no label),
   `label` (on-screen text if it should differ), `transition` (`push`, `iris`,
   `blur`), `transitionDur`, `shot` (`hidden`, `hero`, `full`, `left`,
   `cornerR`, `cornerL`, `mini`) and `lead` (seconds before the narration
@@ -234,7 +274,7 @@ at the result for secrets before you commit it. The scene READMEs have the
 formats. `effect` and a `canvas` terminal take `recording` too. A command that
 draws its progress gets `show: "end"` on its `run` step, so only the result
 shows, in a larger font; `recording` on a `run` step plays another recording in
-the same window. `"music": true` in `avatars.json` or `episode.json` adds the music
+the same window. The title of a recording is the title of its window. `"music": true` in `avatars.json` or `episode.json` adds the music
 bed.
 
 ### 5. Acting
@@ -327,8 +367,15 @@ below. Fix all of them, and resolve every warning or say why it stays:
 | `console: code …: N columns do not fit …` | `wide: true`, fewer panels, or leave out long lines (never shorten them) |
 | `console: cue "line:word" matches N words …` | the cue picked the first match; write `line:word#0` if that is right, or a longer prefix |
 | `console: diagram …: nodes … overlap`, `… reaches outside the diagram area`, `groups … overlap` | change `grid`, `pos` or `width`; with many columns, `shot: "mini"` gives the diagram the full width |
+| `…: the title takes too many lines …`, `… runs off the page …`, `the labels below the chart run into each other …`, `the presenter covers a part of the columns …` | shorten the text the message names, or show less in the scene |
 | `…: text cut off in "…": …` | widen the node (`width` in a diagram, where 260 px fit about 11 characters; `size` on a canvas), give a gallery fewer `cols`, or shorten the title |
 | `console: canvas …: …` | nodes overlap or an item does not fit: change `pos` or `size`; a view is too small to read: move the nodes closer together |
+| `… comes at N s, but the scene ends at M s …` | nobody sees it: give it an earlier cue, make a slow command before it faster (`maxReal`, `show: "end"`), or add `read` to the scene's last line |
+| `… is still going on when the scene ends …` | the end of an output, a typed command or a move is lost: the same remedies |
+| `… the label "…" of the edge … covers something …` | shorten the label, or give the two nodes more room |
+| `… still has the placeholder …` | write the project's own wordmark, tagline and links in `brand.json` |
+| `… sets the palette role …`, `… the option …`, `… the token … which nothing uses` | a typing error in a look, a cast entry or `tokens`: the message lists the right names |
+| `the scene "…" in library/scenes/ is not listed …` | add its id to `"scenes"` in `avatars.json` |
 | `monotony: …` | one layout stays too long or nothing changes: put another scene in between, turn a terminal into an `effect` or a `canvas`, or cue something the line names |
 | `wordmark "…" runs under the presenter …` | the brand's `wordmark` is too long for the intro (about five characters fit at the default size): shorten it in `brand.json`, or set a smaller `intro.wordmark-size` in the brand's `tokens` |
 | `command not on the episode's pages …`, `output line not on …`, `line of <file> not on …` | copy it from the page: the episode is wrong, not the page. If the page is wrong, fix the page in the same change |
@@ -383,8 +430,11 @@ sound flat. Follow the project's review rules.
 
 ### 10. Commit
 
-Commit `script.json`, `index.html`, `hyperframes.json` and `episode.json` if
-there is one; `git status` must not list `vendor/`, `assets/voice/`,
+Commit `script.json`, `index.html`, `hyperframes.json` and, where the episode
+has them, `episode.json`, its pictures, `recordings/` (`<name>.json` and
+`<name>.cast`) and `captures/` (`<name>.json` and the stills in `<name>/`).
+Without the `.cast` file and the stills, another checkout cannot build the
+episode. `git status` must not list `vendor/`, `assets/voice/`,
 `snapshots/` or renders. Lexicon entries and project library changes
 (scenes, avatars, checks) get their own commits. Follow the project's commit
 and pull request conventions.
@@ -491,6 +541,9 @@ registers a builder method and gets the scene context:
   A.scenes.register("table", function table(ctx, o) {
     const { tl, h } = ctx;
     const f = ctx.slideFrame("table", o); // chapter label, title, corner shot
+    // Warn about typing errors in the options.
+    Scenes.checkOptions(ctx, "the scene", o, [...Scenes.SCENE_OPTIONS, "rows"]);
+    (o.rows || []).forEach((r, i) => Scenes.checkOptions(ctx, `row ${i + 1}`, r, ["cells", "at"]));
     const rows = (o.rows || []).map((r) => h("tr", {}, r.cells.map((c) => h("td", { text: c }))));
     f.el.append(h("table", { class: "table" }, rows));
     for (const r of rows) tl.set(r, { opacity: 0 }, 0);
@@ -550,6 +603,7 @@ skill).
 | `page error: diagram …: reveal "x" matches nothing in its svg` | the selector must match an element inside the diagram's `svg` |
 | `page error: code: mark "…" matches no line` | the mark's `text` must occur in a line of the panel, or `line` must exist |
 | `page error: unknown shot …`, `unknown transition …` | see the builder reference in step 4 |
+| `page error: … is not a function` | the builder has no such scene: a typing error, or a project scene that is not in `"scenes"` of `avatars.json` |
 | `page error: token "x" is not defined` | a custom scene or override names a token the episode lacks; look it up in `vendor/avatars.css` |
 | `the page head lacks the @font-face rule of theme …`, `declares @font-face …, which theme … does not have` | paste the rules `check` prints into the head's `<style>` |
 | `<file>: …: unknown key "x"` and other schema messages | fix the manifest the message names |

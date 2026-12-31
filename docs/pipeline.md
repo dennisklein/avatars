@@ -70,7 +70,7 @@ for failures and 2 for usage errors, and `npx avatars help` prints the usage.
 | `vendor ID…` | writes `episodes/<id>/vendor/` |
 | `voice ID… [--force]` | voices `script.json` into `assets/voice/`, cached per line |
 | `voice-setup` | downloads and prepares the voice model of every engine the cast's presets use |
-| `phonemes ID… [--flagged]` | each word's phonemes, their source and flags; `--flagged` only risky words |
+| `phonemes ID… [--flagged]` | each word's phonemes, their source and flags; and the lines that say it; `--flagged` only risky words |
 | `fixture-voice ID…` | timing files with made-up timings and no audio, for `check` and layout work |
 | `record ID [NAME…]` | runs `recordings/<name>.json` for real and writes `<name>.cast` |
 | `capture ID [NAME…]` | drives a browser through `captures/<name>.json` and keeps stills |
@@ -81,7 +81,7 @@ for failures and 2 for usage errors, and `npx avatars help` prints the usage.
 | `publish ID… [--static DIR] [--data DIR]` | the files a docs site serves, below under "Publishing" |
 | `hash ID…` | prints `<id>-<hash>`, the render hash |
 | `ci ID… --store DIR [--used FILE]` | renders what the store lacks, then publishes from the store |
-| `validate` | checks every manifest of the package and the project against its schema |
+| `validate` | checks every manifest of the package and the project: its schema, and that the scenes, looks, parts, packs, presets and tokens it names exist; warns about names without effect, such as a typing error in a palette role |
 | `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, the demo videos ([gallery/README.md](../gallery/README.md)); replaces `DIR/avatars/`, `DIR/live/` and `DIR/episodes/`, and refuses to when they hold files it did not write |
 | `sheet AVATAR [--look L] [--mode M] [--theme T] -o PNG` | one avatar sheet ([avatars.md](avatars.md)) |
 
@@ -160,7 +160,8 @@ line) and reports:
   voiced); a failing project check, lint or snapshot.
 - **Warnings**: console warnings (cues that match several words, terminal or
   code lines that do not fit, diagram overlaps, unknown icons and
-  options); text cut off in a
+  options, a command or an item that comes after its scene has ended, an edge
+  label without a free place); names that have no effect, as `validate` warns; slide title that runs into the picture, labels that run off the page, columns under the presenter; text cut off in a
   node or below a gallery's picture, with its scene and id; a chat message taller than its window; a brand wordmark in the intro that runs under the presenter (about
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
@@ -316,7 +317,7 @@ and one that renders the episodes in parallel jobs, one per matrix entry.
 
 The library's own workflows are `.github/workflows/ci.yml` (Node and Python
 tests, schema validation, REUSE, and a quick check of the demo episodes with
-fixture narration) and `gallery.yml` (the [documentation site](../site/README.md)
+fixture narration) and `gallery.yml` (the [documentation site](https://github.com/dennisklein/avatars/blob/main/site/README.md)
 with the demo videos, voiced and rendered in CI, on GitHub Pages). `.github/dependabot.yml` proposes
 weekly updates of the actions' SHA pins, the npm packages and the voice
 tool's packages, each a week after its release; updates of HyperFrames, GSAP,

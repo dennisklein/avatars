@@ -77,7 +77,7 @@ or in `script.json`. The cast entry wins, then the script, then the avatar's
 
 ```bash
 AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-python3 "$AV/voice/avatar_voice.py" samples -o renders/voice-samples --voices "$AV/avatars/sindy/voice.json"
+"${AVATARS_PYTHON:-python3}" "$AV/voice/avatar_voice.py" samples -o renders/voice-samples --voices "$AV/avatars/sindy/voice.json"
 ```
 
 ## Lexicons
@@ -109,11 +109,12 @@ would say the same way belongs in a library pack, which is a library change.
 
 ```bash
 npx avatars phonemes first-steps                      # every word of the episode
-python3 "$AV/voice/avatar_voice.py" phonemes "system control"   # any text, no lexicons
+"${AVATARS_PYTHON:-python3}" "$AV/voice/avatar_voice.py" phonemes "system control"   # any text, no lexicons
 ```
 
-Each row shows the word, its phonemes, their source (`lexicon` or `espeak`)
-and flags: `acronym`, `plural-lost`, `digits`, `symbols`, `jargon`, `silent`.
+Each row shows the word, its phonemes, their source (`lexicon` or `espeak`),
+flags (`acronym`, `plural-lost`, `digits`, `symbols`, `jargon`, `silent`) and the
+ids of the lines that say it.
 A project entry is said as written by every voice; spell it for the avatar
 that speaks most, or give an episode with another avatar its own wording.
 Build a new entry from pieces the tool prints for words that sound right, and

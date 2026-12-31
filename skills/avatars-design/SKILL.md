@@ -16,7 +16,8 @@ Read first:
   the part and scene contexts, tokens, manifests, versioning. Where it and
   the code differ, the code is right unless it is clearly a bug; fix the
   document in the same change.
-- `CLAUDE.md`: commands, rules and commit conventions.
+- `CLAUDE.md`: commands, rules and commit conventions (in the library's
+  repository; in a project, the project's own).
 - The neighbours of what you change: an existing part, look, theme, scene or
   avatar is the best template, and `core/schemas/` says what each manifest
   may hold.
@@ -26,8 +27,8 @@ directory (`library/avatars/<id>/`, `library/parts/<category>/<name>/`,
 `library/rigs/svg/bases/<id>/`, `library/scenes/<id>/`,
 `library/themes/<id>/`, `library/formats/<id>/`, `library/icons/<pack>/`,
 `library/lexicons/<lang>/<pack>.json`). Ids resolve there first, then in the
-package. Everything below applies there too, with `npx avatars …` instead of
-`node cli/avatars.mjs …`.
+package. The rules and formats below apply there too; the steps differ, see
+"In a project".
 
 ## Rules
 
@@ -44,6 +45,42 @@ package. Everything below applies there too, with `npx avatars …` instead of
   `var(--av-…)`, scripts `Avatars.tokens`. Parts paint with palette roles.
 - Every source file starts with the SPDX lines from `DESIGN.md`; JSON, SVG
   and Markdown carry none (`REUSE.toml` covers them).
+
+## In a project
+
+The installed package is read-only, and it has no tests, no `CLAUDE.md`, no
+`examples/` and no gallery script. So, in a project:
+
+```bash
+AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
+ls "$AV"            # DESIGN.md, core/schemas/, scenes/, parts/, avatars/, themes/: read here
+```
+
+| To add | Write | Then |
+| --- | --- | --- |
+| a look of a library avatar | `library/avatars/sindy/looks/<name>.json`, that one file; everything else of Sindy stays in the package | `"look": "<name>"` in the cast of `avatars.json` or `episode.json`. Leave `CHARACTER.md` alone |
+| a part | `library/parts/<category>/<name>/part.json` and `part.js` | a look that wears it |
+| a scene | `library/scenes/<id>/<id>.js`, and `<id>.css`, `tokens.json`, `README.md` if it needs them | `"scenes": ["<id>"]` in `avatars.json`; without that the page fails with "… is not a function". The id is lowercase, with dashes (`big-number`); the builder in its script is camel case (`bigNumber`). `BUILTIN_SCENES` is for the library alone |
+| an avatar | `library/avatars/<id>/` with all of its files | `"avatar": "<id>"` in the cast |
+| a theme, a format | `library/themes/<id>/`, `library/formats/<id>/` | `"theme"`, `"format"`; a theme's `@font-face` rules go in every page head (`check` prints them) |
+| an icon, a lexicon pack | `library/icons/<pack>/<name>.svg`, `library/lexicons/<lang>/<pack>.json` | `"icons"`, `"lexicons"` in `avatars.json` |
+
+An id that the package has too replaces the package's one in this project, so
+give yours another name unless that is what you want.
+
+Check it with these, which take the place of the commands under "Verify":
+
+```bash
+npx avatars validate                                   # manifests, and that every name in them exists
+npx avatars sheet sindy --look <name> -o renders/look.png  # a look or a part; --theme daylight for the other theme
+npx avatars check <episode>                            # an episode that uses the scene or the look: warnings, stills
+node "$AV/cli/tools/frame-diff.mjs" <episode>          # a scene or a part: the frames do not depend on the order
+npx avatars hash --all                                 # before and after: which episodes render again
+```
+
+A scene that no episode uses yet needs one for the check: `npx avatars new
+episode try-<id>`, then `fixture-voice`, and delete it afterwards. Look at the
+stills and the sheets as "Verify" says.
 
 ## An avatar
 
@@ -171,8 +208,10 @@ to a look (or a look in a scratch project's `library/`) to see it.
 drawing order after the identity), `colourways` (`{ part id: colourway }`),
 `palette` (role overrides; token references such as `{color.accent}` make
 the look follow the brand) and `options` (`{ part id: { option: value } }`).
-Add it to the looks table in `CHARACTER.md` and render its sheets in every
-theme.
+`palette` takes only roles that the worn parts paint with (`roles` in their
+`part.json`), and `options` only what they list; `validate` and `check` warn
+about others. In the library, add the look to the looks table in
+`CHARACTER.md`. Render its sheets in every theme.
 
 ## A theme
 
@@ -227,9 +266,27 @@ in both.
 ## A scene
 
 `scenes/<id>/` holds `<id>.js`, `<id>.css`, `tokens.json` and `README.md`.
-Add the id to `BUILTIN_SCENES` in `cli/lib/project.mjs` (the bundle loads
-scenes in that order, then the project's) and to the library scenes in
-`DESIGN.md`.
+In the library, add the id to `BUILTIN_SCENES` in `cli/lib/project.mjs` (the
+bundle loads scenes in that order, then the project's) and to the library
+scenes in `DESIGN.md`; in a project, to `"scenes"` in `avatars.json`.
+
+```js
+(function (global) {
+  "use strict";
+  const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
+
+  A.scenes.register("bigNumber", function bigNumber(ctx, o) {
+    const f = ctx.slideFrame("bigNumber", o); // section, chapter label, title, corner shot
+    // A typing error in an option is a warning, not a scene without it.
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "value", "unit", "at"]);
+    const el = ctx.h("div", { class: "big-number" }, [ctx.h("b", { text: o.value }), ctx.h("span", { text: o.unit || "" })]);
+    f.el.append(el);
+    f.narrate(); // waits o.lead, says o.say; times that name words come after it
+    S.enter(ctx.tl, el, ctx.due(o.at != null ? o.at : f.t + 1, "the number"));
+  });
+})(typeof window !== "undefined" ? window : globalThis);
+```
 
 - `Avatars.scenes.register(name, build)` makes `name` a method of every
   builder; `build(ctx, o)` lays out the scene and returns nothing. Builder
@@ -241,6 +298,13 @@ scenes in that order, then the project's) and to the library scenes in
   chapter) and `slideFrame(kind, o)` gives slide layouts the chapter label,
   title, corner shot, narration and cue timing. Ask for shots, moods,
   glances and gestures by name, never for a particular avatar.
+- Check the options: `Scenes.checkOptions(ctx, what, spec, known)` for the
+  scene and for each thing in its lists, after `begin` or `slideFrame`.
+- Resolve the time of what appears with `f.cue(item, i)` or `ctx.due(at,
+  what)` instead of `ctx.time(at)`: they warn when it comes after the end of
+  the scene.
+- A label on a line stands where `Scenes.placeLabel` puts it, so that it does
+  not hide the line (`core/labels.js`).
 - Presenter moves (`setShot`) never start before the previous move ends,
   and the frame cuts to `hidden`. Give your own `to` tweens on one target
   the same rule (start no earlier than the previous one's end): a `to`
@@ -278,10 +342,12 @@ tool's `phonemes` (`avatars-voice` skill).
 
 ## Verify
 
+In the library's repository ("In a project" has the commands for a project):
+
 ```bash
 npm test                                   # Node suites
 npm run test:voice                         # the voice tool, no model needed
-node cli/avatars.mjs validate              # every manifest, ids against locations, named files
+node cli/avatars.mjs validate              # every manifest, and that the names in it exist
 node cli/avatars.mjs sheet <avatar> --look <look> --mode expr -o renders/sheets/<avatar>-expr.png
 node cli/avatars.mjs sheet <avatar> --mode visemes -o renders/sheets/<avatar>-visemes.png
 node cli/avatars.mjs sheet <avatar> --mode gaze -o renders/sheets/<avatar>-gaze.png
