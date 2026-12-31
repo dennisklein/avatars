@@ -24,7 +24,7 @@ import { publishEpisode } from "./lib/publish.mjs";
 import { hyperframes, python, run } from "./lib/run.mjs";
 import { SHEET_MODES, renderSheet } from "./lib/sheet.mjs";
 import { UNSAFE_CHARS, isSafeText, newEpisode, newProject } from "./lib/templates.mjs";
-import { packageManifests, projectManifests, uniqueItems, validateData, validateItems } from "./lib/validate.mjs";
+import { packageManifests, projectManifests, uniqueItems, validateData, validateItems, validateNames } from "./lib/validate.mjs";
 import { refreshVendor } from "./lib/vendor.mjs";
 import { castVoiceFiles, narrationProblem, phonemes, voiceEpisode, voiceSetup } from "./lib/voice.mjs";
 
@@ -51,7 +51,8 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
                                        web video (AV1, Opus), poster, WebVTT, manifest
   hash ID...                           the render hash, as <id>-<hash>
   ci ID... --store DIR [--used FILE]   render on a cache miss, then publish
-  validate                             schema validation of every manifest
+  validate                             every manifest: its schema, and that the
+                                       names in it exist
   gallery --out DIR [--theme T] [--videos [--store DIR]]
                                        avatar sheets, demo contact sheets and videos
   sheet AVATAR [--look L] [--mode expr|visemes|gaze|gestures|big] [--theme T] -o PNG
@@ -200,8 +201,17 @@ async function main(argv) {
       if (project) items.push(...projectManifests(project));
       const list = uniqueItems(items);
       const problems = validateItems(list);
+      const bad = new Set(problems.map((p) => p.file));
+      const warnings = [];
+      for (const p of [null, ...(isFile(path.join(DEMO, "avatars.json")) ? [loadProject(DEMO)] : []), ...(project && project.root !== DEMO ? [project] : [])]) {
+        const names = validateNames(p, bad);
+        problems.push(...names.problems);
+        warnings.push(...names.warnings);
+      }
       for (const p of problems) console.error(`${shownPath(p.file)}: ${p.message}`);
-      console.log(`validate: ${list.length} files, ${problems.length} ${problems.length === 1 ? "problem" : "problems"}`);
+      for (const w of warnings) console.error(`${shownPath(w.file)}: warning: ${w.message}`);
+      const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
+      console.log(`validate: ${n(list.length, "file")}, ${n(problems.length, "problem")}${warnings.length ? `, ${n(warnings.length, "warning")}` : ""}`);
       return problems.length ? 1 : 0;
     }
     case "sheet": {
@@ -296,6 +306,12 @@ async function main(argv) {
   if (failed) throw new Error(`${failed} of ${ids.length} ${ids.length === 1 ? "episode" : "episodes"} failed the check`);
   return 0;
 }
+
+// The reader of a pipe has seen enough, as in "avatars check … | head".
+process.stdout.on("error", (e) => {
+  // The work goes on, so that the exit code is right.
+  if (e.code !== "EPIPE") throw e;
+});
 
 main(process.argv.slice(2)).then(
   (code) => process.exit(code),

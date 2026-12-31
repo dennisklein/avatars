@@ -3,7 +3,7 @@
   "wordmark": "demo",
   "tagline": "SHOW · AND · TELL",
   "role": "your demo guide",
-  "links": [["Docs", "example.org/docs"], ["Code", "example.org/code"]],
+  "links": [["Docs", "demo.example.org"], ["Code", "demo.example.org/code"]],
   "marks": { "emblem": "emblem.svg", "badge": "emblem-badge.svg" },
   "tokens": {}
 }

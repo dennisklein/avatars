@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readCast } from "./asciicast.mjs";
-import { compile, parseColor, resolveRef } from "./tokens.mjs";
+import { compile, cssName, flatten, parseColor, resolveRef } from "./tokens.mjs";
 
 export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
@@ -40,6 +40,9 @@ const DEFAULTS = {
   checks: [],
   publish: { static: "publish", data: "publish" },
 };
+
+// This package as a project of its own, for its avatars and looks.
+export const packageProject = () => ({ root: PKG, file: path.join(PKG, "avatars.json"), config: DEFAULTS, lib: path.join(PKG, "library"), pkg: PKG, episodesDir: "", rendersDir: "" });
 
 export function readJson(file) {
   try {
@@ -171,6 +174,32 @@ function partDir(id, avatarId) {
   return `avatars/${scope}/parts/${name}`;
 }
 
+// Names of palette roles, options and colourways that have no effect, such as
+// typing errors: a look and a cast entry may only set what the worn parts have.
+// `spec` is the look or the cast entry, `who` names it in the messages.
+function unusedNames(who, spec, metas) {
+  const out = [];
+  const worn = new Map(metas.map((m) => [m.id, m]));
+  const roles = [...new Set(metas.flatMap((m) => m.roles || []))];
+  const near = (role) => {
+    const group = roles.filter((r) => r.split(".")[0] === role.split(".")[0]);
+    return (group.length ? group : [...new Set(roles.map((r) => `${r.split(".")[0]}.*`))]).sort().join(", ");
+  };
+  for (const role of Object.keys(spec.palette || {})) {
+    if (!roles.includes(role)) out.push(`${who} sets the palette role "${role}", which no part it wears paints with (${near(role)})`);
+  }
+  for (const id of Object.keys(spec.colourways || {})) if (!worn.has(id)) out.push(`${who} picks a colourway of the part "${id}", which it does not wear`);
+  for (const [id, options] of Object.entries(spec.options || {})) {
+    if (!worn.has(id)) {
+      out.push(`${who} sets options of the part "${id}", which is not worn`);
+      continue;
+    }
+    const known = Object.keys(worn.get(id).options || {});
+    for (const name of Object.keys(options || {})) if (!known.includes(name)) out.push(`${who} sets the option "${name}" of the part "${id}", which has ${known.length ? `the options ${known.join(", ")}` : "no options"}`);
+  }
+  return out;
+}
+
 function resolveMember(project, role, entry, tokens, acc) {
   if (!entry.avatar) throw new Error(`cast member "${role}" names no avatar`);
   const avatarHit = need(project, `avatars/${entry.avatar}/avatar.json`, `cast member "${role}"`);
@@ -228,6 +257,7 @@ function resolveMember(project, role, entry, tokens, acc) {
   for (const meta of metas) {
     for (const r of meta.roles || []) if (!(r in palette)) throw new Error(`part ${meta.id} paints with role "${r}", which ${avatar.id}/${look.id} does not set`);
   }
+  const unused = [...unusedNames(`look ${avatar.id}/${look.id}`, look, metas), ...unusedNames(`the cast's "${role}"`, acc.own[role] || entry, metas)];
   const hidden = [...new Set(metas.flatMap((m) => m.hides || []))];
   const marks = [...new Set(metas.flatMap((m) => m.marks || []))];
 
@@ -250,6 +280,7 @@ function resolveMember(project, role, entry, tokens, acc) {
     avatar,
     avatarDir: path.dirname(avatarHit.path),
     marks,
+    unused,
   };
 }
 
@@ -258,8 +289,9 @@ const pkgFile = (rel) => ({ path: path.join(PKG, rel), label: rel });
 // Resolve cast entries ({ role: { avatar, look, palette, options } }) against
 // resolved tokens. Returns the members, their avatars and the rig, base and
 // part files in bundle order.
-export function resolveCast(project, castCfg, tokens, marks = {}) {
-  const acc = { bases: {}, parts: {}, rigs: new Set(), baseFiles: new Map(), partFiles: new Map() };
+// `own`: role -> the part of an entry to look for unused names in, if not all.
+export function resolveCast(project, castCfg, tokens, marks = {}, own = {}) {
+  const acc = { own, bases: {}, parts: {}, rigs: new Set(), baseFiles: new Map(), partFiles: new Map() };
   const cast = {};
   const avatars = {};
   // Parts that draw a missing mark draw nothing; check reports it.
@@ -268,6 +300,7 @@ export function resolveCast(project, castCfg, tokens, marks = {}) {
     const r = resolveMember(project, role, entry, tokens, acc);
     cast[role] = r.member;
     avatars[role] = { avatar: r.avatar, dir: r.avatarDir };
+    warnings.push(...r.unused);
     for (const m of r.marks) {
       if (!marks[m] && !(m === "badge" && marks.emblem)) warnings.push(`${r.avatar.id}/${r.member.look} draws brand mark "${m}", which the brand does not define`);
     }
@@ -294,12 +327,12 @@ function voiceLang(voiceFile, preset, episodeDir, host = true) {
 
 // The roles the lines of an episode's script.json name; the voice tool reports
 // broken files.
-function scriptRoles(episodeDir) {
+function scriptOf(episodeDir) {
   try {
-    const script = JSON.parse(readFileSync(path.join(episodeDir, "script.json"), "utf8"));
-    return [...new Set(script.lines.map((l) => l.role).filter(Boolean))];
+    const { voice, lines } = JSON.parse(readFileSync(path.join(episodeDir, "script.json"), "utf8"));
+    return { voice, lines: lines.filter(Boolean) };
   } catch {
-    return [];
+    return { lines: [] };
   }
 }
 
@@ -341,12 +374,14 @@ export function musicSettings(m) {
 // (captures/<name>/capture.json) of an episode, by name. The page cannot read
 // files, so the bundle carries them.
 function readRecordings(dir) {
+  if (!dir) return {};
   const d = path.join(dir, "recordings");
   if (!existsSync(d)) return {};
   return Object.fromEntries(readdirSync(d).filter((f) => f.endsWith(".cast")).sort().map((f) => [f.slice(0, -5), readCast(path.join(d, f))]));
 }
 
 function readCaptures(dir) {
+  if (!dir) return {};
   const d = path.join(dir, "captures");
   if (!existsSync(d)) return {};
   return Object.fromEntries(
@@ -358,11 +393,103 @@ function readCaptures(dir) {
   );
 }
 
+// What a brand still has from the template of `avatars new project`.
+function placeholders(file, brand) {
+  const template = readJson(path.join(PKG, "templates/project/brand/brand.json"));
+  const same = ["wordmark", "tagline", "links"].filter((k) => brand[k] && JSON.stringify(brand[k]) === JSON.stringify(template[k]));
+  return same.length ? [`${file} still has the placeholder ${same.join(", ")} of the template, which the intro and the outro show; write the project's own`] : [];
+}
+
+// The number of letters to add, remove or change to turn a into b.
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let k = 1; k <= b.length; k++) next.push(Math.min(row[k] + 1, next[k - 1] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// Everything in a project that may use one of its own tokens, as one text.
+const NO_USES = new Set(["node_modules", "vendor", "renders", "snapshots", "publish", "assets", "recordings", "captures"]);
+function usesOf(project) {
+  const out = [];
+  const read = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!NO_USES.has(e.name) && !e.name.startsWith(".")) read(p);
+      } else if (e.isFile() && /\.(m?js|css|json|html|svg)$/.test(e.name) && statSync(p).size < 1e6) out.push(readFileSync(p, "utf8"));
+    }
+  };
+  if (project.root === PKG) return "";
+  read(project.root);
+  if (path.relative(project.root, project.lib).startsWith("..") && existsSync(project.lib)) read(project.lib);
+  return out.join("\n");
+}
+
+// Tokens that a brand, a project or an episode sets under a name that is almost
+// one of the library's, and that nothing uses: a typing error. Other names are
+// the project's own.
+const OVERRIDES = /^(brand|avatars\.json|episodes\/)/;
+function misspeltTokens(sources, project) {
+  const known = new Set();
+  const own = [];
+  for (const { tree, source } of sources) {
+    for (const [name] of flatten(tree, source)) {
+      if (OVERRIDES.test(source)) own.push({ name, source });
+      else known.add(name);
+    }
+  }
+  const out = [];
+  let uses = null;
+  for (const { name, source } of own) {
+    if (known.has(name)) continue;
+    const near = [...known].map((k) => [distance(name, k), k]).sort((a, b) => a[0] - b[0])[0];
+    if (!near || near[0] > (name.split(".").pop().length > 5 ? 2 : 1)) continue;
+    if (uses == null) uses = usesOf(project);
+    // As a CSS variable, a reference or an argument, not where it is set.
+    const quoted = uses.split(`"${name}"`).slice(1).some((after) => !/^\s*:/.test(after));
+    if (quoted || uses.includes(cssName(name)) || uses.includes(`{${name}}`) || uses.includes(`'${name}'`)) continue;
+    out.push(`${source} sets the token "${name}", which nothing uses; did you mean "${near[1]}"?`);
+  }
+  return out;
+}
+
+// What to look for unused names in, by role: where an episode dresses a role
+// anew, what the project says for its own look may have no effect there.
+const ownCast = (cast) => Object.fromEntries(Object.entries(cast || {}).filter(([, m]) => m.avatar || m.look));
+
+// Scenes in the project's library that avatars.json does not list, so no
+// episode has them ("… is not a function").
+function unlistedScenes(project, ids) {
+  const dir = path.join(project.lib, "scenes");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(path.join(dir, d.name, `${d.name}.js`)) && !ids.includes(d.name))
+    .map((d) => `the scene "${d.name}" in ${project.config.library}/scenes/ is not listed in avatars.json "scenes", so episodes do not have it`);
+}
+
+// A preset that the avatar's voice.json does not have. Stock voices of an
+// engine work too (af_heart); the voice tool knows which there are.
+function presetProblem(who, preset, what) {
+  if (!preset || !who.avatar.voice || /^[a-z]{2}_[a-z]+$/.test(preset)) return;
+  const file = path.join(who.dir, who.avatar.voice);
+  const presets = existsSync(file) ? Object.keys(readJson(file).presets || {}) : [];
+  if (presets.length && !presets.includes(preset)) throw new Error(`${what} speaks with the voice "${preset}", but ${who.avatar.id} has ${presets.join(", ")}`);
+}
+
 export function resolveEpisode(project, id) {
   const dir = path.join(project.episodesDir, id);
   if (!existsSync(dir)) throw new Error(`no episode ${id} in ${project.episodesDir}`);
   const epFile = path.join(dir, "episode.json");
-  const ep = existsSync(epFile) ? readJson(epFile) : {};
+  return resolveSettings(project, existsSync(epFile) ? readJson(epFile) : {}, { id, dir });
+}
+
+// The same from the settings of an episode.json alone; without a directory for
+// what every episode of the project shares (`avatars validate`).
+export function resolveSettings(project, ep, { id = null, dir = null } = {}) {
   const cfg = Object.assign({}, project.config);
   for (const k of ["theme", "format"]) if (ep[k]) cfg[k] = ep[k];
   // An episode turns the music on, off or changes its settings.
@@ -379,11 +506,13 @@ export function resolveEpisode(project, id) {
   if (cfg.brand) {
     const f = path.resolve(project.root, cfg.brand);
     brand = readJson(f);
+    if (!brand || typeof brand !== "object") throw new Error(`${cfg.brand} is no brand: ${JSON.stringify(brand)}`);
     brandDir = path.dirname(f);
   }
   const marks = {};
   for (const [name, file] of Object.entries(brand.marks || {})) {
     const f = path.resolve(brandDir, file);
+    if (!existsSync(f)) throw new Error(`${cfg.brand}: mark ${name}: ${file} does not exist`);
     marks[name] = parseSvg(readFileSync(f, "utf8"), f);
   }
 
@@ -412,6 +541,7 @@ export function resolveEpisode(project, id) {
   if (project.config.tokens) sources.push({ tree: project.config.tokens, source: "avatars.json" });
   if (ep.tokens) sources.push({ tree: ep.tokens, source: `episodes/${id}/episode.json` });
   const tokens = compile(sources).values;
+  const settings = [placeholders(cfg.brand, brand), misspeltTokens(sources, project), unlistedScenes(project, sceneIds)].flat();
 
   // Icons: later packs override earlier ones.
   const icons = {};
@@ -421,7 +551,7 @@ export function resolveEpisode(project, id) {
   }
 
   // Cast.
-  const { cast, avatars, acc, files: castJs, warnings } = resolveCast(project, castCfg, tokens, marks);
+  const { cast, avatars, acc, files: castJs, warnings } = resolveCast(project, castCfg, tokens, marks, ownCast(ep.cast));
 
   // Runtime files, in bundle order.
   const js = [...CORE_HEAD.map(pkgFile)];
@@ -442,8 +572,14 @@ export function resolveEpisode(project, id) {
     const preset = castCfg[role].voice || null;
     return { voices, preset, lexicons: lexiconFiles(project, cfg, lexicon, voiceLang(voices, preset, dir, role === "host")) };
   };
+  const script = scriptOf(dir);
+  if (script.voice) presetProblem(avatars.host, script.voice, `episodes/${id}/script.json`);
+  for (const line of script.lines) {
+    if (line.role && line.role !== "host" && !avatars[line.role]) throw new Error(`episodes/${id}/script.json: line "${line.id}" is spoken by "${line.role}", who is not in the cast (${Object.keys(avatars).join(", ")})`);
+  }
+  for (const role of Object.keys(avatars)) presetProblem(avatars[role], castCfg[role].voice, `the cast's "${role}"`);
   // Only the roles the script gives lines to.
-  const spoken = scriptRoles(dir).filter((r) => r !== "host" && avatars[r]);
+  const spoken = [...new Set(script.lines.map((l) => l.role))].filter((r) => r && r !== "host");
   const voice = voiceOf("host");
   if (spoken.length) voice.roles = Object.fromEntries(spoken.map((r) => [r, voiceOf(r)]));
 
@@ -477,7 +613,7 @@ export function resolveEpisode(project, id) {
     fonts,
     gsap: require.resolve("gsap/dist/gsap.min.js"),
     voice,
-    warnings,
+    warnings: [...settings, ...warnings],
   };
 }
 

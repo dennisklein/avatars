@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
-import { PKG } from "./project.mjs";
+import { PKG, packageProject, readJson, resolveCast, resolveSettings } from "./project.mjs";
 
 const Ajv2020 = Ajv2020Module.default || Ajv2020Module;
 const BASE = "https://github.com/dennisklein/avatars/core/schemas/";
@@ -165,6 +165,71 @@ export function validateItems(items) {
   return problems;
 }
 
+// ------------------------------------------------------------- names --
+// What no single manifest shows: whether the names in it exist. Resolves a
+// project's settings, each episode's and every look as `check` and `render` do.
+// Returns { problems, warnings } of { file, message }. `bad` holds the files
+// that have problems already, whose names are not looked at.
+export function validateNames(project, bad = new Set()) {
+  const problems = [];
+  const warnings = [];
+  const known = new Set(); // what a look or the project has shows in every episode
+  const attempt = (resolve) => {
+    try {
+      const r = resolve();
+      return { r, warnings: brandless ? r.warnings.filter((w) => !/which the brand does not define$/.test(w)) : r.warnings };
+    } catch (e) {
+      return { error: e.message, warnings: [] };
+    }
+  };
+  const report = (file, a, shared) => {
+    const all = [...(a.error ? [[problems, a.error]] : []), ...a.warnings.map((w) => [warnings, w])].filter(([, m]) => !known.has(m));
+    for (const [list, message] of all) {
+      // A message that starts with a file is about that file.
+      const [, named] = /^(\S+?\.\w+): /.exec(message) || [];
+      const at = named && [named, path.join(p.root, named), path.join(p.episodesDir, "..", named)].find((f) => path.isAbsolute(f) && existsSync(f));
+      list.push(at ? { file: at, message: message.slice(named.length + 2) } : { file, message });
+      if (shared) known.add(message);
+    }
+  };
+  let p = project || packageProject();
+  const brandless = project && typeof p.config.brand === "string" && bad.has(path.resolve(p.root, p.config.brand));
+  if (brandless) p = Object.assign({}, p, { config: Object.assign({}, p.config, { brand: undefined }) });
+  const own = project && bad.has(p.file) ? null : attempt(() => resolveSettings(p, {}));
+  const episodes = [];
+  for (const id of own && project ? dirsIn(p.episodesDir) : []) {
+    const dir = path.join(p.episodesDir, id);
+    const file = path.join(dir, "episode.json");
+    if (!["episode.json", "script.json", "index.html"].some((f) => existsSync(path.join(dir, f))) || bad.has(file) || bad.has(path.join(dir, "script.json"))) continue;
+    const has = existsSync(file);
+    episodes.push([has ? file : path.join(dir, "script.json"), attempt(() => resolveSettings(p, has ? readJson(file) : {}, { id, dir }))]);
+  }
+  // Every look of the library, worn or not, with whatever marks it draws and
+  // the tokens of the project or of any episode.
+  const sets = [own, ...episodes.map(([, a]) => a)].filter((a) => a && a.r).map((a) => a.r.tokens);
+  if (!sets.length) sets.push(resolveSettings(packageProject(), {}).tokens);
+  const marks = new Proxy({}, { get: () => true });
+  const lib = project ? p.lib : PKG;
+  for (const a of dirsIn(path.join(lib, "avatars"))) {
+    const dir = path.join(lib, "avatars", a);
+    if (bad.has(path.join(dir, "avatar.json"))) continue;
+    for (const f of filesIn(path.join(dir, "looks"), /\.json$/)) {
+      const file = path.join(dir, "looks", f);
+      if (bad.has(file)) continue;
+      let first = null;
+      for (const tokens of sets) {
+        const tried = attempt(() => resolveCast(p, { host: { avatar: a, look: f.slice(0, -5) } }, tokens, marks));
+        first = tried.error ? first || tried : tried;
+        if (!tried.error) break;
+      }
+      report(file, first, true);
+    }
+  }
+  if (own && project) report(p.file, own, true);
+  for (const [file, a] of episodes) report(file, a);
+  return { problems, warnings };
+}
+
 // ------------------------------------------------------- collections --
 const dirsIn = (d) =>
   existsSync(d)
@@ -231,7 +296,7 @@ export function projectManifests(project) {
   const cfg = project.config;
   const items = [{ kind: "project", file: project.file }];
   if (typeof cfg.brand === "string") items.push({ kind: "brand", file: path.resolve(project.root, cfg.brand) });
-  for (const l of cfg.lexicons || []) {
+  for (const l of Array.isArray(cfg.lexicons) ? cfg.lexicons : []) {
     if (typeof l === "string" && /^(\.{1,2}\/|\/)/.test(l)) items.push({ kind: "lexicon", file: path.resolve(project.root, l) });
   }
   for (const id of dirsIn(project.episodesDir)) {
