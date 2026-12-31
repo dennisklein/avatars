@@ -34,7 +34,7 @@
       id: "terminal",
       pos: [win.left + win.width / 2, win.top + win.height / 2],
       size: [win.width, win.height],
-      terminal: { title: o.window, steps: o.steps, prompt: o.prompt, cps: o.cps },
+      terminal: { title: o.window, steps: o.steps, prompt: o.prompt, cps: o.cps, recording: o.recording },
     });
     // `cause: true`: the command did it.
     const changes = (o.changes || []).map((c) => (c.cause === true ? Object.assign({}, c, { cause: "terminal" }) : c));

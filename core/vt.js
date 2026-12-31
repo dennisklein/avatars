@@ -297,6 +297,27 @@
     return { feed, spans };
   }
 
+  // The part of the recorded screen that a schedule writes on, from the top
+  // left: [columns, rows], the cursor included.
+  function extent(recording, plan) {
+    const screen = new Screen(recording.cols, recording.rows);
+    let cols = 1;
+    let rows = 1;
+    const measure = (text) => {
+      screen.write(text);
+      screen.text().forEach((l, i) => {
+        const n = l.trimEnd().length;
+        cols = Math.max(cols, n);
+        if (n) rows = Math.max(rows, i + 1);
+      });
+      cols = Math.max(cols, Math.min(recording.cols, screen.c + 1));
+      rows = Math.max(rows, screen.r - screen.top() + 1);
+    };
+    measure(recording.intro);
+    for (const [, text] of plan.feed) measure(text);
+    return [cols, rows];
+  }
+
   // The renderer of a terminal window that plays a schedule: the screen after
   // every chunk up to time t, the cursor, marks ([{ at, text, until? }]) and
   // the fast-forward badge of compressed output.
@@ -335,5 +356,5 @@
     };
   }
 
-  A.vt = { Screen, schedule, player };
+  A.vt = { Screen, schedule, extent, player };
 })(typeof window !== "undefined" ? window : globalThis);

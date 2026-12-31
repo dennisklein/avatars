@@ -118,7 +118,7 @@ Pick scenes by what the viewer needs to see:
 | `browser` | a web page: clicks, zoom, lens | needs stills from `avatars capture` |
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
 | `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
-| `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene |
+| `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene; `until` on a node takes it away; `recording` plays a real session |
 | `sequence` | requests and replies between a few actors, in order | about four actors and six messages beside the presenter; `reply: true` on answers |
 | `diff` | what a change does to a file | `before` and `after` copied from the page (grounded); one cue per hunk, notes beside them |
 | `quiz` | make the viewer answer before the narration does | once per episode, two to four short options; `then` explains |
@@ -229,7 +229,7 @@ instead of typing it: write `recordings/<name>.json` and run
 (`browser({ capture: "name" })`). Both act for real, so show the user the spec
 before you run anything that changes more than a temporary directory, and look
 at the result for secrets before you commit it. The scene READMEs have the
-formats. `"music": true` in `avatars.json` or `episode.json` adds the music
+formats. `effect` and a `canvas` terminal take `recording` too. `"music": true` in `avatars.json` or `episode.json` adds the music
 bed.
 
 ### 5. Acting
@@ -251,7 +251,7 @@ Acting is part of the job, not decoration:
 - Gestures on cue words: `gestures: { word: "thumbs-up" }` or
   `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
   `point: true` on a bullet, a diagram node, or a node or change of a canvas or
-  effect. The names are `wave point
+  effect, where an arrow flies to the target. The names are `wave point
   present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
   names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.
@@ -541,6 +541,7 @@ skill).
 | `page error: bad time reference "…"` | write `"line:word"`, `"line:word#n"`, `"line:word+0.5"` or seconds |
 | `page error: diagram …: group … names no node …`, `edge … names no node or group …`, `pulse names no node …` | ids in `around`, `from`, `to` and `pulse` must be node ids (edges also take group ids) |
 | `page error: canvas …: … names no node …`, `a move names no item …`, `a change names nothing on the canvas …` | `from`, `to`, `in`, `cause` and `camera` take node ids, `item` item ids, `on` any id (an edge is `<from>-<to>`) |
+| `page error: canvas …: … goes at …, before it appears …`, `… has gone …` | `until` takes a thing away for good: move and change it before, or give `until` a later time |
 | `page error: diagram …: reveal "x" matches nothing in its svg` | the selector must match an element inside the diagram's `svg` |
 | `page error: code: mark "…" matches no line` | the mark's `text` must occur in a line of the panel, or `line` must exist |
 | `page error: unknown shot …`, `unknown transition …` | see the builder reference in step 4 |

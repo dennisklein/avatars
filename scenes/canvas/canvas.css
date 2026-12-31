@@ -60,3 +60,8 @@
 .cv-cause .cv-arrow { fill: var(--av-canvas-cause); }
 .cv-label-at { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; }
 .cv-label { flex: none; padding: 4px 16px; border-radius: var(--av-radius-pill); background: var(--av-canvas-label-bg); border: 2px solid var(--av-canvas-label-border); font-size: var(--av-canvas-text-size); font-weight: var(--av-font-weight-semibold); color: var(--av-canvas-label-color); white-space: nowrap; }
+
+/* What the presenter points at: an arrow from the presenter and a ripple. */
+.cv-marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cv-pointer { fill: var(--av-canvas-pointer); stroke: var(--av-canvas-pointer-line); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.cv-ring { fill: none; stroke: var(--av-canvas-pointer); stroke-width: 6; }

@@ -250,7 +250,8 @@ Commands and output are grounded like code.
 
 `recording: "name"` plays a real session that `avatars record` took, with
 `{ run: n }` steps instead of `cmd` and `out`
-([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)).
+([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)). The
+terminal of an `effect` and one on a `canvas` take it too.
 
 ### canvas
 
@@ -278,7 +279,8 @@ state, and `camera` moves the view.
 Start close, on the first thing you name, then pull back when the thing moves.
 Give the viewer the whole picture (`to: "all"`) before you go close again.
 `chapter` on a camera move starts a chapter without a cut, so one canvas can
-carry the middle of an episode. A node can hold a terminal.
+carry the middle of an episode. A node can hold a terminal. `until` on a node,
+an edge or an item takes it away.
 [Its README](../scenes/canvas/README.md) has every option.
 
 ### effect
@@ -286,7 +288,8 @@ carry the middle of an episode. A node can hold a terminal.
 Use it when a command changes something that its output does not show. The
 terminal types the command, and `changes` with `cause: true` draw an arrow from
 it to the part that changes; what follows from that is a change without a
-cause, on a later word. `nodes` sit on a grid as in a diagram.
+cause, on a later word. `nodes` sit on a grid as in a diagram, and `until` on
+one takes it away, for a command that deletes something.
 [Its README](../scenes/effect/README.md) has an example and every option.
 
 ### browser
@@ -421,7 +424,8 @@ pixels works too:
 `point: true` on a bullet, a node or a change points at it as it appears, in place of the
 glance. The arm on the target's side rises. Points in close succession join
 into one movement. One gesture shows at a time. In the corner bubble the hand
-comes out over the ring. A gesture that starts just before a shot change is
+comes out over the ring; on a canvas and in an effect, an arrow also flies from
+the bubble to the thing. A gesture that starts just before a shot change is
 drawn for the shot it starts in, so leave a second between them.
 
 A gesture the avatar's base cannot animate is ignored, and `check` warns.

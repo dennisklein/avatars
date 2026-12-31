@@ -56,7 +56,9 @@
   // Blur crossfade: calm handoff for wind-down and outro.
   A.transitions.register("blur", function blur(tl, from, to, at, dur) {
     dur = dur || 0.8;
-    show(tl, to, at);
+    // Only the visibility: a set of the opacity at the same time as the fade
+    // would win over it in a frame at `at` that is reached backwards.
+    tl.set(to, { visibility: "inherit" }, at);
     tl.fromTo(to, { opacity: 0, filter: "blur(16px)" }, { opacity: 1, filter: "blur(0px)", duration: dur, ease: "sine.inOut" }, at);
     tl.fromTo(from, { filter: "blur(0px)" }, { filter: "blur(16px)", duration: dur, ease: "sine.inOut" }, at);
     hide(tl, from, at + dur);

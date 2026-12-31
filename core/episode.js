@@ -232,6 +232,13 @@
     const object = (name, what) => {
       objects.set(String(name), what);
     };
+    // When any presenter points at or presents an object: [{ t, dur }] in
+    // order. Complete once the episode is built, so ask in a renderer.
+    const pointings = (what) =>
+      [hostTracks, ...guests.values()]
+        .flatMap((who) => who.gestures.filter((g) => g.target === what && (g.name === "point" || g.name === "present")))
+        .map((g) => ({ t: g.t, dur: g.dur }))
+        .sort((a, b) => a.t - b.t);
     // An object's name, else a CSS selector in the current scene or the page,
     // an element, a box or [x, y].
     function target(what) {
@@ -511,6 +518,7 @@
       gesture,
       point,
       object,
+      pointings,
       wave,
       sound,
       say,

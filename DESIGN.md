@@ -216,7 +216,7 @@ manifest.
 | --- | --- | --- |
 | `Avatars.data` | generated block | `{ tokens, format, brand, icons, cast, bases, parts }`, all plain JSON |
 | `Avatars.math` | `core/determinism.js` | `clamp`, `lerp`, `smooth`, `f1`, `mulberry32`, `makeNoise` |
-| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `player(el, recording, plan, opts)` |
+| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `extent(recording, plan)` (the columns and rows it writes on), `player(el, recording, plan, opts)` |
 | `Avatars.tokens` | `core/tokens.js` | `get(name)`, `num(name)` (`"26px"` → 26), `color(name, alpha?)` → `"rgba(r, g, b, a)"`, `has(name)`, `parse(css)` → `{ r, g, b, a }` or `null`, `values`; `get` throws for an unknown token |
 | `Avatars.performer` | `core/performer.js` | `create(opts)`, `VISEMES`, `MOODS`, `EXPR_KEYS`, `TEMPERAMENT` |
 | `Avatars.rigs` | `rigs/<rig>/rig.js` | `Avatars.rigs.svg.create(container, member, performer)` → `{ render(t), svg }` |
@@ -848,6 +848,7 @@ The scene context:
 | `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
 | `pause(start, end)` | a silence the scene means, which `check` does not count as dead air |
 | `object(name, what)` | name something on screen, so gestures can aim at it |
+| `pointings(what)` | when presenters point at or present an `object`'s value, `[{ t, dur }]`; complete once the episode is built, so ask in a renderer |
 | `say(items, mood, gap)` | narrate lines (`docs/authoring.md`); an item's `read` is a `pause` after the line |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
@@ -917,8 +918,9 @@ presenter.
 The canvas scene draws one picture in world pixels and moves a camera over it.
 All its times are resolved while it is built, and one renderer computes the
 camera, nodes, items, edges and changes from `t`; it adds no tweens to the
-timeline. Every node, item and edge is an `object` whose position follows the
-camera. The view goes from one rectangle of the world to another inside the
+timeline. A node with `until` goes at that time, with its edges and the items
+in it. Every node, item and edge is an `object` whose position follows the
+camera, and an arrow marks it while a presenter points at it or presents it. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.
 

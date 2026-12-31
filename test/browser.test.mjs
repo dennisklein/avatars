@@ -292,9 +292,23 @@ describe("in a browser", { skip: SKIP }, () => {
         .outro({ chapter: "Bye", say: "e" })`,
       typos: `.intro({ title: "Typos", say: "a" })
         .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one" }], grid: [2, 2],
-          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1], until: "c:without" }],
-          edges: [{ from: "n", to: "k", until: "c:without" }],
+          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1] }],
           changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      // A recording beside its effect: a node goes with its edge, another one
+      // takes its place, and the presenter points.
+      leaves: `.intro({ title: "Leaves", say: "a" })
+        .effect({ chapter: "Leaves", title: "Leaves", recording: "session", say: [{ id: "b", gestures: { slide: { name: "present", at: "dir" } } }, "c"],
+          steps: [{ run: 0, at: "b:This" }, { run: 1, at: "c:Now" }], grid: [2, 1],
+          nodes: [{ id: "dir", pos: [0, 0] }, { id: "old", pos: [1, 0], until: "c:command" }, { id: "new", pos: [1, 0], at: "c:command" }],
+          edges: [{ from: "dir", to: "old", label: "has", flow: true }],
+          changes: [{ on: "old", state: "danger", at: "b:bullet", cause: true, point: true }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      // The same window with more output than there is time for.
+      brief: `.intro({ title: "Brief", say: "a" })
+        .effect({ chapter: "Brief", title: "Brief", recording: "session", say: ["c", "b"], steps: [{ run: 2, at: "c:Now" }, { clear: true, at: "c:without" }], nodes: [{ id: "n" }] })
+        .effect({ chapter: "Short", title: "Short", say: ["c", "b"], grid: [1, 2],
+          nodes: [{ id: "x", size: [800, 120], text: "a text of many words that nobody can read in the little time it has", at: "c:Now", until: "c:command" }, { id: "y", pos: [0, 1] }] })
         .outro({ chapter: "Bye", say: "e" })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
@@ -329,6 +343,14 @@ describe("in a browser", { skip: SKIP }, () => {
         mkdirSync(dir, { recursive: true });
         cpSync(still, path.join(dir, "000.jpg"));
         writeFileSync(path.join(dir, "capture.json"), JSON.stringify({ viewport: [1600, 900], shots: { first: { images: ["captures/page/000.jpg"], marks, address: "localhost" } } }));
+      }
+      // Eight lines of six words that arrive at once, on a screen far wider than they are.
+      const long = Array.from({ length: 8 }, (_, i) => `line ${"abcdefgh"[i]} has six more words\r\n`).join("");
+      const cast = [{ version: 3, term: { cols: 100, rows: 20 }, tags: ["avatars:line-input"] }, [0, "o", "$ "], [0, "i", "ls"], [0.1, "o", "old\r\n$ "], [0, "i", "mv old new"], [0.1, "o", "$ "], [0, "i", "cat all"], [0.1, "o", `${long}$ `]];
+      for (const id of ["leaves", "brief"]) {
+        const dir = path.join(root, "episodes", id, "recordings");
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(path.join(dir, "session.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       }
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -483,6 +505,91 @@ describe("in a browser", { skip: SKIP }, () => {
       }
     });
 
+    test("an effect plays a recording, and a node goes away with its edge", async () => {
+      const { page, log } = await open("leaves");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const got = await page.evaluate(() => {
+          const ep = window.__episode;
+          const tl = window.__timelines.main;
+          const [b, c] = ["b", "c"].map((id) => ep.lines.find((l) => l.id === id));
+          tl.pause();
+          const shown = (sel) => {
+            const e = document.querySelector(sel);
+            return Number(e.getAttribute("opacity") ?? e.style.opacity);
+          };
+          const look = (t) => {
+            tl.totalTime(t);
+            const old = document.querySelector('[data-id="old"]').getBoundingClientRect();
+            const marks = [...document.querySelectorAll(".cv-pointer")].map((m) => {
+              const [, x, y] = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(m.getAttribute("transform")) || [];
+              return { on: Number(m.getAttribute("opacity")), gap: Math.hypot(Math.max(old.left - x, 0, x - old.right), Math.max(old.top - y, 0, y - old.bottom)) };
+            });
+            return { old: shown('[data-id="old"]'), next: shown('[data-id="new"]'), edge: shown(".cv-edge"), label: shown(".cv-label-at"), marks, text: document.querySelector(".term-body").textContent };
+          };
+          return {
+            frames: [b.start + 0.2, b.end + 0.8, c.end].map(look),
+            commands: ep.terminal.map((s) => s.cmd),
+            font: parseFloat(document.querySelector(".term-body").style.fontSize),
+          };
+        });
+        const [start, points, end] = got.frames;
+        assert.deepEqual([start.old, start.edge, start.next], [1, 1, 0]);
+        assert.ok(points.marks[1].on > 0.9 && points.marks[1].gap > 3 && points.marks[1].gap < 40, `the arrow is at the node: ${JSON.stringify(points.marks)}`);
+        assert.equal(points.marks.length, 2, "one for present, one for point");
+        assert.deepEqual([end.old, end.edge, end.label, end.next], [0, 0, 0, 1]);
+        assert.deepEqual(end.marks.map((m) => m.on), [0, 0]);
+        assert.match(end.text, /\$ ls\s*old\s*\$ mv old new\s*\$/);
+        assert.deepEqual(got.commands, ["ls", "mv old new"]);
+        assert.equal(got.font, 32, "the font fits what the recording shows, not its 100 columns");
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("names what is still used after it has gone", async () => {
+      const { page } = await open("picture");
+      try {
+        const errors = await page.evaluate(() => {
+          const build = (o) => {
+            const root = document.body.appendChild(document.createElement("div"));
+            root.setAttribute("data-composition-id", "x");
+            const nodes = [{ id: "p", place: true, pos: [0, 0] }, { id: "q", place: true, pos: [900, 0], until: 5 }];
+            try {
+              window.Episode.create({ tl: window.gsap.timeline({ paused: true }), root }).canvas(Object.assign({ nodes }, o));
+              return null;
+            } catch (e) {
+              return e.message;
+            } finally {
+              root.remove();
+            }
+          };
+          const items = [{ id: "i", in: "q" }];
+          return [
+            build({ changes: [{ on: "q", state: "ok", at: 6 }] }),
+            build({ items, moves: [{ item: "i", to: "p", at: 6 }] }),
+            build({ items: [{ id: "i", in: "p" }], moves: [{ item: "i", to: "q", at: 4 }] }),
+            build({ edges: [{ from: "p", to: "q", at: 7 }] }),
+            build({ items: [{ id: "i", in: "p", until: 2 }, { id: "j", in: "q" }], moves: [{ item: "j", to: "p", at: 3 }] }),
+          ];
+        });
+        const expected = [/the change on "q" shows at 6\.0 s, but it has gone at 5\.0 s/, /item "i" moves at 6\.0 s, after "q" with it has gone/, /item "i" moves to "q", which has gone when it arrives at 5\.3 s/, /edge "p-q" goes at 5\.0 s, before it appears at 7\.0 s/];
+        expected.forEach((e, i) => assert.match(errors[i], e));
+        assert.equal(errors[4], null);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check counts recorded output and the text of a node that goes", () => {
+      const r = runCli(["check", "brief", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*the text needs/.test(l)).map((l) => l.slice(11));
+      assert.equal(warnings.length, 2, outputOf(r));
+      assert.match(warnings[0], /^effect "Brief" at .*: the text needs [\d.]+ s to read, .*\(unread from "line [a-h] has six more words"\)/);
+      assert.match(warnings[1], /^effect "Short" at .*\(unread from "a text of many words/);
+    });
+
     test("check reports crowded canvases, a presenter over an effect, and monotony", () => {
       const r = runCli(["check", "crowded", "still", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
@@ -541,13 +648,11 @@ describe("in a browser", { skip: SKIP }, () => {
       assert.match(r.stderr, /error: episode\.json: the poster is at 999 s, but the episode ends at [\d.]+ s/);
     });
 
-    test("check names the scene and the node of unknown icons, cut text and until on a node", () => {
+    test("check names the scene and the node of unknown icons and cut text", () => {
       const r = runCli(["check", "typos", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
-      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*(canvas|effect) "Typos"/.test(l)).map((l) => l.slice(11));
+      const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*effect "Typos"/.test(l)).map((l) => l.slice(11));
       const expected = [
-        /^console: canvas "Typos": edge "n-k" stays: until works only on changes/,
-        /^console: canvas "Typos": node "k" stays: until works only on changes/,
         /^console: effect "Typos": unknown icon "nochange" shows as a check mark \(icons: check, cooling, /,
         /^console: effect "Typos": unknown icon "nosuch" shows as a check mark/,
         /^effect "Typos": text cut off in "m": "A title far too long for its node"/,
