@@ -291,8 +291,9 @@ describe("in a browser", { skip: SKIP }, () => {
         .browser({ chapter: "Page", capture: "page", say: "b", steps: [{ lens: "off", at: "b:slide" }] })
         .outro({ chapter: "Bye", say: "e" })`,
       typos: `.intro({ title: "Typos", say: "a" })
-        .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one" }], grid: [2, 2],
-          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1] }],
+        .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one", dealy: 1 }], grid: [2, 2], gird: [2, 2],
+          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1], untill: "c:command" }],
+          edges: [{ from: "n", to: "k", flow: { evry: 1 } }],
           changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
         .outro({ chapter: "Bye", say: "e" })`,
       // A recording beside its effect: a node goes with its edge, another one
@@ -692,11 +693,15 @@ describe("in a browser", { skip: SKIP }, () => {
       }
     });
 
-    test("check names the scene and the node of unknown icons and cut text", () => {
+    test("check names the scene and the node of unknown icons, unknown options and cut text", () => {
       const r = runCli(["check", "typos", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
       const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*effect "Typos"/.test(l)).map((l) => l.slice(11));
       const expected = [
+        /^console: effect "Typos": node "k" has no option "untill" \(options: id, title, .*until/,
+        /^console: effect "Typos": terminal step 1 has no option "dealy"/,
+        /^console: effect "Typos": the flow of edge "n-k" has no option "evry"/,
+        /^console: effect "Typos": the scene has no option "gird"/,
         /^console: effect "Typos": unknown icon "nochange" shows as a check mark \(icons: check, cooling, /,
         /^console: effect "Typos": unknown icon "nosuch" shows as a check mark/,
         /^effect "Typos": text cut off in "m": "A title far too long for its node"/,

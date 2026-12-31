@@ -595,6 +595,17 @@
     return Object.assign({}, defaults, got);
   }
 
-  Object.assign(S, { episode, vars });
+  // Warn about the options of `spec` that the scene being built does not know,
+  // such as a typing error; `what` names the thing they are on.
+  function checkOptions(ctx, what, spec, known) {
+    const { scene } = ctx.scenes[ctx.scenes.length - 1].dataset;
+    for (const key of Object.keys(spec || {})) {
+      if (spec[key] !== undefined && !known.includes(key)) console.warn(`${scene}: ${what} has no option "${key}" (options: ${known.join(", ")})`);
+    }
+  }
+  // The options that most scenes share.
+  const SCENE_OPTIONS = ["chapter", "label", "title", "say", "mood", "lead", "transition", "transitionDur", "shot", "energy"];
+
+  Object.assign(S, { episode, vars, checkOptions, SCENE_OPTIONS });
   global.Episode = { create, icon, ICON_PATHS };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -17,6 +17,7 @@
     const { area, terminal: win, card } = G;
     const f = ctx.slideFrame("effect", Object.assign({ shot: "mini" }, o));
     const name = o.title || o.chapter || f.el.id;
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, ...S.canvas.PARTS, "grid", "steps", "window", "prompt", "cps", "recording"]);
     if (!["mini", "hidden"].includes(ctx.shot)) console.warn(`effect "${name}": the ${ctx.shot} presenter covers the picture, which lays out for mini`);
 
     // Nodes sit on a grid over the area beside the terminal, sized to its cells.

@@ -17,6 +17,19 @@
   const S = (global.Scenes = global.Scenes || {});
 
   const STATES = ["accent", "info", "ok", "warn", "danger", "off"];
+  // The options of a picture and of the things in it.
+  const PARTS = ["nodes", "edges", "items", "moves", "changes", "camera"];
+  const OPTIONS = {
+    node: ["id", "title", "text", "icon", "pos", "size", "accent", "at", "until", "point", "place", "terminal"],
+    terminal: ["title", "steps", "prompt", "cps", "recording"],
+    edge: ["from", "to", "id", "label", "dashed", "accent", "arrow", "at", "until", "flow"],
+    flow: ["at", "until", "back", "every"],
+    item: ["id", "title", "text", "icon", "in", "slot", "size", "plain", "progress", "at", "until"],
+    progress: ["at", "until"],
+    move: ["item", "to", "at", "dur", "slot", "stagger", "arc", "point"],
+    change: ["on", "at", "until", "state", "title", "text", "icon", "cause", "point"],
+    camera: ["to", "at", "dur", "zoom", "margin", "chapter"],
+  };
   const r2 = (v) => Math.round(v * 100) / 100;
   const r4 = (v) => Math.round(v * 10000) / 10000;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -51,6 +64,24 @@
       throw new Error(`canvas "${opt.name}": ${msg}`);
     };
     const warn = (msg) => console.warn(`canvas "${opt.name}": ${msg}`);
+
+    const check = (kind, what, spec) => S.checkOptions(ctx, what, spec, OPTIONS[kind]);
+    list(o.nodes).forEach((n, i) => {
+      check("node", `node "${n.id || i}"`, n);
+      if (n.terminal) check("terminal", `the terminal of node "${n.id || i}"`, n.terminal);
+    });
+    list(o.edges).forEach((e) => {
+      const name = `edge "${e.id || `${e.from}-${e.to}`}"`;
+      check("edge", name, e);
+      if (e.flow && e.flow !== true) check("flow", `the flow of ${name}`, e.flow);
+    });
+    list(o.items).forEach((it, i) => {
+      check("item", `item "${it.id || i}"`, it);
+      if (it.progress) check("progress", `the progress of item "${it.id || i}"`, it.progress);
+    });
+    list(o.moves).forEach((m) => check("move", `the move to "${m.to}"`, m));
+    list(o.changes).forEach((c) => check("change", `the change on "${c.on}"`, c));
+    list(o.camera).forEach((c, i) => check("camera", `camera entry ${i + 1}`, c));
 
     const things = new Map(); // id -> node, item or edge
     const add = (id, thing) => {
@@ -638,10 +669,12 @@
     return { run };
   }
   S.canvas = canvas;
+  canvas.PARTS = PARTS;
 
   A.scenes.register("canvas", function canvasScene(ctx, o) {
     const G = ctx.format.scenes.canvas;
     const { el, t } = ctx.begin("canvas", o, { transition: "push", shot: "mini" });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, ...PARTS]);
     const { x, y, w, h: ht } = G.areas[ctx.shot] || G.areas.wide;
     const top = o.title ? G.titledTop : y;
     el.append(ctx.h("div", { class: "bg-glow" }));

@@ -160,6 +160,9 @@
     ctx.renderers.push(A.vt.player(el, rec, plan, { blink: T.num("terminal.blink"), marks, badges }));
   }
 
+  // What a step takes, typed or recorded.
+  const STEP = ["at", "delay", "after", "until", "cmd", "out", "prompt", "running", "ff", "hold", "mark", "clear", "sound", "run", "speed", "maxReal"];
+
   // A terminal window on the episode's timeline, at a place and in a size of
   // the caller's choosing: the scene below, and scenes that show a terminal as
   // a part of a larger picture. o: { title, steps, prompt, cps }; geo: { width,
@@ -176,6 +179,7 @@
     const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body, h("div", { class: "term-ff" })]);
 
     function run(t, glance) {
+      (o.steps || []).forEach((st, i) => S.checkOptions(ctx, `terminal step ${i + 1}`, st, STEP));
       if (o.recording) return playRecording(ctx, o, el, geo, t, glance);
       // Resolve step times: `at` is absolute, `after` follows the previous step.
       const prompt = o.prompt || "$ ";
