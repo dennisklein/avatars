@@ -213,19 +213,28 @@
     // is the width that what follows was recorded at. `last` is the output of a
     // whole command at once: the empty lines that it leaves below the cursor,
     // where it had drawn before, go too, so they do not push its result away.
-    // `clear` empties the screen and keeps the cursor's line, the prompt.
+    // `clear` empties the screen and keeps the prompt that the cursor stands in,
+    // of so many lines; `prompt` is its text.
     feed([, text, o]) {
       if (o && o.cols) this.cols = o.cols;
       if (o && o.clear) {
         const { c, wrap } = this;
-        let from = this.r;
-        while (from > this.top() && this.line(from).goesOn) from--;
+        let from = this.r + 1;
+        for (let i = 0; i < Math.max(1, Number(o.clear)) && from > this.top(); i++) {
+          from--;
+          while (from > this.top() && this.line(from).goesOn) from--;
+        }
         const prompt = this.lines.slice(from, this.r + 1);
+        // Output without a final newline stands before the prompt, and goes.
+        const text = prompt[0].map((x) => x[0]).join("");
+        const at = o.prompt && text.length === prompt[0].length ? text.indexOf(o.prompt.split("\n")[0].trimEnd()) : 0;
+        if (o.prompt && o.prompt[0] === "\n" && text.trim()) prompt[0] = [];
+        if (at > 0) prompt[0] = Object.assign(prompt[0].slice(at), { goesOn: prompt[0].goesOn });
         this.write("\x1b[H\x1b[2J");
         // Copies: the lines above stay as they were.
         prompt.forEach((l, i) => (this.lines[this.r + i] = Object.assign(l.slice(), { goesOn: l.goesOn })));
         this.r += prompt.length - 1;
-        this.c = c;
+        this.c = prompt.length === 1 && at > 0 ? c - at : c;
         this.wrap = wrap;
       }
       this.write(text);
@@ -299,11 +308,26 @@
   }
 
   // ------------------------------------------------------- playback --
+  // When the last output of a command is there. The prompt after it does not
+  // count, and nothing after the key that stopped it: a scene may leave a server
+  // running.
+  function lastOutput(events, prompt) {
+    const stop = events.findIndex((e) => e[1] === "^C");
+    const own = stop < 0 ? events.slice() : events.slice(0, stop);
+    const plain = (s) => s.replace(/\x1b\[[0-9;?]*[@-~]|\r/g, "").trim();
+    const empty = () => own.length && !plain(own[own.length - 1][1]);
+    while (empty()) own.pop();
+    if (stop < 0 && own.length && plain(own[own.length - 1][1]) === plain(prompt || "$")) own.pop();
+    while (empty()) own.pop();
+    return own.length ? own[own.length - 1][0] : 0;
+  }
+
   // Lay the runs of a recording on the scene's timeline. runs: [{ command,
-  // at, speed?, maxReal?, end?, clear?, cols? }] in playing order, commands as parsed
+  // at, speed?, maxReal?, end?, clear?, prompt?, promptLines?, cols? }] in playing order, commands as parsed
   // from a recording, whose width is `cols` if the runs come from several. Each
   // typed command is typed at `cps`, then its output follows with its recorded
-  // timing; output that takes longer than `maxReal` seconds is compressed. With
+  // timing. Output that takes longer than a run's `maxReal` seconds plays in that
+  // time; longer than opts.maxReal, in that and 2.2 s more for each doubling. With
   // `end`, the command takes at most `maxReal` seconds, else opts.endWait, and
   // then its last screen appears at once. `clear` empties the screen as the
   // command starts. Returns { feed: [[t, text, how?]],
@@ -316,7 +340,7 @@
     for (const r of runs) {
       const c = r.command;
       let t = Math.max(r.at, free);
-      if (r.clear) feed.push([t, "", { clear: true }]);
+      if (r.clear) feed.push([t, "", { clear: r.promptLines || 1, prompt: r.prompt }]);
       if (r.cols) feed.push([t, "", { cols: r.cols }]);
       const span = { cmd: c.cmd, at: t };
       if (c.cmd != null) {
@@ -327,11 +351,13 @@
       span.typed = t;
       const real = c.events.length ? c.events[c.events.length - 1][0] : 0;
       const room = r.maxReal != null ? r.maxReal : r.end ? opts.endWait : opts.maxReal;
-      const speed = r.speed || (real > room ? real / (r.end ? Math.max(0.01, room) : room + 2.2 * Math.log2(real / room)) : 1);
+      const most = r.end || r.maxReal != null ? Math.max(0.01, room) : room + 2.2 * Math.log2(real / room);
+      const speed = r.speed || (real > room ? real / most : 1);
       if (r.end) feed.push([t + real / speed, c.events.map((e) => e[1]).join(""), { last: true }]);
       else for (const [dt, text] of c.events) feed.push([t + dt / speed, text]);
       span.speed = speed;
       span.end = t + real / speed;
+      span.shown = r.end ? span.end : t + lastOutput(c.events, r.prompt) / speed;
       spans.push(span);
       free = span.end;
     }
