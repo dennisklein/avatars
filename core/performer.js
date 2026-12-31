@@ -149,6 +149,9 @@
     return { vis, envs, expr, gaze, gestures };
   }
 
+  const BLEND = 0.3; // s, from one mood to the next
+  const BLINK = 0.22; // s
+
   // Blink schedule: seeded intervals, occasional double blinks.
   function blinkTimes(seed, until, T) {
     const rnd = mulberry32(seed ^ 0x9e3779b9);
@@ -168,7 +171,7 @@
     for (let i = 0; i < times.length; i++) {
       const d = t - times[i];
       if (d < -0.1) break;
-      if (d < 0 || d > 0.22) continue;
+      if (d < 0 || d > BLINK) continue;
       const v = d < 0.07 ? d / 0.07 : d < 0.11 ? 1 : 1 - (d - 0.11) / 0.11;
       best = Math.max(best, v);
     }
@@ -187,7 +190,10 @@
     for (const name of new Set(tracks.expr.map((e) => e.name))) {
       if (!Object.prototype.hasOwnProperty.call(moods, name)) console.warn(`mood "${name}" is unknown and shows as neutral`);
     }
-    const blinks = blinkTimes(seed, opts.maxDuration || 600, T);
+    // The open eye stays open during a wink, so no blink overlaps one.
+    const winks = tracks.expr.map((e, i) => ({ e, next: tracks.expr[i + 1] })).filter(({ e }) => moods[e.name] && (moods[e.name].winkL || moods[e.name].winkR));
+    const winking = (b) => winks.some(({ e, next }) => b > e.t - BLINK && b < (next ? next.t + (next.blend || BLEND) : Infinity));
+    const blinks = blinkTimes(seed, opts.maxDuration || 600, T).filter((b) => !winking(b));
     const nSway = makeNoise(seed + 1);
     const nNod = makeNoise(seed + 2);
     const nShift = makeNoise(seed + 3);
@@ -271,7 +277,7 @@
         return cur;
       }
       const prev = Object.assign({}, moods.neutral, moods[ex[i - 1].name] || {});
-      const k = smooth((t - ex[i].t) / (ex[i].blend || 0.3));
+      const k = smooth((t - ex[i].t) / (ex[i].blend || BLEND));
       const out = {};
       for (const key of EXPR_KEYS) out[key] = lerp(prev[key] || 0, cur[key] || 0, k);
       return out;

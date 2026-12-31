@@ -316,7 +316,7 @@ The vocabulary is the contract between scenes, the performer and every rig:
   head:    { rot, x, y, yaw },                     // degrees, base units, base units, -1..1
   headLag: { rot, x, y, yaw },                     // head at max(0, t - temperament.lag)
   breath,                                          // -1..1, sin(2π t / breathPeriod)
-  blink,                                           // 0 open .. 1 closed
+  blink,                                           // 0 open .. 1 closed; none while a mood winks
   gestures: [{ name, t, dur, d, side?, count?, near?, aim?, joined?, held? }],
                                                    // the active gesture, d = time since start;
                                                    // joined, held: the arm is up already, stays up
