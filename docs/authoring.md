@@ -330,7 +330,8 @@ Always the last scene, before `.done()`. The card has a `title` ("Thanks for
 watching!"), the brand's `links` (`[[label, text], …]`; `[]` leaves them
 out) and `next`, what to watch or read next. The lines start in `joy` and
 turn `happy` early in the last line; she waves near the end of the last line
-(`wave: <time>` moves it, `wave: false` leaves it out) and winks after it.
+(`wave: <time>` moves it, `wave: false` leaves it out) and winks after it
+(`wink: <seconds>`, 0.6 by default; `wink: false` leaves it out).
 
 ## Music
 

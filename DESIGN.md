@@ -226,7 +226,7 @@ manifest.
 | `Avatars.transitions` | `core/transitions.js` | `register(name, fn)`, `get(name)`, `names()`; built in: `push`, `iris`, `blur`; `fn(tl, from, to, at, dur, opt)` |
 | `Avatars.scenes` | `core/episode.js` | `register(name, build)`, `get(name)`, `names()` |
 | `Avatars.highlight` | `core/episode.js` | `register(lang, fn)`, `get(lang)`, `names()` and the helpers `esc(text)`, `span(cls, text)`, `splitComment(line, re)`; `fn(line)` returns HTML with spans of class `k` (keys), `s` (strings), `c` (comments), `w` (keywords), `p` (punctuation); `scenes/code/highlight/` registers `yaml`, `sh`, `c`, `conf`, `json` and `text` (the fallback) |
-| `Scenes` | core files, the terminal and the canvas scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`) |
+| `Scenes` | core files, the terminal and the canvas scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars`, `checkOptions(ctx, what, spec, known)`, which warns about options that a scene does not know, `SCENE_OPTIONS` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`) |
 | `Episode` | `core/episode.js` | `create(opts)`, `icon(name)`, `ICON_PATHS` (the same object as `Avatars.data.icons`; a page may add icons to it) |
 
 `Avatars.data`:
@@ -1249,7 +1249,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), a `poster` that does not exist or lies after the end,
   failing project checks, and without `--quick` a failing lint
   or snapshot;
-- warnings: console warnings and errors, gestures the presenter's base does
+- warnings: console warnings and errors (among them unknown icons, and unknown options of an effect, a canvas or a terminal's steps), gestures the presenter's base does
   not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a chat message taller than its window, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
@@ -1270,9 +1270,14 @@ Reading time is found the same way, in steps of 0.25 s: the text of the
 visible scenes that is inside the page, opaque and large enough is read piece
 by piece in the order of its appearance, while it is on screen, at 0.28 s for a
 word and 14 characters of a command in a second. A scene that leaves more than
-1 s and more than 10 % of its reading time unread gives a warning. Of a
-command's output, a file or a diff with marked (or changed) lines only those
-count; `.chapter`, `.term-bar` and `.term-ff` do not. A terminal's rows are the
+1 s and more than 10 % of its reading time unread gives a warning. In a
+command's output, a file or a diff with marked (or changed) lines the others
+count 25 %, because a viewer looks over them to find the mark. A text that a
+scene shows in several places counts once. A line counts as erased when it
+leaves its window while a line above it, or one in its row, stays; so lines
+that scroll away or go with a cleared screen are not erased. An erased line
+that stood for less than 3 s does not count, unless it is marked. `.chapter`,
+`.term-bar` and `.term-ff` do not count. A terminal's rows are the
 children of `.term-body`, a file's `.code-line` and a diff's `.diff-row`.
 
 It prints the timeline (chapters and the start of every line) and, without
@@ -1282,7 +1287,7 @@ middle and 0.35 s before the next chapter) as contact sheets into
 
 **publish.** `publish` reads `window.__episode` in the browser, renders a
 master at standard quality without burned-in captions, and writes `<id>.webm`
-(AV1 by SVT-AV1 at preset 10, CRF 40 and `tune=0`, Opus 64 kbit/s mono, cues
+(AV1 by SVT-AV1 at preset 10, CRF 40 and `tune=0`, Opus 64 kbit/s mono at the master's level, cues
 at the front), `<id>.jpg` (the `poster` of `episode.json`, else the frame at min(2.6 s,
 duration − 0.5 s), 1280 px wide) and `<id>.vtt` (the caption cues, with `&`, `<` and `>` escaped) to the
 static directory and `<id>.json` to the data directory: `--static` and

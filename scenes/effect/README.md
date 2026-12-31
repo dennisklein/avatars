@@ -49,6 +49,7 @@ Show one or two causes per scene. A result that follows from the first change
 is a change without a `cause`, a word later.
 
 Commands and output are grounded like those of a terminal.
+An option that the scene does not know logs a warning.
 
 ## What goes away
 

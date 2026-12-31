@@ -291,8 +291,9 @@ describe("in a browser", { skip: SKIP }, () => {
         .browser({ chapter: "Page", capture: "page", say: "b", steps: [{ lens: "off", at: "b:slide" }] })
         .outro({ chapter: "Bye", say: "e" })`,
       typos: `.intro({ title: "Typos", say: "a" })
-        .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one" }], grid: [2, 2],
-          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1] }],
+        .effect({ chapter: "Effect", title: "Typos", say: "c", steps: [{ cmd: "ls", at: "c:one", dealy: 1 }], grid: [2, 2], gird: [2, 2],
+          nodes: [{ id: "n", icon: "nosuch", pos: [0, 0] }, { id: "m", icon: "nosuch", title: "A title far too long for its node", pos: [1, 0] }, { id: "k", pos: [0, 1], untill: "c:command" }],
+          edges: [{ from: "n", to: "k", flow: { evry: 1 } }],
           changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
         .outro({ chapter: "Bye", say: "e" })`,
       // A recording beside its effect: a node goes with its edge, another one
@@ -310,6 +311,8 @@ describe("in a browser", { skip: SKIP }, () => {
         .effect({ chapter: "Short", title: "Short", say: ["c", "b"], grid: [1, 2],
           nodes: [{ id: "x", size: [800, 120], text: "a text of many words that nobody can read in the little time it has", at: "c:Now", until: "c:command" }, { id: "y", pos: [0, 1] }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // One scene alone, whose command redraws its progress.
+      alone: `.effect({ chapter: "Alone", title: "Alone", recording: "session", say: ["c", "b"], steps: [{ run: 0, at: "c:Now" }], nodes: [{ id: "n" }] })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
         [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
@@ -368,6 +371,11 @@ describe("in a browser", { skip: SKIP }, () => {
         mkdirSync(dir, { recursive: true });
         writeFileSync(path.join(dir, "session.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       }
+      // Four lines that a program draws anew every second, then its result.
+      const draw = (i) => ["net", "mesh", "web", "db"].map((n) => `${n} ${"abcd"[i]}${n} waits for all of the others to start\r\n`).join("");
+      const live = [cast[0], [0, "o", "$ "], [0, "i", "up"], [0.1, "o", draw(0)], ...[1, 2, 3].map((i) => [1, "o", `\x1b[4A\x1b[J${draw(i)}`]), [1, "o", "\x1b[4A\x1b[Jdone\r\n$ "]];
+      mkdirSync(path.join(root, "episodes", "alone", "recordings"), { recursive: true });
+      writeFileSync(path.join(root, "episodes", "alone", "recordings", "session.cast"), live.map((l) => JSON.stringify(l)).join("\n"));
       cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -665,11 +673,58 @@ describe("in a browser", { skip: SKIP }, () => {
       assert.match(r.stderr, /error: episode\.json: the poster is at 999 s, but the episode ends at [\d.]+ s/);
     });
 
-    test("check names the scene and the node of unknown icons and cut text", () => {
+    test("a single scene has no GSAP warnings, and progress that is redrawn is no text to read", async () => {
+      const { page, log } = await open("alone");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const { LOOK, reading, sampleText } = await import("../cli/lib/reading.mjs");
+        const units = await page.evaluate(sampleText, LOOK);
+        const erased = units.filter((u) => u.erased != null && u.erased === u.on.at(-1) && / waits /.test(u.text));
+        assert.equal(erased.length, 16, JSON.stringify(units.map((u) => [u.text, u.erased])));
+        const ep = await page.evaluate(() => window.__episode);
+        assert.deepEqual(reading(ep, units, String), []);
+        assert.equal(reading(ep, units.map((u) => ({ ...u, erased: undefined })), String).length, 1);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("the outro's wink ends, lasts as long as asked, or is left out", async () => {
+      const { page } = await open("plain");
+      try {
+        const got = await page.evaluate(() => {
+          const build = (o) => {
+            const root = document.body.appendChild(document.createElement("div"));
+            root.setAttribute("data-composition-id", "x");
+            const { createPresenter } = window.Avatars;
+            let moods;
+            window.Avatars.createPresenter = (role, el, tracks, layers) => {
+              moods = tracks.expressions.map((m) => [m.name, m.t]);
+              return createPresenter(role, el, tracks, layers);
+            };
+            window.Episode.create({ tl: window.gsap.timeline({ paused: true }), root }).outro(Object.assign({ say: "e" }, o)).done();
+            window.Avatars.createPresenter = createPresenter;
+            root.remove();
+            const { end } = window.__episode.lines[0];
+            return moods.filter(([, t]) => t > end).map(([name, t]) => `${name} ${(t - end).toFixed(1)}`);
+          };
+          return [build(), build({ wink: 1 }), build({ wink: false })];
+        });
+        assert.deepEqual(got, [["wink 0.2", "happy 0.8"], ["wink 0.2", "happy 1.2"], []]);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check names the scene and the node of unknown icons, unknown options and cut text", () => {
       const r = runCli(["check", "typos", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
       const warnings = r.stdout.split("\n").filter((l) => /^ {2}warning: .*effect "Typos"/.test(l)).map((l) => l.slice(11));
       const expected = [
+        /^console: effect "Typos": node "k" has no option "untill" \(options: id, title, .*until/,
+        /^console: effect "Typos": terminal step 1 has no option "dealy"/,
+        /^console: effect "Typos": the flow of edge "n-k" has no option "evry"/,
+        /^console: effect "Typos": the scene has no option "gird"/,
         /^console: effect "Typos": unknown icon "nochange" shows as a check mark \(icons: check, cooling, /,
         /^console: effect "Typos": unknown icon "nosuch" shows as a check mark/,
         /^effect "Typos": text cut off in "m": "A title far too long for its node"/,

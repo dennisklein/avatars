@@ -112,8 +112,11 @@ export async function publishEpisode(dir, id, out, opts = {}) {
     const file = (ext) => path.join(out.static, `${id}.${ext}`);
     // The cues (the seek index) go to the front, so a player seeks before the
     // whole file has loaded.
+    // FFmpeg adds the channels of a stereo master up when it mixes them down in
+    // floating point, 3 dB louder and past full scale; rematrix_maxval=1 makes
+    // it take their mean, which plays as loud as the master.
     ffmpeg(["-i", master, "-c:v", "libsvtav1", "-preset", String(PRESET), "-crf", String(CRF), "-svtav1-params", "tune=0", "-pix_fmt", "yuv420p",
-      "-c:a", "libopus", "-b:a", "64k", "-ac", "1", "-cues_to_front", "1", file("webm")]);
+      "-af", "aresample=ochl=mono:rematrix_maxval=1", "-c:a", "libopus", "-b:a", "64k", "-cues_to_front", "1", file("webm")]);
     ffmpeg([...(poster.image ? ["-i", poster.image] : ["-ss", String(poster.at), "-i", master]), "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'", "-q:v", "3", file("jpg")]);
     writeFileSync(file("vtt"), webVtt(ep.cues));
     const manifest = manifestOf(ep, statSync(file("webm")).size, presenter);

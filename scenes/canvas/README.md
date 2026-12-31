@@ -103,7 +103,8 @@ A camera move or a move of an item never starts before the previous one of the
 same thing ends. The scene logs a warning for nodes that overlap, items that do
 not fit in their place and a view that is too small to read; a name that is not
 on the canvas is an error, and so is a move or a change of a thing that has
-gone.
+gone. An option that the scene does not know, such as a typing error, is a
+warning.
 
 ## Geometry
 

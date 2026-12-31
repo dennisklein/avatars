@@ -204,7 +204,9 @@ terminal "Job history" at 0:41.5: the text needs 9.0 s to read, but there is tim
 | --- | --- |
 | a word | 0.28 s |
 | a typed command | 1 s for 14 characters, from the start of the typing |
-| output of a command, a file or a diff with marked lines | only the marked lines (in a diff, the changed ones) |
+| output of a command, a file or a diff with marked lines | the marked lines (in a diff, the changed ones) in full, the others a quarter: a viewer looks over them to find the mark |
+| the same text in several places of a scene | once |
+| a line that the program itself takes away within 3 s, as in a progress display | none |
 | chapter labels, window titles, captions, text in pictures | none |
 
 What helps: a pause on the line that shows the text (`{ id: "history", read: 3
