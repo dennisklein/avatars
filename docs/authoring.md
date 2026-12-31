@@ -256,6 +256,7 @@ Commands and output are grounded like code.
 terminal of an `effect` and one on a `canvas` take it too. `show: "end"` on a
 step leaves out the progress that the command draws and shows its result, and
 `recording: "other"` on a step plays a command of another recording.
+`clear: true` on a `run` step starts the command in an empty window.
 
 ### canvas
 

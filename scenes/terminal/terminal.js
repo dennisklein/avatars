@@ -151,7 +151,11 @@
       }
       if (st.mark) marks.push({ at, text: st.mark, until: st.until != null ? ctx.time(st.until) : null });
       if (st.ff) badges.push({ at, text: st.ff, hold: st.hold || T.num("terminal.ff-hold") });
-      if (st.clear) clears.push([at, "\x1b[H\x1b[2J"]);
+      if (st.clear) {
+        // On a run step it comes as the command starts.
+        if (st.run != null) runs[runs.length - 1].clear = true;
+        else clears.push(at);
+      }
       if (st.sound) ctx.sound(at, st.sound);
     }
     // Commands of several recordings share one screen: as tall as the tallest,
@@ -162,13 +166,20 @@
     const names = used.map(([name]) => `"${name}"`).join(" and ");
     const most = (key) => Math.max(...used.map(([, rec]) => rec[key]));
     const rec = used.length > 1 ? { cols: most("cols"), rows: most("rows"), intro: used[0][1].intro } : used[0][1];
+    // A clear at the time of a command comes before all that the command writes.
+    for (const at of clears) for (const r of runs) if (r.at === at) r.clear = true;
     const plan = A.vt.schedule(runs, limits);
-    plan.feed = plan.feed.concat(clears).sort((a, b) => a[0] - b[0]);
+    // A clear keeps the line of the prompt and of a command being typed, but not
+    // the one that a running command writes.
+    const cleared = clears
+      .filter((at) => !runs.some((r) => r.at === at))
+      .map((at) => (plan.spans.some((s) => at >= s.typed && at < s.end) ? [at, "\x1b[H\x1b[2J"] : [at, "", { clear: true }]));
+    plan.feed = plan.feed.concat(cleared).sort((a, b) => a[0] - b[0]);
     for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
 
     // Fit the font to the recorded screen, or with geo.crop or a command that
-    // shows only its end to the part of it that this playback writes on.
-    const [cols, rows] = geo.crop || runs.some((r) => r.end) ? A.vt.extent(rec, plan) : [rec.cols, rec.rows];
+    // shows only its end or starts in an empty window to the part of it that this playback writes on.
+    const [cols, rows] = geo.crop || runs.some((r) => r.end || r.clear) ? A.vt.extent(rec, plan) : [rec.cols, rec.rows];
     const advance = T.num("font.mono-advance");
     const inner = geo.width - 2 * T.num("terminal.pad-x");
     const height = geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y");

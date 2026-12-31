@@ -118,6 +118,10 @@ how much faster that is. A step after it follows the last screen. With such a
 step the font fits only the lines that the scene shows, so what the command
 drew on the way does not make the text small.
 
+`clear: true` on a `run` step empties the window as its command starts, and the
+prompt stays. A prompt of several lines keeps its last one. The font is the same
+before and after, and fits the larger of the two screens, so clear between two commands whose lines together are too many.
+
 `{ run: n, recording: "name" }` plays a command of another recording in the
 same window, and `run` counts the commands of that one. A step without
 `recording` takes the scene's, which may be missing when every `run` step

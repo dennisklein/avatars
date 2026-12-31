@@ -40,6 +40,8 @@
       this.cols = cols;
       this.rows = rows;
       this.lines = [[]];
+      this.homed = false; // the cursor was sent to the top left
+      this.first = 0; // the first line after the latest clear
       this.r = 0;
       this.c = 0;
       this.wrap = false;
@@ -54,9 +56,10 @@
       return this.lines[r];
     }
 
-    // The first line on screen: the cursor's row always is.
+    // The first line on screen: the cursor's row always is, and what a clear
+    // took away never is.
     top() {
-      return Math.max(0, Math.max(this.lines.length, this.r + 1) - this.rows);
+      return Math.max(this.first, Math.max(this.lines.length, this.r + 1) - this.rows);
     }
 
     put(ch) {
@@ -64,7 +67,9 @@
         this.r++;
         this.c = 0;
         this.wrap = false;
+        this.line(this.r).goesOn = true; // part of the line above
       }
+      this.homed = false;
       const l = this.line(this.r);
       while (l.length < this.c) l.push([" ", PLAIN]);
       l[this.c] = [ch, this.st];
@@ -128,7 +133,10 @@
       else if (f === "E") move(this.r + n, 0);
       else if (f === "F") move(this.r - n, 0);
       else if (f === "G") move(this.r, n - 1);
-      else if (f === "H" || f === "f") move(this.top() + (ps[0] || 1) - 1, (ps[1] || 1) - 1);
+      else if (f === "H" || f === "f") {
+        move(this.top() + (ps[0] || 1) - 1, (ps[1] || 1) - 1);
+        this.homed = this.r === this.top() && this.c === 0;
+      }
       else if (f === "K") {
         const m = ps[0] || 0;
         if (m === 0) this.erase(this.r, this.c, Infinity);
@@ -137,6 +145,8 @@
       } else if (f === "J") {
         const m = ps[0] || 0;
         if (m === 0) {
+          // From the top left it is a clear, so the lines above stay away.
+          if (this.homed && this.r === this.top()) this.first = this.r;
           this.erase(this.r, this.c, Infinity);
           this.lines.length = this.r + 1;
         } else if (m >= 2) {
@@ -144,6 +154,7 @@
           const row = this.r - this.top();
           const start = this.lines.length;
           for (let i = 0; i < this.rows; i++) this.lines.push([]);
+          this.first = start;
           this.r = start + row;
           this.wrap = false;
         }
@@ -198,12 +209,25 @@
       }
     }
 
-    // Take one entry of a schedule's feed: [t, text, { cols?, last? }]. `cols`
+    // Take one entry of a schedule's feed: [t, text, { cols?, last?, clear? }]. `cols`
     // is the width that what follows was recorded at. `last` is the output of a
     // whole command at once: the empty lines that it leaves below the cursor,
     // where it had drawn before, go too, so they do not push its result away.
+    // `clear` empties the screen and keeps the cursor's line, the prompt.
     feed([, text, o]) {
       if (o && o.cols) this.cols = o.cols;
+      if (o && o.clear) {
+        const { c, wrap } = this;
+        let from = this.r;
+        while (from > this.top() && this.line(from).goesOn) from--;
+        const prompt = this.lines.slice(from, this.r + 1);
+        this.write("\x1b[H\x1b[2J");
+        // Copies: the lines above stay as they were.
+        prompt.forEach((l, i) => (this.lines[this.r + i] = Object.assign(l.slice(), { goesOn: l.goesOn })));
+        this.r += prompt.length - 1;
+        this.c = c;
+        this.wrap = wrap;
+      }
       this.write(text);
       if (!o || !o.last) return;
       while (this.lines.length > this.r + 1 && this.lines[this.lines.length - 1].every((c) => c[0] === " " && !c[1].bg && !c[1].inv)) this.lines.pop();
@@ -276,12 +300,13 @@
 
   // ------------------------------------------------------- playback --
   // Lay the runs of a recording on the scene's timeline. runs: [{ command,
-  // at, speed?, maxReal?, end?, cols? }] in playing order, commands as parsed
+  // at, speed?, maxReal?, end?, clear?, cols? }] in playing order, commands as parsed
   // from a recording, whose width is `cols` if the runs come from several. Each
   // typed command is typed at `cps`, then its output follows with its recorded
   // timing; output that takes longer than `maxReal` seconds is compressed. With
   // `end`, the command takes at most `maxReal` seconds, else opts.endWait, and
-  // then its last screen appears at once. Returns { feed: [[t, text, how?]],
+  // then its last screen appears at once. `clear` empties the screen as the
+  // command starts. Returns { feed: [[t, text, how?]],
   // spans: [{ cmd, at, typed, end, speed }] }; Screen.feed takes the entries.
   function schedule(runs, opts) {
     const feed = [];
@@ -291,6 +316,7 @@
     for (const r of runs) {
       const c = r.command;
       let t = Math.max(r.at, free);
+      if (r.clear) feed.push([t, "", { clear: true }]);
       if (r.cols) feed.push([t, "", { cols: r.cols }]);
       const span = { cmd: c.cmd, at: t };
       if (c.cmd != null) {
