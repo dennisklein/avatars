@@ -90,7 +90,7 @@
         })
         .join("");
       if (badge) {
-        badge.style.opacity = ff ? "1" : "0";
+        badge.style.display = ff ? "block" : "none";
         if (ff) badge.textContent = ff;
       }
     };
@@ -198,7 +198,8 @@
     const { h } = ctx;
     const T = ctx.tokens;
     const body = h("div", { class: "term-body" });
-    const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body, h("div", { class: "term-ff" })]);
+    const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body]);
+    el.firstChild.append(h("div", { class: "term-ff" }));
 
     function run(t, glance) {
       (o.steps || []).forEach((st, i) => S.checkOptions(ctx, `terminal step ${i + 1}`, st, STEP));

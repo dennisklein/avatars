@@ -49,8 +49,8 @@ character is typed; default 0.3, and the first step without `at` follows
 - `{ cmd }`: a command, typed;
 - `{ out }`: output lines, shown at once;
 - `{ prompt: true }`: a fresh prompt after a silent command;
-- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge for `hold` seconds
-  (default `terminal.ff-hold`);
+- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge in the window's title
+  bar for `hold` seconds (default `terminal.ff-hold`);
 - `{ mark: "text", until }`: highlight every occurrence of `text`;
 - `{ clear: true }`: clear the screen;
 - `sound: "done"` or `"fail"` on any step: an accent of the music bed;

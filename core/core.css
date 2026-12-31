@@ -42,11 +42,11 @@ html, body { width: var(--av-format-width); height: var(--av-format-height); ove
 
 /* Window bar of terminals and file panels. */
 .term-bar { height: var(--av-window-bar-height); display: flex; align-items: center; gap: 12px; padding: 0 22px; background: var(--av-window-bar-bg); border-bottom: 2px solid var(--av-window-bar-border); }
-.term-bar i { width: 16px; height: 16px; border-radius: var(--av-radius-circle); display: block; }
+.term-bar i { flex: none; width: 16px; height: 16px; border-radius: var(--av-radius-circle); display: block; }
 .term-bar .dot-close { background: var(--av-window-dot-close); }
 .term-bar .dot-min { background: var(--av-window-dot-min); }
 .term-bar .dot-max { background: var(--av-window-dot-max); }
-.term-bar .title { margin-left: 18px; font-family: var(--av-font-mono); font-size: var(--av-window-title-size); color: var(--av-window-title-color); }
+.term-bar .title { margin-left: 18px; font-family: var(--av-font-mono); font-size: var(--av-window-title-size); color: var(--av-window-title-color); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Final fade. */
 #blackout { position: absolute; inset: 0; z-index: 50; background: var(--av-blackout-bg); opacity: 0; }

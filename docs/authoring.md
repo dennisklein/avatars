@@ -236,8 +236,8 @@ last character is typed, and the first step counts from 1 s into the scene):
   (`terminal.cps`, 32);
 - `{ out }`: output lines, shown at once;
 - `{ prompt: true }`: a fresh prompt after a silent command;
-- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge for `hold` seconds
-  (`terminal.ff-hold`);
+- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge in the title bar
+  for `hold` seconds (`terminal.ff-hold`);
 - `{ mark: "text", until }`: highlight every occurrence of `text`;
 - `{ clear: true }`: clear the screen;
 - `running: true` on a step leaves out the fresh prompt after it, for a

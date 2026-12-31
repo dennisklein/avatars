@@ -365,7 +365,7 @@
         const ff = fast ? `▸▸ ${Math.round(fast.speed * 10) / 10}× faster` : null;
         const hold = opts.badges.find((b) => t >= b.at && t < b.at + b.hold);
         const label = hold ? hold.text : ff;
-        badge.style.opacity = label ? "1" : "0";
+        badge.style.display = label ? "block" : "none";
         if (label) badge.textContent = label;
       }
     };
