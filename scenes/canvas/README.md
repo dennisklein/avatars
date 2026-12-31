@@ -45,15 +45,18 @@ the next. One canvas can carry several chapters.
 | Option | Meaning |
 | --- | --- |
 | `nodes` | what stands in the world, see below |
-| `edges` | `[{ from, to, id, label, dashed, accent, arrow: "end" \| "none", at, flow }]`: curves between nodes; without `at` an edge comes with its later node; `flow: true` or `{ at, until, back, every }` runs dots along it |
-| `items` | `[{ id, title, text, icon, in, slot, size, plain, progress: { at, until }, at }]`: what travels; `in` names its first node, `plain: true` draws only text, `progress` fills a bar in the second line's place |
+| `edges` | `[{ from, to, id, label, dashed, accent, arrow: "end" \| "none", at, until, flow }]`: curves between nodes; without `at` an edge comes with its later node, and it goes with the first one that goes; `flow: true` or `{ at, until, back, every }` runs dots along it |
+| `items` | `[{ id, title, text, icon, in, slot, size, plain, progress: { at, until }, at, until }]`: what travels; `in` names its first node, `plain: true` draws only text, `progress` fills a bar in the second line's place |
 | `moves` | `[{ item, to, at, dur, slot, stagger, arc }]`: `item` is an id or a list of ids, which leave `stagger` seconds (0.25) apart; `arc` is the height of the path in px |
 | `changes` | `[{ on, at, until, state, title, text, icon, cause }]`: a node, item or edge swells once and changes; see below |
 | `camera` | `[{ to, at, dur, zoom, margin, chapter }]`: `to` is a node id, a list of ids or `"all"`; the first entry, without `at`, is where the scene starts (default `"all"`); `chapter` starts a chapter as the camera leaves |
 
 All ids of a canvas are different, and each names its thing for `point`,
 `present` and `gestures`, which follow it under the camera. `point: true` on a
-node, a move or a change points at it in place of the glance.
+node, a move or a change points at it in place of the glance. The presenter's
+hand is small in the `mini` bubble, so an arrow flies from the bubble to what
+the presenter points at or presents, and stays there as long as the gesture. It
+stands where it covers no other thing.
 
 ### Nodes
 
@@ -118,5 +121,5 @@ the smallest readable and the largest; and `dots`, the step of the ground.
 `canvas.bar-bg`, `canvas.edge`, `canvas.edge-accent`, `canvas.flow`,
 `canvas.flow-every`, `canvas.flow-speed`, `canvas.cause`, `canvas.cause-dur`,
 `canvas.label-*`, `canvas.state-*`, `canvas.dot`, `canvas.camera-dur`,
-`canvas.move-dur`; shared: `icon.*`, `window.*`, `terminal.*`, `chapter.*`,
+`canvas.move-dur`, `canvas.pointer`, `canvas.pointer-line`; shared: `icon.*`, `window.*`, `terminal.*`, `chapter.*`,
 `slide-title.*`.

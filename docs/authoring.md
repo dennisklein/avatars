@@ -424,7 +424,8 @@ pixels works too:
 `point: true` on a bullet, a node or a change points at it as it appears, in place of the
 glance. The arm on the target's side rises. Points in close succession join
 into one movement. One gesture shows at a time. In the corner bubble the hand
-comes out over the ring. A gesture that starts just before a shot change is
+comes out over the ring; on a canvas and in an effect, an arrow also flies from
+the bubble to the thing. A gesture that starts just before a shot change is
 drawn for the shot it starts in, so leave a second between them.
 
 A gesture the avatar's base cannot animate is ignored, and `check` warns.

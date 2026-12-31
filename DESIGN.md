@@ -848,6 +848,7 @@ The scene context:
 | `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
 | `pause(start, end)` | a silence the scene means, which `check` does not count as dead air |
 | `object(name, what)` | name something on screen, so gestures can aim at it |
+| `pointings(what)` | when presenters point at or present an `object`'s value, `[{ t, dur }]`; complete once the episode is built, so ask in a renderer |
 | `say(items, mood, gap)` | narrate lines (`docs/authoring.md`); an item's `read` is a `pause` after the line |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
@@ -919,7 +920,7 @@ All its times are resolved while it is built, and one renderer computes the
 camera, nodes, items, edges and changes from `t`; it adds no tweens to the
 timeline. A node with `until` goes at that time, with its edges and the items
 in it. Every node, item and edge is an `object` whose position follows the
-camera. The view goes from one rectangle of the world to another inside the
+camera, and an arrow marks it while a presenter points at it or presents it. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.
 

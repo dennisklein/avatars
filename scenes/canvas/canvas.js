@@ -245,7 +245,83 @@
     };
 
     // Everything has a name that gestures can aim at, wherever the camera is.
-    for (const th of things.values()) ctx.object(th.id, (t) => onPage(th.kind === "item" ? placeOf(th, t) : th, t));
+    for (const th of things.values()) {
+      th.where = (t) => onPage(th.kind === "item" ? placeOf(th, t) : th, t);
+      ctx.object(th.id, th.where);
+    }
+
+    // The presenter's hand is small in these scenes, so what it points at or
+    // presents gets a mark: an arrow that flies there from the presenter.
+    const marks = svg("svg", { class: "cv-marks" });
+    const ARROW = 96; // px, from its tip to its tail
+    const TIP = 8; // px between the tip and the thing
+    const FLY = 0.5; // s
+    // The box of a thing on the page at t, its title included: centre and half sizes.
+    const boxOf = (th, t) => {
+      const p = th.where(t);
+      const k = camera(t).zoom * (th.kind === "item" ? placeOf(th, t).scale : 1);
+      const head = th.head || 0;
+      return { x: p.x, y: p.y - (head * k) / 2, w: ((th.w || 0) * k) / 2, h: (((th.h || 0) + head) * k) / 2 };
+    };
+    // The point `far` px outside a box, in the direction a from its centre.
+    const outside = (b, a, far) => {
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const edge = Math.min(b.w / Math.max(1e-6, Math.abs(c)), b.h / Math.max(1e-6, Math.abs(s)));
+      return { x: b.x + c * (edge + far), y: b.y + s * (edge + far) };
+    };
+    const frame = (ctx.shot !== "hidden" && (ctx.format.shots[ctx.shot] || {}).frame) || null;
+    const host = frame && { x: frame.left + frame.width / 2, y: frame.top + frame.height / 2, w: frame.width / 2, h: frame.height / 2 };
+    // Where the arrow at a thing stands, { a, size }: on the presenter's side,
+    // or turned from it as little as keeps it on the page and off everything
+    // else; smaller where there is no room, and else where it covers least.
+    function stand(th, t) {
+      const b = boxOf(th, t);
+      const toHost = host ? Math.atan2(host.y - b.y, host.x - b.x) : Math.PI / 2;
+      const there = (o) => o !== th && (o.at == null || o.at <= t) && t < o.until && (o.kind === "node" || placeOf(o, t).opacity > 0.5);
+      const others = [...nodes, ...items].filter(there).map((o) => boxOf(o, t));
+      // Not what the thing is in, which is around it.
+      const inTheWay = others.filter((o) => Math.abs(b.x - o.x) > o.w || Math.abs(b.y - o.y) > o.h).concat(host || []);
+      let best = null;
+      for (const size of [1, 0.7]) {
+        for (let i = 0; i < 24; i++) {
+          const a = toHost + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 12;
+          const covers = [0.2, 0.45, 0.7, 1].filter((k) => {
+            const p = outside(b, a, TIP + k * ARROW * size);
+            const off = p.x < 20 || p.y < 20 || p.x > ctx.format.width - 20 || p.y > ctx.format.height - 20;
+            return off || inTheWay.some((o) => Math.abs(p.x - o.x) < o.w + 24 * size && Math.abs(p.y - o.y) < o.h + 24 * size);
+          }).length;
+          if (!best || covers < best.covers) best = { a, size, covers };
+          if (!covers) return best;
+        }
+      }
+      return best;
+    }
+    // The marks of every gesture at a thing: a function of t that draws them.
+    function pointers() {
+      const all = [...things.values()].flatMap((th) => ctx.pointings(th.where).map((g) => Object.assign({ at: g.t, end: g.t + g.dur, th }, stand(th, g.t + FLY))));
+      for (const m of all) {
+        m.arrow = svg("path", { class: "cv-pointer", d: "M0,0 L38,-31 Q46,-37 46,-27 L46,-13 L88,-13 Q96,-13 96,-5 L96,5 Q96,13 88,13 L46,13 L46,27 Q46,37 38,31 Z" });
+        m.ring = svg("rect", { class: "cv-ring" });
+        marks.append(m.ring, m.arrow);
+      }
+      return (t) => {
+        for (const m of all) {
+          const on = ramp(t, m.at, 0.12) * (1 - ramp(t, m.end - 0.3, 0.3)) * (1 - ramp(t, m.th.until, 0.3));
+          m.arrow.setAttribute("opacity", r4(on));
+          const k = ease(t, m.at, FLY);
+          const b = boxOf(m.th, t);
+          // At rest it nudges the thing.
+          const nudge = k < 1 ? 0 : 9 * (1 - Math.cos(2 * Math.PI * 1.1 * (t - m.at - FLY)));
+          const p = outside(b, m.a, TIP + nudge);
+          const from = host || outside(b, m.a, 160);
+          m.arrow.setAttribute("transform", `translate(${r2(mix(from.x, p.x, k))} ${r2(mix(from.y, p.y, k))}) rotate(${r2((m.a * 180) / Math.PI)}) scale(${r4(m.size * mix(0.5, 1, k))})`);
+          const q = ramp(t, m.at + FLY, 0.6);
+          const out = 4 + 26 * q;
+          m.ring.setAttribute("opacity", r4(on * (q > 0 ? 1 - q : 0)));
+          for (const [name, v] of [["x", b.x - b.w - out], ["y", b.y - b.h - out], ["width", 2 * (b.w + out)], ["height", 2 * (b.h + out)], ["rx", 22 + out]]) m.ring.setAttribute(name, r2(v));
+        }
+      };
+    }
 
     function run(t0) {
       const glances = [];
@@ -431,12 +507,14 @@
         if (th.kind !== "edge") th.el.append(...[...stated.map((c) => c.tint), ...th.body].filter(Boolean));
       }
 
+      el.append(marks);
+
       // Look at what happens, once per moment: a glance that starts while
       // another one lasts is left out. `point: true` points at it instead.
       let last = -Infinity;
       for (const g of glances.sort((a, b) => a.at - b.at)) {
-        if (ctx.shot === "hidden") break;
         if (g.point) ctx.point(g.at, g.th.id);
+        if (ctx.shot === "hidden") continue;
         if (g.point || g.at < last) continue;
         const s = ctx.format.shots[ctx.shot].frame;
         const p = onPage(g.th.kind === "item" ? placeOf(g.th, g.at) : g.th, g.at);
@@ -499,7 +577,9 @@
         return { scale: mix(0.85, 1, back), opacity: ramp(k, 0, 0.6) };
       };
 
+      let pointer = null; // made in the first frame, when every gesture is known
       ctx.renderers.push(function render(t) {
+        if (!pointer) pointer = pointers();
         const c = camera(t);
         world.style.transform = `translate(${r2(centre[0] - c.x * c.zoom)}px, ${r2(centre[1] - c.y * c.zoom)}px) scale(${r4(c.zoom)})`;
         if (dots) {
@@ -552,6 +632,7 @@
             dot.setAttribute("opacity", on ? r4(Math.min(1, 8 * p, 8 * (1 - p))) : 0);
           });
         }
+        pointer(t);
       });
     }
     return { run };

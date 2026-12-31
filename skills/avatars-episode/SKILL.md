@@ -251,7 +251,7 @@ Acting is part of the job, not decoration:
 - Gestures on cue words: `gestures: { word: "thumbs-up" }` or
   `{ word: { name: "point", at: "<node id>" } }` in a `say` item, and
   `point: true` on a bullet, a diagram node, or a node or change of a canvas or
-  effect. The names are `wave point
+  effect, where an arrow flies to the target. The names are `wave point
   present thumbs-up count think shrug` (`count: 1..5`). Point at what the line
   names, about once per scene, and use a mood with a symbol once per episode.
 - The intro waves on the first line and the outro before the end of the last.
