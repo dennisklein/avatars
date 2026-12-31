@@ -109,7 +109,9 @@ the recorded timing and colours. Output that takes longer than
 badge says how much. Without a `run` step every command plays. `mark`, `ff`,
 `clear` and `sound` work as above; `cmd`, `out` and `prompt` do not mix with a
 recording. The font fits the recorded `cols` and `rows`. A recording made
-with `asciinema rec` plays too: its `m` markers separate the commands.
+with `asciinema rec` plays too: its `m` markers separate the commands. The
+terminals of an [effect](../effect/README.md) and on a
+[canvas](../canvas/README.md) play recordings too.
 
 Commands are listed for `avatars check` and grounded; recorded output is not.
 

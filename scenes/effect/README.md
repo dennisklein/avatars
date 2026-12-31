@@ -39,6 +39,7 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`, `mood`,
 | Option | Meaning |
 | --- | --- |
 | `steps`, `window`, `prompt`, `cps` | the terminal: the steps of the [terminal scene](../terminal/README.md), the window's title, the prompt and the typing speed |
+| `recording` | the terminal plays a [recording](../terminal/README.md#recordings) instead: `{ run: n }` steps in place of `cmd` and `out` |
 | `nodes` | as on a [canvas](../canvas/README.md), but `pos` is `[col, row]` on a grid beside the terminal, as in a diagram, and the size follows the grid |
 | `grid` | `[cols, rows]`; default: enough for the positions |
 | `changes` | as on a canvas; `cause: true` draws the arrow from the terminal |
@@ -48,6 +49,10 @@ Show one or two causes per scene. A result that follows from the first change
 is a change without a `cause`, a word later.
 
 Commands and output are grounded like those of a terminal.
+
+The font fits the part of the recorded screen that the scene plays, so short
+lines stay large whatever the recording's `cols`. About 70 columns fit at the
+smallest size.
 
 ## Geometry
 

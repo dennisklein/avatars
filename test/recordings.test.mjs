@@ -68,6 +68,16 @@ describe("terminal emulator", () => {
     assert.ok(spans[0].speed > 4, `speed ${spans[0].speed}`);
     assert.ok(spans[0].end - spans[0].typed < 14);
   });
+
+  test("measures the part of the screen that a schedule writes on", () => {
+    const { schedule, extent } = vt();
+    const commands = [{ cmd: "ab", events: [[0, "a longer line\r\nx\r\n$ "]] }, { cmd: "cd", events: [[0, "$ "]] }];
+    const rec = { cols: 80, rows: 5, intro: "$ ", commands };
+    const of = (...runs) => [...extent(rec, schedule(runs.map((i) => ({ command: commands[i], at: 0 })), { cps: 10, maxReal: 6 }))];
+    assert.deepEqual(of(0), [13, 4]);
+    assert.deepEqual(of(1), [5, 2]);
+    assert.deepEqual(of(0, 0), [13, 5], "a screen that scrolls uses every row");
+  });
 });
 
 test("avatars record writes what the commands printed", { skip: !pythonAvailable() || process.platform === "win32" }, (t) => {

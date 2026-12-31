@@ -147,13 +147,15 @@
     plan.feed = plan.feed.concat(clears).sort((a, b) => a[0] - b[0]);
     for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
 
-    // Fit the font to the recorded screen.
+    // Fit the font to the recorded screen, or with geo.crop to the part of it
+    // that this playback writes on.
+    const [cols, rows] = geo.crop ? A.vt.extent(rec, plan) : [rec.cols, rec.rows];
     const advance = T.num("font.mono-advance");
     const inner = geo.width - 2 * T.num("terminal.pad-x");
     const height = geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y");
-    const fit = Math.floor(Math.min(inner / (rec.cols * advance), height / (rec.rows * T.num("terminal.line-height"))));
+    const fit = Math.floor(Math.min(inner / (cols * advance), height / (rows * T.num("terminal.line-height"))));
     const font = Math.max(geo.min, Math.min(geo.max, fit));
-    if (fit < geo.min) console.warn(`terminal: the ${rec.cols}x${rec.rows} screen of "${o.recording}" does not fit at ${geo.min}px; ${geo.hint || "record a smaller terminal"}`);
+    if (fit < geo.min) console.warn(`terminal: the ${cols}x${rows} screen of "${o.recording}" does not fit at ${geo.min}px; ${geo.hint || "record a smaller terminal"}`);
     el.querySelector(".term-body").style.fontSize = `${font}px`;
     ctx.renderers.push(A.vt.player(el, rec, plan, { blink: T.num("terminal.blink"), marks, badges }));
   }
@@ -165,7 +167,8 @@
   // place el, narrate, then run() resolves the steps' times (they may name words
   // of that narration; t is the scene's start), fits the font and renders.
   // glance(at, hold), if given, is called for every typed command. With
-  // o.recording, the window plays that recording instead of typed steps.
+  // o.recording, the window plays that recording instead of typed steps; its
+  // font fits the recorded screen, or with geo.crop only the used part of it.
   function terminalWindow(ctx, o, geo) {
     const { h } = ctx;
     const T = ctx.tokens;
@@ -180,6 +183,7 @@
       let prevEnd = t + 1;
       const steps = (o.steps || []).map((st) => {
         const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.3);
+        if (st.run != null) throw new Error(`terminal: { run: ${st.run} } plays a command of a recording; name it with recording`);
         const step = Object.assign({}, st, { at });
         if (st.until != null) step.until = ctx.time(st.until);
         delete step.after;

@@ -67,7 +67,10 @@ there from the start.
 - A **place** (`place: true`) has its title above it and shows the items in it,
   in rows from the top. An item takes the first free slot, or `slot`.
 - A **terminal** (`terminal: { title, steps, prompt, cps }`, with the steps of
-  the [terminal scene](../terminal/README.md)) shows items at its bottom.
+  the [terminal scene](../terminal/README.md)) shows items at its bottom. It
+  plays a [recording](../terminal/README.md#recordings) with
+  `{ title, recording, steps }`; the font fits the part of the recorded screen
+  that it plays.
 
 Texts stay on one line, and `avatars check` warns about one that is cut off.
 About so many characters fit, with the default tokens:
