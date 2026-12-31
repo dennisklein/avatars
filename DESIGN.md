@@ -1270,9 +1270,9 @@ Reading time is found the same way, in steps of 0.25 s: the text of the
 visible scenes that is inside the page, opaque and large enough is read piece
 by piece in the order of its appearance, while it is on screen, at 0.28 s for a
 word and 14 characters of a command in a second. A scene that leaves more than
-1 s and more than 10 % of its reading time unread gives a warning. Of a
-command's output, a file or a diff with marked (or changed) lines only those
-count. A text that a
+1 s and more than 10 % of its reading time unread gives a warning. In a
+command's output, a file or a diff with marked (or changed) lines the others
+count 25 %, because a viewer looks over them to find the mark. A text that a
 scene shows in several places counts once. A line counts as erased when it
 leaves its window while a line above it, or one in its row, stays; so lines
 that scroll away or go with a cleared screen are not erased. An erased line

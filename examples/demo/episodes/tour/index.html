@@ -175,7 +175,7 @@
       wide: true,
       chapter: "Voice and check",
       title: SHELL,
-      say: [{ id: "chk1", mood: "neutral" }, { id: "chk2", mood: "neutral" }, { id: "chk3", mood: "joy" }],
+      say: [{ id: "chk1", mood: "neutral", read: 2 }, { id: "chk2", mood: "neutral", read: 1.5 }, { id: "chk3", mood: "joy" }],
       steps: [
         { cmd: "npx avatars voice first-steps", at: "chk1:real" },
         { ff: "⏩ fast-forward", at: "chk1:skip" },

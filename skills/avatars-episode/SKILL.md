@@ -264,7 +264,7 @@ Acting is part of the job, not decoration:
   says.
 - Leave reading time after dense output: `read: 3` on the line is a pause of
   3 s that `check` does not count as dead air. Mark the lines that matter:
-  viewers then need no time for the rest of that output.
+  viewers then look over the rest of that output in a quarter of the time.
 
 ### 6. Grounding
 

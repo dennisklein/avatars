@@ -20,6 +20,9 @@ const FLASH = 0.5;
 // A line that a program takes away itself, such as a step of a progress
 // display, is not there to be read if it stood for less than this (s).
 const BRIEF = 3;
+// The part of its reading time that a line takes beside marked ones: a viewer
+// looks over all lines to find the mark.
+const GLANCE = 0.25;
 
 // In the page: seek through the episode and list its text as
 // { scene, section, block, line, text, marked, on: [look, …], erased }, in the
@@ -165,8 +168,8 @@ function commandPart(text, commands, typed) {
 // What a viewer has to read of the text on screen: { text, cost, on }. Text
 // that is typed, or a number that counts, is one piece, and so is a text that
 // a scene shows in several places. A mark tells the viewer where to look, so
-// of a command's output, a file or a diff with marked lines only those count.
-// Lines that a program soon erases do not count.
+// beside marked lines the others of a command's output, a file or a diff count
+// in part (GLANCE). Lines that a program soon erases do not count.
 function pieces(units, commands) {
   const all = [];
   for (const u of units) {
@@ -193,8 +196,9 @@ function pieces(units, commands) {
   const passing = (p) => p.line && !p.command && !p.marked && p.erased === p.on[p.on.length - 1] && p.stood * LOOK < BRIEF;
   const read = new Map(); // text -> piece
   for (const p of all) {
-    if (p.on.length * LOOK <= FLASH || passing(p) || !(p.command || p.marked || !p.output.marked)) continue;
-    const cost = p.command ? p.command.length / COMMAND : words(p.text) * WORD;
+    if (p.on.length * LOOK <= FLASH || passing(p)) continue;
+    const part = p.command || p.marked || !p.output.marked ? 1 : GLANCE;
+    const cost = p.command ? p.command.length / COMMAND : words(p.text) * WORD * part;
     const same = read.get(p.text);
     if (same) {
       same.cost = Math.max(same.cost, cost);

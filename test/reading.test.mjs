@@ -67,11 +67,13 @@ describe("reading time", () => {
     assert.deepEqual(warnings([text(words("a", 25), 0, 0.5)]), []);
   });
 
-  test("of an output with marked lines only those count, but another output counts", () => {
+  test("beside marked lines the others of an output count a quarter, another output in full", () => {
     const output = (from, to, marked) => [0, 1, 2, 3].map((i) => line(words(`${"klmn"[i]}${from ? "p" : "q"}`, 10), from, to, { marked: marked && i === 2 }));
     assert.equal(warnings([line("one -a", 0, 4), ...output(0, 4, false)], ["one -a"]).length, 1);
-    assert.deepEqual(warnings([line("one -a", 0, 4), ...output(0, 4, true)], ["one -a"]), []);
-    assert.equal(warnings([line("one -a", 0, 8), ...output(0, 4, false), line("two -b", 4, 8), ...output(4, 8, true)], ["one -a", "two -b"]).length, 1);
+    // 0.4 s for the command, 2.8 s for the marked line and 2.1 s for the three others.
+    assert.deepEqual(warnings([line("one -a", 0, 4.5), ...output(0, 4.5, true)], ["one -a"]), []);
+    assert.match(warnings([line("one -a", 0, 4), ...output(0, 4, true)], ["one -a"])[0], /needs 5\.3 s to read, but there is time for 4\.0 s/);
+    assert.match(warnings([line("one -a", 0, 8), ...output(0, 4, false), line("two -b", 4, 8), ...output(4, 8, true)], ["one -a", "two -b"])[0], /needs 17\.0 s/);
   });
 
   test("a text that a scene shows in several places is read once, in any of them", () => {
