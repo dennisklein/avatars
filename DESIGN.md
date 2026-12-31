@@ -1282,7 +1282,7 @@ middle and 0.35 s before the next chapter) as contact sheets into
 
 **publish.** `publish` reads `window.__episode` in the browser, renders a
 master at standard quality without burned-in captions, and writes `<id>.webm`
-(AV1 by SVT-AV1 at preset 10, CRF 40 and `tune=0`, Opus 64 kbit/s mono, cues
+(AV1 by SVT-AV1 at preset 10, CRF 40 and `tune=0`, Opus 64 kbit/s mono at the master's level, cues
 at the front), `<id>.jpg` (the `poster` of `episode.json`, else the frame at min(2.6 s,
 duration − 0.5 s), 1280 px wide) and `<id>.vtt` (the caption cues, with `&`, `<` and `>` escaped) to the
 static directory and `<id>.json` to the data directory: `--static` and
