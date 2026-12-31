@@ -4,7 +4,7 @@
 // its templates and examples/demo have no problems; every manifest of the
 // fixture project test/fixtures/broken fails with the message it should.
 import assert from "node:assert/strict";
-import { readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { loadProject } from "../cli/lib/project.mjs";
@@ -116,6 +116,79 @@ describe("broken manifests", () => {
     assert.equal(problems.length, 2);
     assert.match(problems[0].message, /^not JSON: /);
     assert.equal(problems[1].message, "does not exist");
+  });
+});
+
+// Names that no schema knows: a project from the template with one of them each.
+describe("names that do not exist", () => {
+  const json = (f, edit) => writeFileSync(f, JSON.stringify(edit(existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {})));
+  const look = (over) => ({ id: "red", title: "Red", wear: ["hair/long-bangs", "tops/hoodie"], ...over });
+  const CASES = {
+    "a part": [1, (p) => json(p.look, () => look({ wear: ["tops/hoody"] })), /tops\/hoody/],
+    "a colourway": [1, (p) => json(p.look, () => look({ wear: ["hair/long-bangs", "tops/blazer"], colourways: { "tops/blazer": "silvr" } })), /silvr/],
+    "a look of an episode": [1, (p) => json(p.episode, (e) => ({ ...e, cast: { host: { look: "nosuch" } } })), /nosuch/],
+    "a scene": [1, (p) => json(p.project, (e) => ({ ...e, scenes: ["big-numbr"] })), /big-numbr/],
+    "a voice preset": [1, (p) => json(p.episode, (e) => ({ ...e, cast: { host: { voice: "wram" } } })), /the voice "wram"/],
+    "a voice of the narration": [1, (p) => json(p.script, (e) => ({ ...e, voice: "wram" })), /script\.json: .*"wram"/],
+    "a role of the narration": [1, (p) => json(p.script, (e) => ({ ...e, lines: [{ ...e.lines[0], role: "gest" }, ...e.lines.slice(1)] })), /script\.json: line ".*" is spoken by "gest", who is not in the cast \(host\)/],
+    "a palette role": [0, (p) => json(p.look, () => look({ palette: { "top.bse": "#ff0000" } })), /warning: .*palette role "top\.bse".*top\.base/],
+    "a token": [0, (p) => json(p.project, (e) => ({ ...e, tokens: { chat: { sise: { $type: "number", $value: 1 } } } })), /warning: .*"chat\.sise", which nothing uses; did you mean "chat\.size"/],
+  };
+  for (const [what, [status, edit, message]] of Object.entries(CASES)) {
+    test(`validate finds ${what}`, (t) => {
+      const root = path.join(tempDir(t), "p");
+      assert.equal(runCli(["new", "project", root]).status, 0);
+      const looks = path.join(root, "library/avatars/sindy/looks");
+      mkdirSync(looks, { recursive: true });
+      edit({ look: path.join(looks, "red.json"), episode: path.join(root, "episodes/hello/episode.json"), script: path.join(root, "episodes/hello/script.json"), project: path.join(root, "avatars.json") });
+      const r = runCli(["validate", "--project", root]);
+      assert.equal(r.status, status, outputOf(r));
+      assert.match(r.stdout + r.stderr, message);
+    });
+  }
+
+  test("names of the project's own are no mistake, wherever it uses them", (t) => {
+    const root = path.join(tempDir(t), "p");
+    runCli(["new", "project", root]);
+    json(path.join(root, "brand/brand.json"), (b) => ({ ...b, wordmark: "p", tagline: "What p does", links: [["home", "p.example.net"]] }));
+    const color = (value) => ({ $type: "color", $value: value });
+    json(path.join(root, "avatars.json"), (e) => ({ ...e, tokens: { color: { ink: color("#123456"), bgx: color("#123456") } } }));
+    json(path.join(root, "episodes/hello/episode.json"), (e) => ({ ...e, tokens: { color: { neon: color("#00ffaa") } }, cast: { host: { look: "red" } } }));
+    mkdirSync(path.join(root, "library/avatars/sindy/looks"), { recursive: true });
+    json(path.join(root, "library/avatars/sindy/looks/red.json"), () => look({ palette: { "hair.base": "{color.neon}", "hair.dark": "{color.bgx}" } }));
+    const r = runCli(["validate", "--project", root]);
+    assert.equal(r.status, 0, outputOf(r));
+    assert.doesNotMatch(outputOf(r), /warning/);
+  });
+
+  test("check names each mistake once, and all of them", (t) => {
+    const root = path.join(tempDir(t), "p");
+    runCli(["new", "project", root]);
+    const errors = () => runCli(["check", "hello", "--quick", "--project", root]).stderr.split("\n").filter((l) => l.startsWith("  error: "));
+    json(path.join(root, "episodes/hello/episode.json"), () => ({ titel: "x", theme: "nope" }));
+    assert.equal(errors().length, 2, errors().join("\n"));
+    writeFileSync(path.join(root, "episodes/hello/episode.json"), "null");
+    assert.equal(errors().length, 1, errors().join("\n"));
+    writeFileSync(path.join(root, "episodes/hello/episode.json"), "{}");
+    json(path.join(root, "brand/brand.json"), (b) => ({ ...b, marks: { emblem: "no.svg" } }));
+    assert.deepEqual(errors(), ["  error: brand/brand.json: mark emblem: no.svg does not exist"]);
+  });
+
+  test("every file with a mistake is named", (t) => {
+    const root = path.join(tempDir(t), "p");
+    runCli(["new", "project", root]);
+    runCli(["new", "episode", "two", "--project", root]);
+    for (const id of ["hello", "two"]) json(path.join(root, "episodes", id, "episode.json"), (e) => ({ ...e, theme: "nope" }));
+    const r = runCli(["validate", "--project", root]);
+    for (const id of ["hello", "two"]) assert.match(r.stderr, new RegExp(`episodes/${id}/episode\\.json: theme`));
+  });
+
+  test("validate reports the placeholder brand of the template until it is replaced", (t) => {
+    const root = path.join(tempDir(t), "p");
+    runCli(["new", "project", root]);
+    assert.match(runCli(["validate", "--project", root]).stderr, /warning: .*placeholder wordmark, tagline, links/);
+    json(path.join(root, "brand/brand.json"), (b) => ({ ...b, wordmark: "p", tagline: "What p does", links: [["home", "p.example.net"]] }));
+    assert.equal(outputOf(runCli(["validate", "--project", root])).includes("warning"), false);
   });
 });
 

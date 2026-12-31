@@ -18,11 +18,77 @@ function runtime() {
   const ctx = vm.createContext({ console: { log() {}, warn: (m) => warnings.push(String(m)) } });
   ctx.globalThis = ctx;
   ctx.Avatars = { data: { tokens: { "terminal.cps": 32, "terminal.blink": 2, "terminal.ff-hold": 1.8 } }, scenes: { register() {} } };
-  for (const f of ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/captions.js", "core/performer.js", "scenes/terminal/terminal.js"]) {
+  for (const f of ["core/determinism.js", "core/tokens.js", "core/planner.js", "core/captions.js", "core/labels.js", "core/performer.js", "scenes/terminal/terminal.js"]) {
     vm.runInContext(readFileSync(path.join(REPO, f), "utf8"), ctx, { filename: f });
   }
   return { A: ctx.Avatars, S: ctx.Scenes, warnings };
 }
+
+describe("captions", () => {
+  const split = (text, opts) => {
+    const words = text.split(" ").map((w, i) => ({ text: w, start: i, end: i + 0.9 }));
+    return Array.from(runtime().S.phrasesOf([{ line: { words }, start: 0 }], opts), (p) => p.words.map((w) => w.text).join(" "));
+  };
+  test("no word stands alone where another split is possible", () => {
+    assert.deepEqual(split("Git stash puts your changes on a shelf, so the folder is clean."), ["Git stash puts your", "changes on a shelf,", "so the folder is clean."]);
+    assert.deepEqual(split("First, open the page."), ["First, open the page."]);
+    assert.deepEqual(split("Open the page, please."), ["Open the page, please."]);
+    assert.deepEqual(split("Done. Next one."), ["Done.", "Next one."]);
+    assert.deepEqual(split("Use e.g. Git at 3 p.m. on Monday."), ["Use e.g. Git at", "3 p.m. on Monday."]);
+    assert.deepEqual(split("Ask Mr. Smith. It ends at 3 p.m. Then go."), ["Ask Mr. Smith.", "It ends at 3 p.m.", "Then go."]);
+  });
+  test("a phrase has at most maxWords words, whatever the length", () => {
+    for (let n = 1; n < 40; n++) for (const maxWords of [4, 7]) {
+      const parts = split(Array(n).fill("w").join(" "), { maxWords }).map((p) => p.split(" ").length);
+      assert.equal(parts.reduce((a, b) => a + b), n);
+      assert.ok(Math.max(...parts) <= maxWords && Math.max(...parts) - Math.min(...parts) <= 1, `${n}: ${parts}`);
+    }
+  });
+});
+
+describe("labels of edges", () => {
+  // A straight edge, as an SVG path measures it.
+  const line = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    return { getTotalLength: () => L, getPointAtLength: (l) => ({ x: x0 + ((x1 - x0) * l) / L, y: y0 + ((y1 - y0) * l) / L }) };
+  };
+  const box = (x, y) => ({ x, y, w: 200, h: 100 });
+  const place = (a, b, path, w, more = []) => {
+    const { S } = runtime();
+    return S.placeLabel({ path, size: { w, h: 40 }, a, b, nodes: [a, b, ...more], labels: [], page: null });
+  };
+  const apart = (p, n) => Math.abs(p.box.x - n.x) >= (p.box.w + n.w) / 2 || Math.abs(p.box.y - n.y) >= (p.box.h + n.h) / 2;
+  test("on a line that stays visible, above one that it would hide, beside one between rows", () => {
+    const row = (gap) => [box(0, 0), box(200 + gap, 0), line(100, 0, 100 + gap, 0)];
+    assert.equal(place(...row(300), 120).side, "on");
+    for (const gap of [40, 80, 150]) {
+      const [a, b, path] = row(gap);
+      const p = place(a, b, path, 160);
+      assert.deepEqual([p.side, p.free, apart(p, a), apart(p, b)], ["above", true, true, true], `gap ${gap}`);
+    }
+    const p = place(box(0, 0), box(0, 160), line(0, 50, 0, 110), 80);
+    assert.deepEqual([p.side, p.free], ["right", true]);
+  });
+  test("the labels of a hub stand at their own lines, clear of the others", () => {
+    const { S } = runtime();
+    const hub = box(0, 0);
+    const ends = [-260, 0, 260].map((x) => box(x, 170));
+    const paths = ends.map((e) => line(e.x / 4, 54, (e.x * 3) / 4, 116));
+    const labels = [];
+    ends.forEach((b, i) => {
+      const others = paths.filter((_, k) => k !== i);
+      const p = S.placeLabel({ path: paths[i], size: { w: 90, h: 36 }, a: hub, b, nodes: [hub, ...ends], labels, others, page: null });
+      const { box: at } = p;
+      labels.push(at);
+      const gap = Math.min(...Array.from({ length: 21 }, (_, k) => paths[i].getPointAtLength((paths[i].getTotalLength() * k) / 20)).map((q) => Math.max(Math.abs(q.x - at.x) - at.w / 2, Math.abs(q.y - at.y) - at.h / 2)));
+      assert.ok(p.free && gap < 30, `label ${i} is ${gap} px from its line`);
+    });
+  });
+  test("says when there is no free place", () => {
+    const [a, b] = [box(0, 0), box(240, 0)];
+    assert.equal(place(a, b, line(100, 0, 140, 0), 160, [{ x: 120, y: -110, w: 600, h: 100 }, { x: 120, y: 110, w: 600, h: 100 }]).free, false);
+  });
+});
 
 describe("performer", () => {
   test("an unknown mood shows as neutral and warns once per name", () => {

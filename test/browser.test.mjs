@@ -285,7 +285,7 @@ describe("in a browser", { skip: SKIP }, () => {
         .outro({ chapter: "Bye", say: "e" })`,
       // Lenses on marks as wide as the page and partly outside it.
       lens: `.intro({ title: "Lens", say: "a" })
-        .browser({ chapter: "Page", capture: "page", wide: true, say: "b", steps: [{ lens: "bar", at: "b:slide", until: "b:one" }, { lens: "bar", scale: 2, at: "b:one", until: "b:bullet" }, { lens: "edge", at: "b:bullet" }, { lens: "small", scale: 1.5, after: 0.5 }] })
+        .browser({ chapter: "Page", capture: "page", wide: true, say: { id: "b", read: 3 }, steps: [{ lens: "bar", at: "b:slide", until: "b:one" }, { lens: "bar", scale: 2, at: "b:one", until: "b:bullet" }, { lens: "edge", at: "b:bullet" }, { lens: "small", scale: 1.5, after: 0.5 }] })
         .outro({ chapter: "Bye", say: "e" })`,
       below: `.intro({ title: "Below", say: "a" })
         .browser({ chapter: "Page", capture: "page", say: "b", steps: [{ lens: "off", at: "b:slide" }] })
@@ -340,6 +340,39 @@ describe("in a browser", { skip: SKIP }, () => {
           nodes: [{ id: "own" }, { id: "try", pos: [0, 1], at: "c:Now", until: "d:code" }],
           changes: [{ on: "try", state: "ok", at: "c:command", cause: true }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // What comes too late for its scene, a window that a recording names and
+      // a scene of the page's own.
+      late: `.intro({ title: "Late", say: "a" })
+        .terminal({ chapter: "Run", say: "b", recording: "session", steps: [{ run: 0, at: "b:This" }, { run: 1, at: "b:slide+20" }, { mark: "old", at: "b:slide+21" }] })
+        .slide({ chapter: "Slide", title: "Slide", say: "b", bullets: [{ icon: "check", title: "Late bullet", at: "b:slide+20" }] })
+        .terminal({ chapter: "Named", say: "b", recording: "session", title: "mine", steps: [{ run: 2, at: "b:here" }] });
+      const own = ep.custom("mine", { chapter: "Own label" });
+      own.el.innerHTML = "<p>own</p>";
+      ep.say("c");
+      ep.custom("bare", { chapter: "Listed", label: "" });
+      ep.say("c");
+      ep.outro({ chapter: "Bye", say: "e" })`,
+      // Labels of edges in rows and between them, in both kinds of picture.
+      labels: `.intro({ title: "Labels", say: "a" })
+        .effect({ chapter: "Effect", title: "Effect", say: "b", steps: [{ cmd: "ls", at: "b:slide" }], grid: [2, 3],
+          nodes: [{ id: "a", title: "a", pos: [0, 0] }, { id: "k", title: "k", pos: [1, 0] }, { id: "m", pos: [0, 1] }, { id: "n", pos: [1, 1] }],
+          edges: [{ from: "a", to: "k", label: "same row" }, { from: "a", to: "m", label: "up" }, { from: "n", to: "m", label: "a longer label" }] })
+        .canvas({ chapter: "Canvas", say: "b", nodes: [{ id: "p", title: "Place", place: true, pos: [0, 0], size: [480, 300] }, { id: "r", pos: [440, -60] }, { id: "s", pos: [800, -60] }], edges: [{ from: "p", to: "r", label: "starts" }, { from: "r", to: "s", label: "same row" }] })
+        .diagram({ chapter: "Diagram", title: "Diagram", say: "b", grid: [4, 2], nodes: [{ id: "a", pos: [0, 0] }, { id: "b", pos: [1, 0] }, { id: "c", pos: [1, 1] }], edges: [{ from: "a", to: "b", label: "same row" }, { from: "b", to: "c", label: "has" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      // Text that runs into something else, beside scenes where all fits.
+      wide: `.intro({ title: "Wide", say: "a" })
+        .canvas({ chapter: "Fits", title: "A canvas", say: "b", nodes: [{ id: "p", pos: [0, 0] }, { id: "q", pos: [500, 0] }], edges: [{ from: "p", to: "q", label: "asks" }, { from: "q", to: "p", label: "answers" }] })
+        .slide({ chapter: "Long", title: "A title that is long enough to need a second line on the page of this video format", say: "b", bullets: [{ icon: "check", title: "one" }, { icon: "check", title: "two" }] })
+        .compare({ chapter: "Rows", title: "Rows", say: "b", columns: [0, 1].map((c) => ({ title: "c" + c, icon: false, rows: Array.from({ length: 9 }, (_, i) => ({ text: "row " + i })) })) })
+        .chart({ chapter: "Chart", title: "Chart", say: "c", labels: ["1", "2"], values: [100, 900], unit: "requests per second and node", at: "c:me", highlight: { label: "2" } })
+        .outro({ chapter: "Bye", say: "e" })`,
+      // The presenter points at messages of a chat beside a picture.
+      points: `.intro({ title: "Points", say: "a" })
+        .effect({ chapter: "Points", title: "Points", say: ["b", "c", { id: "d", read: 3 }],
+          messages: [{ tool: "exec", args: "try -- sinfo", at: "b:slide", point: true, out: "no such cluster" }, { answer: "It failed.", at: "c:command", point: true }],
+          nodes: [{ id: "n" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       // A command in an empty window, a long call in a chat and short edges.
       tight: `.intro({ title: "Tight", say: "a" })
         .terminal({ chapter: "Clear", title: "Clear", recording: "other", say: ["c", "b"],
@@ -382,13 +415,16 @@ describe("in a browser", { skip: SKIP }, () => {
       root = path.join(tmp.path, "edges");
       let r = runCli(["new", "project", root]);
       assert.equal(r.status, 0, outputOf(r));
+      // A brand of its own: the template's placeholders are a warning.
+      const brand = path.join(root, "brand", "brand.json");
+      writeFileSync(brand, JSON.stringify(Object.assign(JSON.parse(readFileSync(brand, "utf8")), { wordmark: "edge", tagline: "Edge cases", links: [["home", "edge.example.org"]] })));
       for (const [id, chain] of Object.entries(EPISODES)) {
         r = runCli(["new", "episode", id, "--project", root]);
         assert.equal(r.status, 0, outputOf(r));
         const dir = path.join(root, "episodes", id);
         writeFileSync(path.join(dir, "script.json"), JSON.stringify({ lines: LINES }, null, 2));
         const page = readFileSync(path.join(dir, "index.html"), "utf8");
-        const create = `Episode.create({ tl, id: "${id}", title: "Edge", series: "Edge" })`;
+        const create = `const ep = Episode.create({ tl, id: "${id}", title: "Edge", series: "Edge" })`;
         writeFileSync(path.join(dir, "index.html"), page.replace(/Episode\.create\([\s\S]*?\.done\(\);/, () => `${create}\n        ${chain}\n    .done();`));
       }
       const still = path.join(DEMO, "episodes", "record", "captures", "status", "000.jpg");
@@ -401,8 +437,8 @@ describe("in a browser", { skip: SKIP }, () => {
       }
       // Eight lines of six words that arrive at once, on a screen far wider than they are.
       const long = Array.from({ length: 8 }, (_, i) => `line ${"abcdefgh"[i]} has six more words\r\n`).join("");
-      const cast = [{ version: 3, term: { cols: 100, rows: 20 }, tags: ["avatars:line-input"] }, [0, "o", "$ "], [0, "i", "ls"], [0.1, "o", "old\r\n$ "], [0, "i", "mv old new"], [0.1, "o", "$ "], [0, "i", "cat all"], [0.1, "o", `${long}$ `]];
-      for (const id of ["leaves", "brief"]) {
+      const cast = [{ version: 3, title: "~/shop — bash", term: { cols: 100, rows: 20 }, tags: ["avatars:line-input"] }, [0, "o", "$ "], [0, "i", "ls"], [0.1, "o", "old\r\n$ "], [0, "i", "mv old new"], [0.1, "o", "$ "], [0, "i", "cat all"], [0.1, "o", `${long}$ `]];
+      for (const id of ["leaves", "brief", "late"]) {
         const dir = path.join(root, "episodes", id, "recordings");
         mkdirSync(dir, { recursive: true });
         writeFileSync(path.join(dir, "session.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
@@ -847,6 +883,105 @@ describe("in a browser", { skip: SKIP }, () => {
         assert.ok(got.label > x0 + 5, "the label is beside the edge");
         const titled = got.edges[2];
         assert.ok(titled.at(-1) > titled[1] + 20, `down to a titled place: ${titled}`);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("what comes after the end of its scene is a warning, a recording names its window, and custom scenes have a label", async () => {
+      const { page, log } = await open("late");
+      try {
+        assert.deepEqual(log.errors, []);
+        const want = [/^slide "Slide": item 1 \("Late bullet"\) comes at [\d.]+ s, but the scene ends at/, /^terminal "Run": run step 2 \(mv old new\) comes at/, /^terminal "Run": terminal step 3 \(mark\) comes at/];
+        const late = log.warnings.filter((w) => !/does not fit at/.test(w));
+        assert.equal(late.length, want.length, late.join("\n"));
+        late.sort().forEach((w, i) => assert.match(w, want[i]));
+        const got = await page.evaluate(() => ({
+          titles: [...document.querySelectorAll(".scene-terminal .term-bar")].map((e) => e.textContent),
+          labels: ["mine", "bare"].map((k) => (document.querySelector(`.scene-${k} .chapter b`) || {}).textContent || null),
+        }));
+        assert.ok(got.titles[0].includes("~/shop — bash"), got.titles.join("|"));
+        assert.ok(got.titles[got.titles.length - 1].includes("mine"), got.titles.join("|"));
+        assert.deepEqual(got.labels, [" · Own label", null]);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("the label of an edge hides neither its arrow nor a node", async () => {
+      const { page, log } = await open("labels");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const bad = await page.evaluate(() => {
+          const ep = window.__episode;
+          const tl = window.__timelines.main;
+          tl.pause();
+          const out = [];
+          let seen = 0;
+          for (const [kind, label, node, edge] of [["effect", ".cv-label", ".cv-node", ".cv-line"], ["canvas", ".cv-label", ".cv-node", ".cv-line"], ["diagram", ".dlabel", ".dnode", ".dedge"]]) {
+            const scene = document.querySelector(`.scene-${kind}`);
+            tl.totalTime(ep.layouts[ep.layouts.findIndex((l) => l.name === kind) + 1].start - 0.5);
+            const rect = (e) => e.getBoundingClientRect();
+            const over = (p, q) => Math.min(Math.min(p.right, q.right) - Math.max(p.left, q.left), Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
+            for (const l of scene.querySelectorAll(label)) {
+              seen++;
+              for (const n of scene.querySelectorAll(node)) if (over(rect(l), rect(n)) > 24) out.push(`${kind}: "${l.textContent}" covers a node`);
+            }
+            for (const p of scene.querySelectorAll(edge)) {
+                            const m = p.getScreenCTM();
+              const L = p.getTotalLength();
+              const end = p.getPointAtLength(L).matrixTransform(m);
+              for (const l of scene.querySelectorAll(label)) {
+                const r = rect(l);
+                if (end.x > r.left && end.x < r.right && end.y > r.top && end.y < r.bottom) out.push(`${kind}: "${l.textContent}" covers the end of an edge`);
+              }
+            }
+          }
+          return { out, seen };
+        });
+        assert.equal(bad.seen, 7);
+        assert.deepEqual(bad.out, []);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check names what runs into something else or off the page, and nothing that fits", () => {
+      const r = runCli(["check", "wide", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const got = r.stdout.split("\n").filter((l) => /^ {2}warning: (?!\d+ lines have|line "|monotony)/.test(l)).map((l) => l.slice(11)).sort();
+      const want = [/^chart "Chart": "0 requests per second and node" runs off the page/, /^compare "Rows": the columns run off the page/, /^console: chart "Chart": the highlight (comes at|is still going on)/, /^slide "A title that is long.*: the title takes too many lines/];
+      for (const w of want) assert.ok(got.some((g) => w.test(g)), `${w} in\n${got.join("\n")}`);
+      assert.ok(!got.some((g) => /canvas/.test(g)), got.join("\n"));
+    });
+
+    test("an arrow at a message covers no message, and its ring is around the text", async () => {
+      const { page, log } = await open("points");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const got = await page.evaluate(() => {
+          const tl = window.__timelines.main;
+          tl.pause();
+          const out = [];
+          for (let t = 0; t < tl.duration(); t += 0.2) {
+            tl.totalTime(t);
+            const on = [...document.querySelectorAll(".cv-pointer")].findIndex((m) => Number(m.getAttribute("opacity")) > 0.95);
+            if (on < 0) continue;
+            const a = document.querySelectorAll(".cv-pointer")[on].getBoundingClientRect();
+            const texts = [...document.querySelectorAll(".chat-tool, .chat-answer")].filter((e) => Number(getComputedStyle(e.closest(".chat-message")).opacity) > 0.9);
+            for (const e of texts) {
+              const r = e.getBoundingClientRect();
+              const cover = Math.min(Math.min(a.right, r.right) - Math.max(a.left, r.left), Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top));
+              out.push({ on, t, text: e.textContent, cover });
+            }
+            const ring = document.querySelectorAll(".cv-ring")[on].getBoundingClientRect();
+            out.push({ on, t, ring: ring.width });
+          }
+          return { out, answer: document.querySelector(".chat-answer").getBoundingClientRect().width };
+        });
+        assert.deepEqual([...new Set(got.out.map((o) => o.on))], [0, 1], "both gestures show an arrow");
+        assert.deepEqual(got.out.filter((o) => o.cover > 4), []);
+        assert.ok(got.out.filter((o) => o.on === 1 && o.ring).every((o) => o.ring < got.answer + 60), "the ring is around the text, not the line");
       } finally {
         await page.close();
       }
