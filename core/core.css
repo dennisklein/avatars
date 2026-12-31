@@ -29,7 +29,7 @@ html, body { width: var(--av-format-width); height: var(--av-format-height); ove
 
 /* Captions. */
 #captions { position: absolute; z-index: 20; left: 0; right: 0; bottom: 48px; display: flex; justify-content: center; pointer-events: none; }
-.cap-box { max-width: 1000px; padding: 14px 30px; border-radius: var(--av-caption-radius); background: var(--av-caption-bg); border: 1px solid var(--av-caption-border); font-size: var(--av-caption-size); font-weight: var(--av-caption-weight); line-height: 1.3; text-align: center; color: var(--av-caption-text); opacity: 0; }
+.cap-box { max-width: 1000px; padding: 14px 30px; border-radius: var(--av-caption-radius); background: var(--av-caption-bg); border: 1px solid var(--av-caption-border); font-size: var(--av-caption-size); font-weight: var(--av-caption-weight); line-height: 1.3; text-align: center; overflow-wrap: anywhere; color: var(--av-caption-text); opacity: 0; }
 .cap-w.on { color: var(--av-caption-text-on); }
 
 /* Title cards (talk, outro) and their text. */
