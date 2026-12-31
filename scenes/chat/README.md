@@ -57,7 +57,8 @@ does not know logs a warning.
 
 A line of `out` has room for about 82 characters beside the presenter on the
 landscape format, 98 in the wide window and 59 on the portrait format; a
-longer one wraps.
+longer one wraps. `args` start beside the tool's name and go on below it. They
+wrap at spaces, and inside a word only when the word is longer than a line.
 
 ## Geometry
 

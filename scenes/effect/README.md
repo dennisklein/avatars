@@ -102,7 +102,8 @@ the same word:
 Every message has a name to point at, as in the chat scene; `point: true` on
 one points at it. A name must differ from those of the nodes, edges and items.
 A line of `args` has room for about 37 characters after a tool's name of four,
-and one of `out` for 48, on the landscape format; a longer one wraps. The scene has a terminal or a chat, not both.
+and one of `out` for 48, on the landscape format; a longer one wraps
+at a space and goes on below the tool's name, with room for 42. The scene has a terminal or a chat, not both.
 
 ## Geometry
 

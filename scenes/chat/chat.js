@@ -17,6 +17,12 @@
   const STATES = ["ok", "error", "running"];
   const MESSAGE = ["ask", "tool", "answer", "args", "out", "done", "state", "at", "after", "point", "id"];
 
+  // Text that wraps at its spaces, and inside a word only when the word is
+  // longer than a line: word joiners forbid the breaks after a hyphen or slash.
+  const SIGN = "[!-/:-@\\[-`{-~\\u2010-\\u2014]";
+  const JOINT = new RegExp(`(?<=${SIGN})(?=[^\\s\\p{M}])|(?<=\\S)(?=${SIGN})`, "gu");
+  const unbroken = (text) => text.replace(JOINT, "\u2060");
+
   // A chat window on the episode's timeline, at a place and in a size of the
   // caller's choosing: the scene below, and scenes that show a chat as a part
   // of a larger picture. o: { title, messages, wps }; name: the scene in
@@ -90,7 +96,7 @@
         if (msg.kind === "tool") {
           const path = (cls, d) => svg("path", { class: cls, d });
           msg.icon = svg("svg", { class: "chat-state", viewBox: "0 0 24 24" }, [path("running", "M12 3a9 9 0 1 0 9 9"), path("ok", "M5 12.5l4.5 4.5L19 7.5"), path("error", "M6.5 6.5l11 11M17.5 6.5l-11 11")]);
-          parts.push(h("div", { class: "chat-tool" }, [msg.icon, h("b", { text: m.tool }), m.args && h("span", { class: "chat-args", text: m.args })]));
+          parts.push(h("div", { class: "chat-tool" }, [msg.icon, h("div", { class: "chat-call" }, [h("b", { text: m.tool }), ...(m.args ? [h("wbr"), h("span", { class: "chat-args", text: unbroken(m.args) })] : [])])]));
           if (m.out) parts.push((msg.out = h("div", { class: "chat-out", text: m.out })));
         }
         msg.el = h("div", { class: `chat-message ${msg.kind}`, "data-id": msg.id }, parts);

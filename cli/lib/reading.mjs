@@ -96,7 +96,7 @@ export function sampleText(step) {
     // A mark may start inside a word of a line; elsewhere, elements are words.
     const prompt = line && el.querySelector(".term-prompt");
     const raw = line ? el.textContent.slice(prompt ? prompt.textContent.length : 0) : [...el.childNodes].filter(shows).map((n) => n.textContent).join(" ");
-    const text = raw.replace(/\s+/g, " ").trim();
+    const text = raw.replace(/\u2060/g, "").replace(/\s+/g, " ").trim();
     if (!/[\p{L}\p{N}]/u.test(text)) return;
     const block = idOf(line ? el.parentElement.closest(".term-body, .code-body, .diff-body") || el.parentElement : el);
     if (line) {
