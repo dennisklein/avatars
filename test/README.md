@@ -19,6 +19,7 @@ The Node test suites of the package, run with `npm test`
 | `cli.test.mjs` | exit codes and messages of the command line, `avatars new` and the titles it refuses, what `render`, `publish` and `gallery` refuse, WebVTT escaping |
 | `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |
 | `music.test.mjs` | the music bed: the same file on every run, lowered under the narration |
+| `render-action.test.mjs` | the shell steps of `integrations/github/render`: the episodes a call publishes, its cache keys, what it prunes |
 | `browser.test.mjs` | presenters of every avatar, look and theme in Chrome; seek-order determinism of the demo episodes (`cli/tools/frame-diff.mjs`); render workers that start inside back-to-back moves; shots, intro and the warnings of scenes and moods; `avatars check --quick` on the demo and on a new project, with its wordmark and stale-narration checks |
 
 Tests write only to temporary directories, which they remove. Suites that
@@ -43,7 +44,7 @@ change a project or the package work on copies (`helpers.mjs`:
 | a Chrome: `HYPERFRAMES_BROWSER_PATH`, the Playwright headless shell under `/opt/pw-browsers`, or `google-chrome` on `PATH` | `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |
 | `music.test.mjs` | the music bed: the same file on every run, lowered under the narration |
 | `browser.test.mjs` | skipped |
-| `python3` (or `AVATARS_PYTHON`) for the voice tool's `keys` | the render hash in `bundle.test.mjs`, stale narration in `browser.test.mjs` | skipped |
+| `python3` (or `AVATARS_PYTHON`) for the voice tool's `keys` | the render hash in `bundle.test.mjs`, `render-action.test.mjs`, stale narration in `browser.test.mjs` | skipped |
 | `npm` | the pack test in `source-rules.test.mjs` | skipped |
 
 `AVATARS_TEST_BROWSER=0` skips the browser suites on purpose, which leaves a

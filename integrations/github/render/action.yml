@@ -7,7 +7,9 @@
 # changed. Caches cannot be overwritten, so every run that changes the store
 # saves it under a new key, and the next run restores the newest one. When
 # every episode is in the store, the run needs neither FFmpeg, the voice model
-# nor a browser and skips setting them up. README.md has a full workflow.
+# nor a browser and skips setting them up. With `episodes`, a call renders only
+# those and keeps them in a cache of their own, so the jobs of a matrix can
+# render in parallel. README.md has full workflows.
 name: Render avatars episodes
 description: Voice, render and publish the episodes of an avatars project, with renders kept in the Actions cache
 author: Dennis Klein
@@ -16,11 +18,14 @@ inputs:
   project:
     description: The project directory (the one with avatars.json), relative to the workspace; its npm dependencies must be installed
     default: "."
+  episodes:
+    description: Ids of the episodes to render, separated by spaces or line breaks; every episode when empty
+    default: ""
   store:
     description: The render store directory, relative to the workspace or absolute
     default: .avatars-store
   cache-key-prefix:
-    description: Prefix of the store's cache keys; give every project or call in one workflow run its own
+    description: Prefix of the store's cache keys; give every project in one workflow run its own (calls with different episodes may share one)
     default: avatars-renders
   python-version:
     description: Python version for the voice tool (3.10 to 3.13)
@@ -31,7 +36,7 @@ inputs:
 
 outputs:
   used:
-    description: A file listing the store entries (<id>-<hash>) of every published episode, one per line
+    description: A file listing the store entries (<id>-<hash>) of every episode this call published, one per line
     value: ${{ steps.paths.outputs.used }}
   store:
     description: The absolute path of the store
@@ -50,7 +55,16 @@ runs:
       env:
         STORE: ${{ inputs.store }}
         CACHE_KEY: ${{ inputs.cache-key-prefix }}
+        EPISODES: ${{ inputs.episodes }}
       run: |
+        # Every selection has caches of its own: parallel jobs cannot save one
+        # key twice, and none restores a store that lacks its renders. A hash
+        # keeps the key of one selection from being the prefix of another's.
+        episodes=$(tr -s '[:space:]' '\n' <<< "$EPISODES" | sed '/^$/d' | LC_ALL=C sort -u | paste -sd ' ' -)
+        if [ -n "$episodes" ]; then
+          CACHE_KEY=$CACHE_KEY-$(sha256sum <<< "$episodes" | cut -c1-12)
+          echo "episodes: $episodes (cache keys $CACHE_KEY-run-…)"
+        fi
         if ! pkg=$(node -p "require('path').dirname(require.resolve('@dennisklein/avatars/package.json'))"); then
           echo "::error::@dennisklein/avatars is not installed in ${PWD}; set up Node 22.19 or later and run npm ci there first"
           exit 1
@@ -68,6 +82,8 @@ runs:
           echo "cli=$pkg/cli/avatars.mjs"
           echo "hyperframes=$hf"
           echo "store=$store"
+          echo "episodes=$episodes"
+          echo "cache-key=$CACHE_KEY"
           echo "used=$RUNNER_TEMP/$CACHE_KEY-used.txt"
           echo "voice-cache=${AVATARS_VOICE_CACHE:-$HOME/.cache/avatars-voice}"
           # The model files come from the engines' setup code.
@@ -78,8 +94,8 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ inputs.store }}
-        key: ${{ inputs.cache-key-prefix }}-run-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: ${{ inputs.cache-key-prefix }}-run-
+        key: ${{ steps.paths.outputs.cache-key }}-run-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.paths.outputs.cache-key }}-run-
 
     - name: Set up Python
       id: python
@@ -96,11 +112,13 @@ runs:
         AVATARS_PYTHON: ${{ steps.python.outputs.python-path }}
         CLI: ${{ steps.paths.outputs.cli }}
         STORE: ${{ steps.paths.outputs.store }}
-        CACHE_KEY: ${{ inputs.cache-key-prefix }}
+        CACHE_KEY: ${{ steps.paths.outputs.cache-key }}
+        EPISODES: ${{ steps.paths.outputs.episodes }}
       run: |
+        read -ra select <<< "${EPISODES:---all}"
         mkdir -p "$STORE"
         find "$STORE" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort > "$RUNNER_TEMP/$CACHE_KEY-before.txt"
-        node "$CLI" hash --all --project . > "$RUNNER_TEMP/$CACHE_KEY-hashes.txt"
+        node "$CLI" hash --project . "${select[@]}" > "$RUNNER_TEMP/$CACHE_KEY-hashes.txt"
         total=0 missing=0
         while read -r key; do
           total=$((total + 1))
@@ -171,13 +189,16 @@ runs:
         CLI: ${{ steps.paths.outputs.cli }}
         STORE: ${{ steps.paths.outputs.store }}
         USED: ${{ steps.paths.outputs.used }}
+        EPISODES: ${{ steps.paths.outputs.episodes }}
         HYPERFRAMES_BROWSER_PATH: ${{ steps.browser.outputs.path || env.HYPERFRAMES_BROWSER_PATH }}
       run: |
+        read -ra select <<< "${EPISODES:---all}"
         : > "$USED"
-        node "$CLI" ci --all --project . --store "$STORE" --used "$USED"
+        node "$CLI" ci --project . --store "$STORE" --used "$USED" "${select[@]}"
 
     # After a failed run the store keeps everything, so a retry reuses what
-    # was rendered before the failure.
+    # was rendered before the failure. A call with `episodes` leaves the entries
+    # of other episodes alone: a store on a shared disk holds other jobs' work.
     - name: Prune the render store
       id: prune
       if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
@@ -185,14 +206,16 @@ runs:
       env:
         STORE: ${{ steps.paths.outputs.store }}
         USED: ${{ steps.paths.outputs.used }}
+        EPISODES: ${{ steps.paths.outputs.episodes }}
         CI_OUTCOME: ${{ steps.ci.outcome }}
-        CACHE_KEY: ${{ inputs.cache-key-prefix }}
+        CACHE_KEY: ${{ steps.paths.outputs.cache-key }}
       run: |
         if [ "$CI_OUTCOME" = success ]; then
           for entry in "$STORE"/*; do
             [ -e "$entry" ] || continue
             name=$(basename "$entry")
             grep -qxF "$name" "$USED" && continue
+            [ -z "$EPISODES" ] || [[ " $EPISODES " == *" ${name%-*} "* ]] || continue
             echo "pruned $name"
             rm -rf "$entry"
           done
@@ -208,4 +231,4 @@ runs:
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ inputs.store }}
-        key: ${{ inputs.cache-key-prefix }}-run-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ steps.paths.outputs.cache-key }}-run-${{ github.run_id }}-${{ github.run_attempt }}

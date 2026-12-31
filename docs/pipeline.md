@@ -300,13 +300,14 @@ up:
     project: .
 ```
 
-Its inputs are `project`, `store` (`.avatars-store`), `cache-key-prefix`
-(`avatars-renders`), `python-version` (`3.12`) and `install-ffmpeg`
+Its inputs are `project`, `episodes` (all when empty), `store`
+(`.avatars-store`), `cache-key-prefix` (`avatars-renders`), `python-version` (`3.12`) and `install-ffmpeg`
 (`true`); its outputs `used`, `store` and `rendered`. It runs the CLI of the
 package the project installed, so the action and the episodes agree on the
 library version; pin it to the commit of the same tag.
 [integrations/github/render/README.md](../integrations/github/render/README.md)
-has a complete workflow that builds and deploys a Hugo site to GitHub Pages.
+has a complete workflow that builds and deploys a Hugo site to GitHub Pages,
+and one that renders the episodes in parallel jobs, one per matrix entry.
 
 The library's own workflows are `.github/workflows/ci.yml` (Node and Python
 tests, schema validation, REUSE, and a quick check of the demo episodes with

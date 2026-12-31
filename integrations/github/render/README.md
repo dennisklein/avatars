@@ -1,7 +1,7 @@
 # GitHub Actions: render episodes
 
 A composite action that voices, renders and publishes a project's episodes in
-CI with `avatars ci --all`, keeping the renders in the Actions cache so that
+CI with `avatars ci`, keeping the renders in the Actions cache so that
 a run renders only what changed. It writes the published files into the
 `publish` directories of the project's `avatars.json`, ready for a site
 build such as the [Hugo shortcode](../../hugo/README.md).
@@ -18,18 +18,19 @@ build such as the [Hugo shortcode](../../hugo/README.md).
    (`require.resolve`) and runs that package's CLI, so the action and the
    episodes always agree on the version the lockfile pins.
 2. Restores the newest render store of earlier runs from the Actions cache.
-3. Sets up Python and hashes every episode (`avatars hash --all`). The render
+3. Sets up Python and hashes the episodes (`avatars hash`), all or those
+   of the `episodes` input. The render
    hash covers the episode's files, the vendored library, the voice cache keys
    of its narration, the HyperFrames version and the publish code.
 4. Only when an episode's hash is not in the store: installs FFmpeg, the voice
    tool's packages (`voice/requirements.txt` of the package) and the voice
    model (`avatars voice-setup`, cached under its own key), and sets up the
    Chrome Headless Shell build of the pinned HyperFrames version.
-5. Runs `avatars ci --all --store … --used …`: renders the missing episodes
-   into the store and copies every episode's video, poster, captions and
+5. Runs `avatars ci --store … --used …`: renders the missing episodes
+   into the store and copies each episode's video, poster, captions and
    manifest into the publish directories.
 6. After a successful run, removes store entries that no episode uses any
-   more. After a failure it keeps them all, so a retry reuses the renders
+   more; with `episodes`, only entries of those episodes. After a failure it keeps them all, so a retry reuses the renders
    that finished.
 7. Saves the store under a new cache key when it changed.
 
@@ -53,6 +54,7 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `project` | `.` | the project directory (the one with `avatars.json`), relative to the workspace |
+| `episodes` | all | ids of the episodes to render, separated by spaces or line breaks |
 | `store` | `.avatars-store` | the render store, relative to the workspace or absolute |
 | `cache-key-prefix` | `avatars-renders` | prefix of the store's cache keys |
 | `python-version` | `3.12` | Python for the voice tool, 3.10 to 3.13 |
@@ -62,7 +64,7 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 
 | Output | Meaning |
 | --- | --- |
-| `used` | a file listing the store entries (`<id>-<hash>`) of every published episode, one per line |
+| `used` | a file listing the store entries (`<id>-<hash>`) of every episode this call published, one per line |
 | `store` | the absolute path of the store |
 | `rendered` | the number of episodes that were not in the store, which this run rendered |
 
@@ -82,11 +84,86 @@ workflow that renders two projects, or two checkouts of one project such as a
 release and a preview branch, calls the action once for each, with its own
 `store` and `cache-key-prefix`.
 
+A call with `episodes` has caches of its own: a hash of the ids follows the
+prefix, `<prefix>-<hash>-run-…`. Parallel jobs can therefore share a
+`cache-key-prefix`, and no job replaces or removes the renders of another.
+The first run with a different selection renders its episodes again, because
+it starts with an empty store. Two calls in one job need a `store` each.
+
 The voice model (about 350 MB) is cached as
 `avatars-voice-<os>-<hash of the voice engines>` in
 `AVATARS_VOICE_CACHE`, by default `~/.cache/avatars-voice`. Set
 `HYPERFRAMES_BROWSER_PATH` in the job's environment to render with another
 browser.
+
+## Example: episodes in parallel jobs
+
+One job renders its episodes one after the other. A matrix gives each episode
+a job, so the slowest episode sets the time. Every job has the published files
+of its own episode only; artifacts bring them together for the site build.
+These jobs replace the `build` job of the Hugo example below, with the same
+`publish` directories:
+
+```yaml
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: [tour, first-steps, web-ui]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install dependencies
+        working-directory: docs
+        run: npm ci --no-audit --no-fund
+
+      - name: Render the episode
+        uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
+        with:
+          project: docs
+          episodes: ${{ matrix.episode }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: video-${{ matrix.episode }}
+          path: |
+            docs/static/videos
+            docs/data/videos
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The artifacts hold static/videos and data/videos.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: video-*
+          path: docs
+          merge-multiple: true
+
+      # Then Node, npm ci, Hugo and the upload of the site, as below.
+```
+
+The matrix names every episode, so add new ones to it. An entry can hold
+several short episodes, such as `"first-steps web-ui"`; give the artifact a
+name without spaces then, such as `video-${{ strategy.job-index }}`.
 
 ## Example: a Hugo site on GitHub Pages
 
