@@ -160,6 +160,27 @@ describe("files", () => {
 describe("package", () => {
   const pkg = JSON.parse(text("package.json"));
 
+  test("the skills and guides name only files, commands and options that exist", () => {
+    const help = spawnSync(process.execPath, [path.join(REPO, "cli/avatars.mjs"), "--help"], { encoding: "utf8" }).stdout;
+    const commands = new Set([...help.matchAll(/^ {2}(?:avatars )?([a-z][a-z-]+)/gm)].map((m) => m[1]));
+    assert.ok(commands.has("check") && commands.has("record"), [...commands].join(" "));
+    commands.add("help");
+    const bad = [];
+    for (const f of FILES.filter((x) => /^(skills|docs)\/.*\.md$|^README\.md$|^templates\/.*\.md$/.test(x))) {
+      const s = text(f);
+      // A path with a placeholder counts up to the directory before it.
+      for (const [, p] of s.matchAll(/\$AV\/([\w./<>-]+)/g)) {
+        const at = p.includes("<") ? p.slice(0, p.indexOf("<")).replace(/[^/]*$/, "") : p;
+        if (!existsSync(path.join(REPO, at)) && !at.startsWith("node_modules")) bad.push(`${f}: $AV/${p}`);
+      }
+      for (const [line, cmd] of s.matchAll(/(?:npx |`)avatars ([a-z][a-z-]+)[^\n`]*/g)) {
+        if (!commands.has(cmd)) bad.push(`${f}: avatars ${cmd}`);
+        for (const [, flag] of line.split("#")[0].matchAll(/ (--[a-z][a-z-]+)/g)) if (!help.includes(flag)) bad.push(`${f}: avatars ${cmd} ${flag}`);
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
   test("the Claude Code plugin has the package's version and ships only the skills", () => {
     const market = JSON.parse(text(".claude-plugin/marketplace.json"));
     const plugin = market.plugins.find((p) => p.name === "avatars");

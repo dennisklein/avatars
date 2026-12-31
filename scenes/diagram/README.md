@@ -12,7 +12,7 @@ themselves along their path.
   say: "mesh",
   grid: [3, 2],
   nodes: [
-    { id: "host", title: "Your machine", icon: "host", pos: [0, 0.5], at: "mesh:machine" },
+    { id: "host", title: "Your PC", icon: "host", pos: [0, 0.5], at: "mesh:machine" },
     { id: "dns", title: "DNS", text: "names", icon: "globe", pos: [1, 0], at: "mesh:DNS" },
     { id: "db", title: "Database", icon: "db", pos: [2, 1], accent: true, at: "mesh:database" },
   ],
@@ -38,7 +38,7 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`,
 | `grid` | `[cols, rows]`; default: enough columns and rows for the positions |
 | `nodeWidth` | default node width (260 px, which fits a title of about 11 characters) |
 | `groups` | `[{ id, label, around: [node ids], accent, pad, at }]`; edges may connect to a group by its `id` |
-| `edges` | `[{ from, to, label, dashed, arrow: "end" \| "both" \| "start" \| "none", bend, accent, at }]`; `bend` bows the edge sideways by that many pixels |
+| `edges` | `[{ from, to, label, dashed, arrow: "end" \| "both" \| "start" \| "none", bend, accent, at }]`; `bend` bows the edge sideways by that many pixels; the label stands on the edge, or beside it where it would hide it |
 | `pulse` | `[{ node, at }]` or `[{ el, at }]`: a node (or an element of `svg`) swells and rings once |
 | `svg` | raw SVG fitted into the area, for anything the boxes cannot draw |
 | `reveal` | `[{ el: "#selector", at, draw }]`: elements of `svg` fade in, or draw their strokes with `draw: true` |

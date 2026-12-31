@@ -38,10 +38,10 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`, `mood`,
 
 | Option | Meaning |
 | --- | --- |
-| `steps`, `window`, `prompt`, `cps` | the terminal: the steps of the [terminal scene](../terminal/README.md), the window's title, the prompt and the typing speed |
+| `steps`, `window`, `prompt`, `cps` | the terminal: the steps of the [terminal scene](../terminal/README.md), the window's title (a recording's own by default), the prompt and the typing speed |
 | `recording` | the terminal plays a [recording](../terminal/README.md#recordings) instead: `{ run: n }` steps in place of `cmd` and `out`; `show: "end"` on one shows only the last screen, and `recording` on one plays another recording |
 | `messages`, `window`, `wps` | a chat with an AI assistant in place of the terminal: the messages of the [chat scene](../chat/README.md), the window's title (`"Assistant"`) and the speed of the answers; see [below](#what-a-tool-call-changes) |
-| `nodes` | as on a [canvas](../canvas/README.md), but `pos` is `[col, row]` on a grid beside the terminal, as in a diagram, and the size follows the grid |
+| `nodes` | as on a [canvas](../canvas/README.md), but `pos` is `[col, row]` on a grid beside the terminal, as in a diagram, and the size follows the grid, unless the node has a `size: [width, height]` in px |
 | `grid` | `[cols, rows]`; default: enough for the positions |
 | `changes` | as on a canvas; `cause: true` draws the arrow from the terminal or the chat |
 | `edges`, `items`, `moves`, `camera` | as on a canvas; `"terminal"` is the id of the terminal, `"chat"` that of the chat, and the camera's `"all"` is the whole page |

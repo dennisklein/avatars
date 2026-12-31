@@ -13,7 +13,7 @@ Presets: {"engine": "kokoro", "mix": {voice: weight, ...}, "speed": 1.0,
 
 import urllib.request
 
-from . import EngineError
+from . import REQUIREMENTS, SETUP, EngineError
 
 # Part of every cache key: bump it when kokoro-onnx, the model or this module change the audio or timings.
 VERSION = "kokoro-v1.0-timed/1"
@@ -38,7 +38,7 @@ STOCK_VOICES = (
 # The audition pack of `samples`.
 STOCK = ("af_heart", "af_bella", "af_nicole", "af_sky", "af_aoede", "af_kore", "af_nova", "bf_emma")
 
-INSTALL = "run: pip install -r voice/requirements.txt"
+INSTALL = f"run: {REQUIREMENTS} (if a virtual environment has it, name its Python: export AVATARS_PYTHON=.venv/bin/python)"
 
 
 def stock(name):
@@ -95,7 +95,7 @@ def _kokoro(cache):
     """One Kokoro instance per cache directory, shared by every preset."""
     model = cache / MODEL
     if not model.exists():
-        raise EngineError("model missing, run: avatar_voice.py setup")
+        raise EngineError(f"model missing, run: {SETUP}")
     if model not in _models:
         try:
             from kokoro_onnx import Kokoro

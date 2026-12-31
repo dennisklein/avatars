@@ -67,9 +67,10 @@ name tag), the links of the closing card and the marks: the intro shows
 `emblem.svg`, the presenter's hoodie shows it as a patch and her hair clip
 shows `emblem-badge.svg`, an outlined variant for small sizes. Replace the
 placeholder marks with your own self-contained SVG files, and the
-placeholder `wordmark`, the large word of the intro, with a short name: about
-five characters fit beside the presenter, and `avatars check` warns when the
-wordmark runs under her.
+placeholder `wordmark`, `tagline` and `links` (`npx avatars validate` warns while
+they are there). The wordmark is the large word of the intro: about five
+characters fit beside the presenter, and `avatars check` warns when it runs
+under her.
 
 An episode's `episode.json` overrides the project's `cast`, `theme`, `format`
 or `tokens` for that episode alone. `avatars.json` can also turn on grounding,

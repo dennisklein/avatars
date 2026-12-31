@@ -101,6 +101,7 @@
       const k = Math.min(dx ? (b.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (b.h / 2 + gap) / Math.abs(dy) : Infinity);
       return [r1(b.x + dx * k), r1(b.y + dy * k)];
     };
+    const labels = []; // the boxes of the edges' labels
     const edges = (o.edges || []).map((e, i) => {
       const a = box[e.from];
       const b = box[e.to];
@@ -125,9 +126,19 @@
       grow.setAttribute("stroke-dasharray", `${r1(L)} ${r1(L + 40)}`);
       grow.setAttribute("stroke-dashoffset", r1(L + 20));
       const mid = bend ? [0.25 * p0[0] + 0.5 * q[0] + 0.25 * p1[0], 0.25 * p0[1] + 0.5 * q[1] + 0.25 * p1[1]] : [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
-      const label = e.label ? h("div", { class: "dlabel-at", style: `left:${r1(mid[0])}px;top:${r1(mid[1])}px` }, [h("span", { class: "dlabel", text: e.label })]) : null;
-      return { kind: "edge", spec: e, els: label ? [label] : [], x: mid[0], y: mid[1], grow, label, L };
+      return { kind: "edge", spec: e, els: [], x: mid[0], y: mid[1], grow, label: null, L, path };
     });
+    // Labels, once every edge is known: not on a line that they would hide.
+    for (const it of edges) {
+      const e = it.spec;
+      if (!e.label) continue;
+      const others = edges.filter((x) => x !== it).map((x) => x.path);
+      const p = S.placeLabel({ path: it.path, size: S.labelSize(e.label, T.num("diagram.label-size"), 16, 6), a: box[e.from], b: box[e.to], nodes: nodes.map((n) => box[n.id]), labels, others, page: { w: W, h: H } });
+      if (!p.free) console.warn(`diagram "${name}": the label "${e.label}" of the edge "${e.from}-${e.to}" hides its line or a node, because there is no free place for it at its edge; shorten it, or spread the grid`);
+      labels.push(p.box);
+      it.label = h("div", { class: `dlabel-at ${p.side}`, style: `left:${r1(p.x)}px;top:${r1(p.y)}px` }, [h("span", { class: "dlabel", text: e.label })]);
+      it.els.push(it.label);
+    }
 
     // HTML above the SVG layer: group labels, nodes, edge labels.
     el.append(...groups.map((g) => g.label).filter(Boolean), ...items.map((it) => it.els[0]), ...edges.map((e) => e.label).filter(Boolean));
@@ -193,7 +204,7 @@
 
     // Pulses: a node (or raw element) swells and rings once at its cue.
     for (const p of o.pulse || []) {
-      const at = ctx.time(p.at);
+      const at = ctx.due(p.at, `the pulse of "${p.node || p.el}"`);
       const node = p.node != null ? nodes.find((n) => n.id === p.node) : null;
       const targets = node ? [node.el] : art && p.el ? [...art.querySelectorAll(p.el)] : [];
       if (!targets.length) throw new Error(`diagram "${name}": pulse names no node "${p.node || p.el}"`);

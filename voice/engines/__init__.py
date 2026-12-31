@@ -30,9 +30,18 @@ Engine modules import numpy and their model libraries inside functions, so
 """
 
 import importlib
+import shlex
+import sys
 from collections import namedtuple
+from pathlib import Path
 
 DEFAULT = "kokoro"
+# Commands for messages, which work from any directory: they name the Python that
+# runs the tool, because another one has other packages, and full paths.
+_PYTHON = shlex.quote(sys.executable or "python3")
+_VOICE = Path(__file__).resolve().parent.parent
+REQUIREMENTS = f"{_PYTHON} -m pip install -r {shlex.quote(str(_VOICE / 'requirements.txt'))}"
+SETUP = f"{_PYTHON} {shlex.quote(str(_VOICE / 'avatar_voice.py'))} setup"
 NAMES = ("kokoro",)
 
 Timing = namedtuple("Timing", "phoneme start end")

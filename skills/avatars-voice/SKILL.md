@@ -19,8 +19,12 @@ library directly:
 
 ```bash
 AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-python3 "$AV/voice/avatar_voice.py" --help
+PY="${AVATARS_PYTHON:-python3}"      # the Python that has the voice packages
+"$PY" "$AV/voice/avatar_voice.py" --help
 ```
+
+Every direct call below uses these two variables; set them again in a new
+shell.
 
 ## Settled decisions
 
@@ -80,11 +84,12 @@ root:
 ```bash
 npx avatars phonemes <id> --flagged                          # words worth a look
 npx avatars phonemes <id>                                    # every word
-python3 "$AV/voice/avatar_voice.py" phonemes "any text here"  # any text, no lexicons
+"$PY" "$AV/voice/avatar_voice.py" phonemes "any text here"  # any text, no lexicons
 ```
 
-Each row shows the word, its phonemes, their source (`lexicon` or `espeak`)
-and flags: `acronym`, `plural-lost` (an acronym plural that loses its s:
+Each row shows the word, its phonemes, their source (`lexicon` or `espeak`), its
+flags and the ids of the lines that say it (`in intro, steps`). With `--flagged`
+and nothing to flag it prints `no flagged words`. The flags are `acronym`, `plural-lost` (an acronym plural that loses its s:
 `CPUs` sounds like `CPU`), `digits`, `symbols`, `jargon` (consonant clusters
 such as `systemctl`) and `silent` (comes out as nothing). Words from a
 lexicon are only flagged when silent. Add `--lexicon FILE` (repeatable,
@@ -167,7 +172,7 @@ Prefer the cheapest fix that lasts:
    right:
 
    ```bash
-   python3 "$AV/voice/avatar_voice.py" phonemes "system control"
+   "$PY" "$AV/voice/avatar_voice.py" phonemes "system control"
    # system → sˈɪstəm, control → kəntɹˈoʊl
    ```
 
@@ -190,7 +195,7 @@ changed; it writes `<line>.wav`, `<line>.json` (words, visemes, envelope),
 outside an episode:
 
 ```bash
-python3 "$AV/voice/avatar_voice.py" say "Run the build, then check the logs." -o renders/try/a \
+"$PY" "$AV/voice/avatar_voice.py" say "Run the build, then check the logs." -o renders/try/a \
   --voices "$AV/avatars/<avatar>/voice.json" --lexicon ./lexicon.json
 ```
 
@@ -206,7 +211,7 @@ The agent cannot hear tone, pacing or a wrong stress. When an episode is ready
 for review, list for the listener:
 
 - every word `--flagged` showed and every lexicon entry added or changed,
-  with the line it is in;
+  with the line it is in, which ends its row;
 - lines where the meaning depends on emphasis or a question intonation;
 - names of people, projects or sites.
 
@@ -224,14 +229,14 @@ preset, then the stock voices, with `voice.json`'s `sample` text unless
 `--text` is given:
 
 ```bash
-python3 "$AV/voice/avatar_voice.py" samples -o renders/voice-samples --voices "$AV/avatars/<avatar>/voice.json"
+"$PY" "$AV/voice/avatar_voice.py" samples -o renders/voice-samples --voices "$AV/avatars/<avatar>/voice.json"
 ```
 
 Setup, once per machine:
 
 ```bash
-python3 --version                              # 3.10 to 3.13
-pip install -r "$AV/voice/requirements.txt"    # kokoro-onnx 0.6.1, onnx, numpy
+"$PY" --version                                       # 3.10 to 3.13
+"$PY" -m pip install -r "$AV/voice/requirements.txt"  # kokoro-onnx 0.6.1, onnx, numpy
 npx avatars voice-setup                        # the model of every engine the cast's presets use
 ```
 
@@ -244,10 +249,11 @@ variable at a model set up elsewhere. Known failures:
   kokoro-onnx supports 3.10 to 3.13. Make a venv from 3.12.
 - pip refuses the system Python ("externally-managed-environment"): use a
   venv, activated in every shell, or `AVATARS_PYTHON=.venv/bin/python`,
-  which the CLI then runs instead of `python3`.
-- `kokoro-onnx is missing` or `model missing, run: avatar_voice.py setup`:
-  the packages or the model are not where the running Python and
-  `AVATARS_VOICE_CACHE` look.
+  which the CLI and the calls here then run instead of `python3`.
+- `kokoro-onnx is missing; run: …` or `model missing, run: …`: the packages or
+  the model are not where the running Python and `AVATARS_VOICE_CACHE` look.
+  The message has the command that puts them there; if they are in a venv
+  already, set `AVATARS_PYTHON` instead.
 - `"pitch" needs FFmpeg with the rubberband filter on the PATH`, or `FFmpeg
   could not shift the pitch`: install an FFmpeg build with rubberband, or use
   a preset without `pitch`.

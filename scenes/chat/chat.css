@@ -10,7 +10,7 @@
 .chat-message { position: relative; opacity: 0; font-size: var(--av-chat-size); line-height: 1.4; color: var(--av-chat-text); }
 .chat-message.ask { align-self: flex-end; max-width: 80%; }
 .chat-bubble { padding: 16px 28px; border-radius: var(--av-chat-radius); background: var(--av-chat-ask-bg); color: var(--av-chat-ask-color); white-space: pre-line; overflow-wrap: anywhere; }
-.chat-answer { max-width: 92%; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-answer { width: fit-content; max-width: 92%; white-space: pre-line; overflow-wrap: anywhere; }
 .chat-rest { visibility: hidden; }
 .chat-tool { display: flex; align-items: flex-start; gap: 18px; width: fit-content; max-width: 100%; padding: 14px 24px; border-radius: var(--av-chat-tool-radius); border: 2px solid var(--av-chat-border); background: var(--av-chat-tool-bg); font-family: var(--av-font-mono); font-size: var(--av-chat-tool-size); font-variant-ligatures: none; }
 .chat-call { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -7,6 +7,10 @@ library code. [DESIGN.md](../DESIGN.md) ("Design tokens" and "Themes,
 formats, icons, brands") is the reference; this guide explains how the
 pieces fit and how to add your own.
 
+The commands below are those of the library's repository. In a project, write
+`npx avatars …` for `node cli/avatars.mjs …`; `examples/demo`, a complete
+project, is only in the repository.
+
 ## Tokens
 
 Token files use the design-token JSON format. A token is an object with a

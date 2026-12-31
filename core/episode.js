@@ -118,6 +118,7 @@
   };
 
   // ------------------------------------------------------------ builder --
+  const CREATE = ["tl", "id", "title", "series", "lines", "root", "seed"];
   function create(opts) {
     opts = opts || {};
     const root = typeof opts.root === "string" ? document.querySelector(opts.root) : opts.root || document.querySelector("[data-composition-id]");
@@ -126,6 +127,7 @@
     // reads only inline scripts).
     const tl = opts.tl;
     if (!tl) throw new Error("Episode.create needs { tl: gsap.timeline({ paused: true }) }");
+    unknownOptions("episode", "Episode.create", opts, CREATE);
     const T = A.tokens;
     const P = S.planner(opts.lines || global.AVATAR_LINES);
     const series = opts.series || opts.title || "";
@@ -149,6 +151,9 @@
     // Presenters beside the host, by role: their acting tracks and the frames
     // scenes placed them in. The host's tracks are the arrays above.
     const guests = new Map();
+    const customs = []; // the scenes of custom(), with their options
+    const dues = []; // { scene, at, what, shown }: what scenes show when, for `due`
+    const starts = []; // the start of each scene
     let shotName = null;
     let shotEnd = 0; // when the last presenter move ends
     let sceneCount = 0;
@@ -196,6 +201,23 @@
       }
       return said.word(word, m[3] ? Number(m[3]) : 0) + (m[4] ? Number(m[4]) : 0);
     }
+    // The time of something that the scene being built shows at `at`, which is
+    // all there at `shown`. Once every scene is known, what comes after the end
+    // of its scene, where no viewer sees it, is a warning.
+    const due = (at, what, shown) => {
+      const t = time(at);
+      if (what.length > 72) what = `${what.slice(0, 71)}…`;
+      dues.push({ scene: scenes.length - 1, at: t, what, shown: shown != null ? shown : t });
+      return t;
+    };
+    function checkDues(end) {
+      for (const d of dues) {
+        const over = d.scene + 1 < starts.length ? starts[d.scene + 1] : end;
+        const { scene } = scenes[d.scene].dataset;
+        if (d.at > over - 0.2) console.warn(`${scene}: ${d.what} comes at ${d.at.toFixed(1)} s, but the scene ends at ${over.toFixed(1)} s, so nobody sees it; give it an earlier time, or add a pause to the last line (read: 3)`);
+        else if (d.shown > over + 0.1) console.warn(`${scene}: ${d.what} is still going on when the scene ends at ${over.toFixed(1)} s; it needs ${(d.shown - over).toFixed(1)} s more: start it earlier, add a pause to the last line (read: 3), or play it faster`);
+      }
+    }
     const lineEnd = (id) => {
       const said = P.said.findLast((s) => s.id === id);
       if (!said) throw new Error(`line "${id}" has not been said yet`);
@@ -203,13 +225,16 @@
     };
 
     // ---- acting ----
-    const feel = (at, mood, blend, role) => tracksOf(role).expressions.push({ t: time(at), name: mood, blend });
-    const look = (at, x, y, role) => tracksOf(role).gaze.push({ t: time(at), x, y: y || 0 });
+    // A time named by a word belongs to the scene of that word; seconds may
+    // mean a later scene.
+    const cueAt = (at, what) => (typeof at === "string" && scenes.length ? due(at, `${what} at "${at}"`) : time(at));
+    const feel = (at, mood, blend, role) => tracksOf(role).expressions.push({ t: cueAt(at, `the mood ${mood}`), name: mood, blend });
+    const look = (at, x, y, role) => tracksOf(role).gaze.push({ t: cueAt(at, "the look"), x, y: y || 0 });
     // o: { side: "left" | "right", count: 1..5, at: what the gesture aims at,
     // role: who makes it (default the host) }.
     const gesture = (at, name, dur, o) => {
       o = o || {};
-      const g = { t: time(at), name, dur: dur || 2.2 };
+      const g = { t: cueAt(at, `the gesture ${name}`), name, dur: dur || 2.2 };
       if (o.side) g.side = o.side;
       if (o.count != null) g.count = o.count;
       if (o.at != null) g.target = target(o.at);
@@ -355,6 +380,7 @@
       list.forEach((item, i) => {
         const spec = typeof item === "string" ? { id: item } : item;
         const last = i === list.length - 1;
+        optionsOf(`line "${spec.id}"`, spec, ["id", "mood", "cues", "look", "gestures", "gap", "read", ...(/^dialog /.test(building) ? ["bubble"] : [])]);
         // `read`: seconds of silence for the viewers to read, before the gap.
         const read = spec.read != null ? spec.read : 0;
         if (!(typeof read === "number" && read >= 0 && read < Infinity)) throw new Error(`line "${spec.id}": read is a number of seconds, not ${JSON.stringify(spec.read)}`);
@@ -368,9 +394,13 @@
         }
         if (spec.mood || defaultMood) feel(s.start, spec.mood || defaultMood, undefined, role);
         for (const [word, mood] of Object.entries(spec.cues || {})) feel(`${spec.id}:${word}`, mood, undefined, role);
-        for (const [word, x] of Object.entries(spec.look || {})) look(`${spec.id}:${word}`, x === "camera" ? 0 : x, 0, role);
+        for (const [word, x] of Object.entries(spec.look || {})) {
+          if (x !== "camera" && !Number.isFinite(x)) throw new Error(`line "${spec.id}": look is a number from -1 (left) to 1 (right) or "camera", not ${JSON.stringify(x)}`);
+          look(`${spec.id}:${word}`, x === "camera" ? 0 : x, 0, role);
+        }
         // { word: "count" } or { word: { name, dur, side, count, at } }
         for (const [word, g] of Object.entries(spec.gestures || {})) {
+          if (typeof g !== "string") optionsOf(`the gesture at "${word}" of line "${spec.id}"`, g, ["name", "dur", "side", "count", "at"]);
           if (typeof g === "string") gesture(`${spec.id}:${word}`, g, undefined, { role });
           else if (g.name === "point") point(`${spec.id}:${word}`, g.at, g.dur, role);
           else gesture(`${spec.id}:${word}`, g.name, g.dur, Object.assign({ role }, g));
@@ -380,10 +410,13 @@
       return out;
     }
 
+    // The options of what a line's acting has, named by its scene.
+    const optionsOf = (what, spec, names) => unknownOptions(scenes.length ? scenes[scenes.length - 1].dataset.scene : "episode", what, spec, names);
+
     // An accent of the music bed (SOUNDS) at a time reference.
     const sound = (at, kind) => {
       if (!SOUNDS.includes(kind)) throw new Error(`unknown sound "${kind}" (one of ${SOUNDS.join(", ")})`);
-      sounds.push([time(at), kind]);
+      sounds.push([cueAt(at, `the sound ${kind}`), kind]);
     };
 
     // ---- scenes ----
@@ -411,6 +444,7 @@
       const el = h("section", { class: `scene scene-${kind}`, id, "data-scene": building });
       root.insertBefore(el, frame);
       const t = P.t;
+      starts.push(t);
       const prev = scenes[scenes.length - 1];
       if (!prev) {
         S.show(tl, el, 0);
@@ -430,7 +464,7 @@
     }
 
     function chapterLabel(o) {
-      const label = o.label || o.chapter;
+      const label = o.label != null ? o.label : o.chapter;
       if (!label) return null;
       return h("div", { class: "chapter" }, [h("span", { class: "dot" }), document.createTextNode(series), h("b", { text: ` · ${label}` })]);
     }
@@ -458,21 +492,32 @@
           say(o.say, o.mood || "neutral");
         },
         cue(item, i) {
-          return item.at != null ? time(item.at) - 0.15 : t + 0.9 + i * 0.5;
+          const name = item.title || item.id || item.text;
+          const at = item.at != null ? time(item.at) - 0.15 : t + 0.9 + i * 0.5;
+          return due(at, `item ${i + 1}${typeof name === "string" && name ? ` ("${name}")` : ""}`);
         },
       };
     }
 
-    // Anything else (a custom scene): returns { el, t } to fill in by hand.
+    // Anything else (a custom scene): returns { el, t } to fill in by hand. The
+    // chapter label follows in done(), because the page may set el.innerHTML.
     function custom(kind, o) {
-      return begin(kind, o || {}, { transition: "push", shot: shotName || "cornerR" });
+      const scene = begin(kind, o || {}, { transition: "push", shot: shotName || "cornerR" });
+      customs.push({ el: scene.el, o: o || {} });
+      return scene;
     }
 
     function done(o) {
       o = o || {};
+      unknownOptions("episode", "done()", o, ["tail"]);
       const END = P.t + (o.tail != null ? o.tail : T.num("motion.tail"));
       const fade = T.num("motion.fade-out");
+      checkDues(END - fade);
       tl.to(blackout, { opacity: 1, duration: fade, ease: "power1.in" }, END - fade);
+      for (const { el, o: spec } of customs) {
+        const label = !el.querySelector(".chapter") && chapterLabel(spec);
+        if (label) el.append(label);
+      }
       const grids = root.querySelectorAll(".bg-grid");
       if (grids.length) tl.fromTo(grids, { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(END * T.num("grid.drift-x"))}px ${Math.round(END * T.num("grid.drift-y"))}px`, duration: END, ease: "none" }, 0);
       P.audio(root);
@@ -511,6 +556,7 @@
       svg,
       icon: (name) => icon(name, building),
       time,
+      due,
       lineEnd,
       feel,
       look,
@@ -597,15 +643,20 @@
 
   // Warn about the options of `spec` that the scene being built does not know,
   // such as a typing error; `what` names the thing they are on.
-  function checkOptions(ctx, what, spec, known) {
-    const { scene } = ctx.scenes[ctx.scenes.length - 1].dataset;
+  function unknownOptions(where, what, spec, known) {
     for (const key of Object.keys(spec || {})) {
-      if (spec[key] !== undefined && !known.includes(key)) console.warn(`${scene}: ${what} has no option "${key}" (options: ${known.join(", ")})`);
+      if (spec[key] !== undefined && !known.includes(key)) console.warn(`${where}: ${what} has no option "${key}" (options: ${known.join(", ")})`);
     }
   }
+  const checkOptions = (ctx, what, spec, known) => unknownOptions(ctx.scenes[ctx.scenes.length - 1].dataset.scene, what, spec, known);
+  // The names in an object of the bundle, for a message about one that is not there.
+  const known = (map, what) => {
+    const names = Object.keys(map || {});
+    return ` (${names.length ? `${what}: ${names.join(", ")}` : `the episode has no ${what}`})`;
+  };
   // The options that most scenes share.
   const SCENE_OPTIONS = ["chapter", "label", "title", "say", "mood", "lead", "transition", "transitionDur", "shot", "energy"];
 
-  Object.assign(S, { episode, vars, checkOptions, SCENE_OPTIONS });
+  Object.assign(S, { episode, vars, checkOptions, known, SCENE_OPTIONS });
   global.Episode = { create, icon, ICON_PATHS };
 })(typeof window !== "undefined" ? window : globalThis);

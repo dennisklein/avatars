@@ -112,7 +112,7 @@
     const T = ctx.tokens;
     const recordingOf = (name) => {
       const rec = ((A.data || {}).recordings || {})[name];
-      if (!rec) throw new Error(`terminal: no recording "${name}"; record it with: avatars record <episode> ${name}`);
+      if (!rec) throw new Error(`terminal: no recording "${name}"${S.known((A.data || {}).recordings, "recordings")}; record it with: avatars record <episode> ${name}`);
       return rec;
     };
     const main = o.recording && recordingOf(o.recording);
@@ -140,7 +140,9 @@
         const rec = recordingOf(name);
         const command = rec.commands[st.run];
         if (!command) throw new Error(`terminal: recording "${name}" has no command ${st.run} (it has ${rec.commands.length})`);
-        const run = { command, at, speed: st.speed, maxReal: st.maxReal, end: st.show === "end", name, rec };
+        // The prompt it is typed at is the one that the command before it left.
+        const before = runs.length ? runs[runs.length - 1].rec : rec;
+        const run = { command, at, step: steps.indexOf(st) + 1, speed: st.speed, maxReal: st.maxReal, end: st.show === "end", name, rec, prompt: before.prompt, promptLines: before.promptLines };
         const [span] = A.vt.schedule([run], limits).spans;
         prevEnd = span.end;
         runs.push(run);
@@ -149,6 +151,7 @@
           if (glance) glance(at, Math.max(0.8, span.typed - at + 0.4));
         }
       }
+      if (st.run == null) ctx.due(at, `terminal step ${steps.indexOf(st) + 1} (${["mark", "ff", "clear", "sound"].find((k) => st[k])})`);
       if (st.mark) marks.push({ at, text: st.mark, until: st.until != null ? ctx.time(st.until) : null });
       if (st.ff) badges.push({ at, text: st.ff, hold: st.hold || T.num("terminal.ff-hold") });
       if (st.clear) {
@@ -171,11 +174,19 @@
     const plan = A.vt.schedule(runs, limits);
     // A clear keeps the line of the prompt and of a command being typed, but not
     // the one that a running command writes.
+    const promptAt = (at) => {
+      const { prompt, promptLines } = (runs.findLast((r) => r.at < at) || runs[0]).rec;
+      return { clear: promptLines, prompt };
+    };
     const cleared = clears
       .filter((at) => !runs.some((r) => r.at === at))
-      .map((at) => (plan.spans.some((s) => at >= s.typed && at < s.end) ? [at, "\x1b[H\x1b[2J"] : [at, "", { clear: true }]));
+      .map((at) => (plan.spans.some((s) => at >= s.typed && at < s.end) ? [at, "\x1b[H\x1b[2J"] : [at, "", promptAt(at)]));
     plan.feed = plan.feed.concat(cleared).sort((a, b) => a[0] - b[0]);
     for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
+    plan.spans.forEach((s, i) => {
+      const { step, command } = runs[i];
+      ctx.due(s.at, `run step ${step}${command.cmd ? ` (${command.cmd})` : ""}`, s.shown);
+    });
 
     // Fit the font to the recorded screen, or with geo.crop or a command that
     // shows only its end or starts in an empty window to the part of it that this playback writes on.
@@ -209,7 +220,10 @@
     const { h } = ctx;
     const T = ctx.tokens;
     const body = h("div", { class: "term-body" });
-    const el = h("div", { class: "term" }, [ctx.windowBar(o.title || "~/work — bash"), body]);
+    // The title of the first recording that plays is the window's, unless it has one.
+    const played = o.recording || ((o.steps || []).find((st) => st.recording) || {}).recording;
+    const recorded = (((A.data || {}).recordings || {})[played] || {}).title;
+    const el = h("div", { class: "term" }, [ctx.windowBar(o.title || recorded || "~/work — bash"), body]);
     el.firstChild.append(h("div", { class: "term-ff" }));
 
     function run(t, glance) {
@@ -219,7 +233,7 @@
       const prompt = o.prompt || "$ ";
       const cps = o.cps || T.num("terminal.cps");
       let prevEnd = t + 1;
-      const steps = (o.steps || []).map((st) => {
+      const steps = (o.steps || []).map((st, i) => {
         const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.3);
         if (st.run != null) throw new Error(`terminal: { run: ${st.run} } plays a command of a recording; name it with recording`);
         const step = Object.assign({}, st, { at });
@@ -228,6 +242,8 @@
         delete step.delay;
         if (st.cmd != null) typingSounds(ctx, st.cmd, at, cps, at + st.cmd.length / cps);
         if (st.sound) ctx.sound(at, st.sound);
+        const what = ["cmd", "out", "prompt", "mark", "ff", "clear", "sound"].find((k) => st[k] != null);
+        ctx.due(at, `terminal step ${i + 1}${what ? ` (${what})` : ""}`, st.cmd != null ? at + st.cmd.length / cps : at);
         prevEnd = st.cmd != null ? at + st.cmd.length / cps : at;
         if (st.cmd != null && glance) glance(at, Math.max(0.8, st.cmd.length / cps + 0.4));
         return step;

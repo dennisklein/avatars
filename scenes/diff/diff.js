@@ -108,7 +108,7 @@
     const cues = [].concat(o.at == null ? [] : o.at);
     const at = Array.from({ length: hunks }, (_, k) => f.cue({ at: cues.length === 1 ? cues[0] : cues[k] }, k + 1));
     at.forEach((t, k) => ctx.glanceTo(t, { x: area.x + width / 2, y: area.y + bar + padY + (rows.findIndex((r) => r.hunk === k + 1) + 0.5) * lh }, 0.9));
-    const noteAt = notes.map((n) => (n.at != null ? ctx.time(n.at) - 0.15 : at[(n.hunk || 1) - 1] + 0.4));
+    const noteAt = notes.map((n) => (n.at != null ? ctx.due(n.at, `the note "${n.text}"`) - 0.15 : at[(n.hunk || 1) - 1] + 0.4));
 
     ctx.renderers.push((t) => {
       const k = (start, d) => smooth(clamp((t - start) / d, 0, 1));

@@ -42,7 +42,7 @@
     const T = ctx.tokens;
     const G = ctx.format.scenes.browser;
     const capture = ((A.data || {}).captures || {})[o.capture];
-    if (!capture) throw new Error(`browser: no capture "${o.capture}"; take it with: avatars capture <episode> ${o.capture}`);
+    if (!capture) throw new Error(`browser: no capture "${o.capture}"${S.known((A.data || {}).captures, "captures")}; take it with: avatars capture <episode> ${o.capture}`);
     const wide = !!o.wide;
     const shot = o.avatar === "none" ? "hidden" : wide ? "mini" : "cornerR";
     const { el, t } = ctx.begin("browser", o, { transition: "push", shot });
@@ -99,6 +99,7 @@
     };
     for (const st of steps) {
       const at = st.at != null ? ctx.time(st.at) + (st.delay || 0) : prevEnd + (st.after != null ? st.after : 0.6);
+      ctx.due(at, `browser step ${steps.indexOf(st) + 1}`);
       prevEnd = at;
       if (st.shot != null) {
         show(at, st.shot, st.over);
@@ -126,7 +127,10 @@
         else {
           const r = rect(st.zoom);
           const fit = Math.min((vw * 0.7) / Math.max(1, r[2]), (vh * 0.7) / Math.max(1, r[3]));
-          const z = st.scale || clamp(fit, 1.2, 2.4);
+          // Never so close that the element does not fit in the window.
+          const whole = Math.min(vw / Math.max(1, r[2]), vh / Math.max(1, r[3]));
+          const z = st.scale || Math.max(1, Math.min(whole, clamp(fit, 1.2, 2.4)));
+          if (z > whole * 1.01) console.warn(`browser: the zoom to "${st.zoom}" at scale ${z} cuts it off; it fits at ${Math.floor(whole * 100) / 100}`);
           const [x, y] = centre(r);
           // The view stays inside the page.
           zooms.push({ at, dur: 0.9, to: [z, clamp(x, vw / (2 * z), vw - vw / (2 * z)), clamp(y, vh / (2 * z), vh - vh / (2 * z))] });

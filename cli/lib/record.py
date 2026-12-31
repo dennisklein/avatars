@@ -28,7 +28,7 @@ import termios
 import time
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[=>]")
-KEYS = {"ctrl-c": ("\x03", "^C"), "ctrl-d": ("\x04", ""), "enter": ("\n", ""), "q": ("q", "")}
+KEYS = {"ctrl-c": ("\x03", "^C"), "ctrl-d": ("\x04", ""), "enter": ("\n", "\r\n"), "q": ("q", "")}
 # What the recorded shell sees of this process's environment; a spec adds
 # names with "inherit" and values with "env", so secrets do not leak into the
 # output.
@@ -55,6 +55,7 @@ class Session:
         self.prompt = prompt
         self.drawn = ""
         self.host = re.escape(prompt) + "$"
+        self.color = "\x1b[1;36m"
         ps1 = "\\[\\e[1;36m\\]" + prompt.replace("\\", "\\\\").replace("'", "'\\''") + "\\[\\e[0m\\]"
         self.read(r"[$#] $", 30)
         self.hidden(f"stty -echo; PS1='{ps1}'; PROMPT_COMMAND=")
@@ -83,7 +84,10 @@ class Session:
 
     def read(self, pattern, timeout):
         """Read until the output since the call ends with pattern."""
-        rx = re.compile(pattern)
+        try:
+            rx = re.compile(pattern)
+        except re.error as e:
+            raise RuntimeError(f"wait is no regular expression: {pattern!r}: {e}")
         seen = ""
         end = time.monotonic() + timeout
         while True:
@@ -111,7 +115,10 @@ class Session:
         self.write(line + "\n")
         self.read(wait or self.host, timeout)
         self.recording = was
-        self.drawn = self.pending.rsplit("\n", 1)[-1]
+        # The prompt as the shell drew it, with all of its lines and its colour;
+        # another shell, such as a remote one, has its own.
+        at = self.pending.rfind(self.color + self.prompt.replace("\n", "\r\n")[:1])
+        self.drawn = self.pending[at:] if at >= 0 else self.pending.rsplit("\n", 1)[-1]
         self.pending = ""
 
     def start(self):
@@ -201,6 +208,9 @@ def main():
         spec = json.load(f)
     tmp = None
     cwd = args.cwd
+    if cwd and not os.path.isdir(cwd):
+        print(f"record: cwd is no directory: {cwd}", file=sys.stderr)
+        return 1
     if not cwd:
         cwd = tmp = tempfile.mkdtemp(prefix="avatars-record-")
     try:

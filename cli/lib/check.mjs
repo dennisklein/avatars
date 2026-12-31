@@ -25,7 +25,7 @@ import { LOOK, reading, sampleText } from "./reading.mjs";
 import { hyperframes } from "./run.mjs";
 import { snapshot, stillTimes } from "./stills.mjs";
 import { contrast } from "./tokens.mjs";
-import { validateItems } from "./validate.mjs";
+import { projectManifests, uniqueItems, validateItems } from "./validate.mjs";
 import { refreshVendor } from "./vendor.mjs";
 import { voiceKeys } from "./voice.mjs";
 
@@ -146,6 +146,35 @@ export function gestureProblems(calls, data) {
   return out;
 }
 
+// The manifests of the project that a video of this episode depends on: not
+// those of other episodes, or of avatars, themes and formats it does not use.
+function manifestsOf(project, dir) {
+  const { cast, theme, format } = project.config;
+  let ep = {};
+  try {
+    ep = JSON.parse(readFileSync(path.join(dir, "episode.json"), "utf8")) || {};
+  } catch {
+    // None, or one whose problem is reported.
+  }
+  const used = new Set([theme, format, ep.theme, ep.format, ...[cast, ep.cast].flatMap((c) => Object.values(c || {}).map((m) => m && m.avatar))]);
+  const within = (file, d) => file.startsWith(d + path.sep);
+  return projectManifests(project).filter(({ file }) => {
+    if (within(file, project.episodesDir)) return within(file, dir);
+    const [group, name] = path.relative(project.lib, file).split(path.sep);
+    return !within(file, project.lib) || !["avatars", "themes", "formats"].includes(group) || used.has(name);
+  });
+}
+
+// Whether a script.json can be read as one; its problems are listed anyway.
+function isScript(file) {
+  try {
+    const { lines } = JSON.parse(readFileSync(file, "utf8"));
+    return Array.isArray(lines) && lines.every((l) => l && typeof l === "object");
+  } catch {
+    return false;
+  }
+}
+
 function printTimeline(id, ep) {
   console.log(`\n${id}: ${clock(ep.duration)} (${ep.duration.toFixed(1)} s), ${ep.chapters.length} chapters, ${ep.lines.length} lines`);
   ep.chapters.forEach((c, i) => {
@@ -179,14 +208,24 @@ export async function checkEpisode(project, id, opts = {}) {
   for (const [kind, f] of [["episode", "episode.json"], ["script", "script.json"]]) {
     if (existsSync(path.join(dir, f))) items.push({ kind, file: path.join(dir, f) });
   }
-  for (const p of validateItems(items)) errors.push(`${rel(p.file)}: ${p.message}`);
+  for (const f of manifestsOf(project, dir)) items.push(f);
+  const found = validateItems(uniqueItems(items));
+  const broken = found.map((p) => p.file);
+  for (const p of found) errors.push(`${rel(p.file)}: ${p.message}`);
 
   let r;
+  if (items.some(({ kind, file }) => kind === "script" && !isScript(file))) {
+    console.log(`\n${id}:`);
+    return report();
+  }
   try {
     r = resolveEpisode(project, id);
   } catch (e) {
     console.log(`\n${id}:`);
-    errors.push(e.message);
+    // Not a manifest's problem a second time, which its file or a failure in
+    // the code tells.
+    const again = broken.some((f) => e.message.includes(rel(f))) || (broken.length && e instanceof TypeError);
+    if (!again) errors.push(e.message);
     return report();
   }
   if (refreshVendor(r)) console.log(`${id}: vendor/ was out of date; rebuilt`);
@@ -224,12 +263,56 @@ export async function checkEpisode(project, id, opts = {}) {
     }
     // Text that does not fit its box is cut off with an ellipsis.
     const clipped = await page.evaluate(() =>
-      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text, .gallery-title, .gallery-text")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => {
+      [...document.querySelectorAll(".dnode .t1, .dnode .t2, .cv-title, .cv-text, .seq-title, .seq-text, .seq-label, .board-title, .board-text, .gallery-title, .gallery-text, .quiz-text, .quiz-note")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => {
         const of = (attr) => (e.closest(`[${attr}]`) || e).getAttribute(attr);
         return { scene: of("data-scene"), id: of("data-id"), text: e.textContent };
       })
     );
-    for (const { scene, id, text } of clipped) warnings.push(`${scene ? `${scene}: ` : ""}text cut off in ${id ? `"${id}"` : "a node"}: "${text}"; widen it (width in a diagram, size on a canvas, fewer cols in a gallery) or shorten the text`);
+    const widen = { diagram: "widen it (width: 400) or ", canvas: "widen it (size: [width, height]) or ", effect: "widen it (size: [width, height]), leave out its icon (icon: false) or ", board: "widen it (size: [width, height]) or ", gallery: "show fewer cols or " };
+    for (const { scene, id, text } of clipped) warnings.push(`${scene ? `${scene}: ` : ""}text cut off in ${id ? `"${id}"` : "a node"}: "${text}"; ${widen[(/^\w+/.exec(scene) || [])[0]] || ""}shorten the text`);
+    // What runs into something else or off the page: a title of too many lines,
+    // labels that do not break, and columns under the presenter's bubble.
+    const crowded = await page.evaluate(() => {
+      const out = [];
+      const say = (el, msg) => out.push(`${el.closest(".scene").dataset.scene}: ${msg}`);
+      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+      // Boxes as laid out, without the moves of an entrance.
+      const laid = (e) => ({ left: e.offsetLeft, top: e.offsetTop, right: e.offsetLeft + e.offsetWidth, bottom: e.offsetTop + e.offsetHeight });
+      for (const title of document.querySelectorAll(".slide-title")) {
+        const box = laid(title);
+        const rest = [...title.parentElement.children].filter((e) => e instanceof HTMLElement && e !== title && !e.matches(".bg-glow, .bg-grid, .cv-dots, .chapter") && e.offsetHeight);
+        if (rest.some((e) => over(box, laid(e)))) say(title, "the title takes too many lines and runs into what is below it; shorten it");
+      }
+      const charts = new Set(); // one message for all labels of an axis
+      for (const label of document.querySelectorAll(".seq-label, .chart-label span, .chart-big, .dlabel, .board-word span")) {
+        const r = document.createRange();
+        r.selectNodeContents(label);
+        const b = r.getBoundingClientRect();
+        const axis = label.closest(".chart-y") ? label.closest(".scene") : label;
+        if (b.width && !charts.has(axis) && (b.left < 0 || b.right > document.documentElement.clientWidth) && charts.add(axis)) say(label, `"${label.textContent}" runs off the page; shorten it${label.closest(".chart-y") ? " (unit)" : ""}`);
+      }
+      for (const chart of document.querySelectorAll(".chart-svg")) {
+        const all = [...chart.parentElement.querySelectorAll(".chart-x span")];
+        if (all.some((e, i) => i && e.getBoundingClientRect().left < all[i - 1].getBoundingClientRect().right + 6)) say(chart, "the labels below the chart run into each other; shorten them or show fewer");
+      }
+      const { layouts, duration } = window.__episode || { layouts: [] };
+      const tl = window.__timelines && window.__timelines.main;
+      const scenes = [...document.querySelectorAll(".scene")];
+      let k = -1;
+      for (const [i, l] of layouts.entries()) {
+        if (!l.name.includes(":")) k++;
+        if (l.name !== "compare" || !tl || !scenes[k]) continue;
+        const cmp = scenes[k].querySelector(".cmp");
+        tl.pause();
+        tl.totalTime((i + 1 < layouts.length ? layouts[i + 1].start : duration) - 0.6);
+        const f = document.querySelector('.presenter-frame[data-role="host"]');
+        if (cmp && f && [...cmp.children].some((c) => over(c.getBoundingClientRect(), f.getBoundingClientRect()))) say(cmp, "the presenter covers a part of the columns; use fewer or shorter rows, or shot: \"hidden\"");
+      }
+      for (const cmp of document.querySelectorAll(".cmp")) if (cmp.offsetTop + cmp.offsetHeight > document.documentElement.clientHeight) say(cmp, "the columns run off the page; use fewer or shorter rows");
+      if (tl) tl.totalTime(0);
+      return [...new Set(out)];
+    });
+    warnings.push(...crowded);
     // A message taller than the chat's window never shows whole.
     const tall = await page.evaluate(() =>
       [...document.querySelectorAll(".chat-message")].filter((e) => e.offsetHeight > e.closest(".chat-log").clientHeight).map((e) => ({ scene: e.closest(".scene").dataset.scene, id: e.dataset.id }))
@@ -294,7 +377,7 @@ export async function checkEpisode(project, id, opts = {}) {
   const scriptFile = path.join(dir, "script.json");
   if (!existsSync(scriptFile)) errors.push("no script.json: the narration has no source");
   const script = existsSync(scriptFile) ? readJson(scriptFile) : { lines: [] };
-  for (const line of script.lines || []) {
+  for (const line of script.lines) {
     const said = ep.lines.find((l) => l.id === line.id);
     if (!said) warnings.push(`line "${line.id}" is in script.json but never said`);
     else if (said.text !== line.text) errors.push(`line "${line.id}" changed since it was voiced, run: avatars voice ${id}`);
@@ -302,7 +385,7 @@ export async function checkEpisode(project, id, opts = {}) {
   // A voiced line whose cache key changed (the preset, the lexicon entries
   // its words use, its lead) would sound different voiced again. The keys
   // come from the voice tool, so fixture narration needs no Python.
-  const keyed = (script.lines || []).filter((l) => l && Object.hasOwn(voiced, l.id) && voiced[l.id].text === l.text);
+  const keyed = script.lines.filter((l) => Object.hasOwn(voiced, l.id) && voiced[l.id].text === l.text);
   if (keyed.length) {
     let keys = null;
     try {

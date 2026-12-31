@@ -50,7 +50,10 @@ export function parseCast(text, what) {
   });
   // A recording without commands (no markers) is one.
   if (!commands.length) commands.push({ cmd: null, events: intro.splice(0) });
-  return { cols, rows, title: header.title || "", intro: intro.map((e) => e[1]).join(""), commands };
+  const before = intro.map((e) => e[1]).join("");
+  // `avatars record` starts with the prompt and nothing else, so this is its height.
+  const prompt = typed ? before.replace(/\x1b\[[0-9;?]*[@-~]|\r/g, "") : "";
+  return { cols, rows, title: header.title || "", intro: before, prompt, promptLines: prompt.split("\n").length, commands };
 }
 
 export const readCast = (file) => parseCast(readFileSync(file, "utf8"), file);

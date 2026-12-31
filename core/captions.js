@@ -7,26 +7,40 @@
 
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+  // Whether a word ends a sentence or a part of it. The full stop of an
+  // abbreviation does not, unless a new sentence follows.
+  const BEFORE = /^\W*(e\.g|i\.e|cf|vs|approx|no|mr|mrs|ms|dr|prof|st)\.$/i;
+  const LETTERS = /^\W*(\p{L}\.){2,}$|^\W*(etc|inc|ltd|al)\.$/iu;
+  const ends = (word, next) => /[.!?;:]["')\]”’]*$/.test(word) && !(next && (BEFORE.test(word) ? !/^no\./i.test(word) || /^\d/.test(next) : LETTERS.test(word) && !/^\W*\p{Lu}/u.test(next)));
+
   // Split spoken lines into caption phrases (shared by on-screen captions and
-  // the WebVTT export, so both show the same cues).
-  // opts.maxWords caps a phrase; a comma only ends one that has commaMin words.
+  // the WebVTT export, so both show the same cues). A phrase ends with a
+  // sentence or at a comma; one longer than opts.maxWords is split into parts of
+  // about equal length. A comma ends a phrase only after opts.commaMin words, and
+  // a single word after a comma stays with what is before it, if there is room.
   function phrasesOf(said, opts) {
     opts = opts || {};
     const maxWords = opts.maxWords || 7;
-    const commaMin = opts.commaMin || 1;
+    const commaMin = opts.commaMin || 2;
     const phrases = [];
     for (const s of said) {
-      let cur = [];
-      const flush = () => {
-        if (!cur.length) return;
-        phrases.push({ words: cur.slice(), start: cur[0].t0 - 0.08, end: cur[cur.length - 1].t1 + 0.35 });
-        cur = [];
-      };
-      for (const w of s.line.words) {
+      const parts = [[]];
+      s.line.words.forEach((w, i, all) => {
+        const cur = parts[parts.length - 1];
         cur.push({ text: w.text, t0: s.start + w.start, t1: s.start + w.end });
-        if (/[.!?;:]$/.test(w.text) || (/,$/.test(w.text) && cur.length >= commaMin) || cur.length >= maxWords) flush();
+        if (ends(w.text, (all[i + 1] || {}).text) || (/,$/.test(w.text) && cur.length >= commaMin)) parts.push([]);
+      });
+      for (let i = parts.length - 1; i > 0; i--) {
+        const before = parts[i - 1];
+        if (parts[i].length === 1 && /,$/.test(before[before.length - 1].text) && before.length < maxWords) before.push(...parts.splice(i, 1)[0]);
       }
-      flush();
+      for (const words of parts) {
+        const n = Math.ceil(words.length / maxWords);
+        for (let i = 0; i < n; i++) {
+          const cut = words.slice(Math.round((i * words.length) / n), Math.round(((i + 1) * words.length) / n));
+          phrases.push({ words: cut, start: cut[0].t0 - 0.08, end: cut[cut.length - 1].t1 + 0.35 });
+        }
+      }
     }
     // A phrase never overlaps the next one.
     for (let i = 0; i + 1 < phrases.length; i++) phrases[i].end = Math.min(phrases[i].end, phrases[i + 1].start);

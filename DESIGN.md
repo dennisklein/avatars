@@ -120,7 +120,7 @@ from its `vendor/` directory and its narration:
 1. a generated data block that sets `Avatars.data` (see below);
 2. `core/determinism.js`, `core/tokens.js`, `core/planner.js`,
    `core/clock.js`, `core/captions.js`, `core/vt.js`, `core/transitions.js`,
-   `core/stage.js`, `core/performer.js`;
+   `core/labels.js`, `core/stage.js`, `core/performer.js`;
 3. the rig of the cast (`rigs/svg/rig.js`), the base of every cast member
    (`rigs/svg/bases/<id>/base.js`) and every part the cast wears (`part.js`,
    in the order the cast first names them);
@@ -226,7 +226,7 @@ manifest.
 | `Avatars.transitions` | `core/transitions.js` | `register(name, fn)`, `get(name)`, `names()`; built in: `push`, `iris`, `blur`; `fn(tl, from, to, at, dur, opt)` |
 | `Avatars.scenes` | `core/episode.js` | `register(name, build)`, `get(name)`, `names()` |
 | `Avatars.highlight` | `core/episode.js` | `register(lang, fn)`, `get(lang)`, `names()` and the helpers `esc(text)`, `span(cls, text)`, `splitComment(line, re)`; `fn(line)` returns HTML with spans of class `k` (keys), `s` (strings), `c` (comments), `w` (keywords), `p` (punctuation); `scenes/code/highlight/` registers `yaml`, `sh`, `c`, `conf`, `json` and `text` (the fallback) |
-| `Scenes` | core files, the terminal, the canvas and the chat scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars`, `checkOptions(ctx, what, spec, known)`, which warns about options that a scene does not know, `SCENE_OPTIONS` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`); `chatWindow(ctx, o, name)` → `{ el, run(t) }` (`scenes/chat/chat.js`) |
+| `Scenes` | core files, the terminal, the canvas and the chat scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `labelSize`, `placeLabel` (`labels.js`), where the label of an edge stands; `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars`, `checkOptions(ctx, what, spec, known)`, which warns about options that a scene does not know, `SCENE_OPTIONS` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`); `chatWindow(ctx, o, name)` → `{ el, run(t) }` (`scenes/chat/chat.js`) |
 | `Episode` | `core/episode.js` | `create(opts)`, `icon(name)`, `ICON_PATHS` (the same object as `Avatars.data.icons`; a page may add icons to it) |
 
 `Avatars.data`:
@@ -844,6 +844,7 @@ The scene context:
 | `h(tag, attrs, children)`, `svg(tag, attrs, children)` | create HTML and SVG elements (`attrs`: `class`, `text`, `html`, `style` or attributes) |
 | `icon(name)` | an icon tile element |
 | `time(ref)`, `lineEnd(id)` | resolve a time reference, end of a said line |
+| `due(ref, what, shown)` | `time(ref)` of something that the scene shows then, and that is all there at `shown`; a console warning names it if the scene has ended by then |
 | `feel(at, mood, blend, role)`, `look(at, x, y, role)`, `glance(at, hold, x, y)`, `gesture(at, name, dur, o)`, `point(at, what, dur, role)`, `wave(at, dur, role)` | acting; `role` (also `o.role`) is another presenter than the host |
 | `glanceTo(at, { x, y }, hold)` | the host glances at a place on the page |
 | `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
@@ -853,7 +854,7 @@ The scene context:
 | `say(items, mood, gap)` | narrate lines (`docs/authoring.md`); an item's `read` is a `pause` after the line |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
-| `chapterLabel(o)` | the chapter label element (`o.label`, else `o.chapter`; `null` without) |
+| `chapterLabel(o)` | the chapter label element (`o.label`, else `o.chapter`; `null` without, and with `label: ""`) |
 | `windowBar(title)` | the bar of a terminal or file window: three dots and a title (`.term-bar`) |
 | `shot`, `setShot(name, at, dur, ease)` | the current shot name; move the presenter to a shot |
 | `frame`, `stage`, `captionsEl` | the presenter frame, the presenter's stage inside it, the captions layer |
@@ -1084,8 +1085,9 @@ is made from the voice of its role.
 - `keys` prints `{ line id: cache key }` and needs neither the model nor
   numpy; the keys equal the `hash` that `script` writes.
 - `phonemes` prints each word with its phonemes, their source (`lexicon` or
-  the engine's phonemizer, `espeak`) and flags: `acronym`, `plural-lost`,
-  `digits`, `symbols`, `jargon`, `silent`. With `-s` the preset defaults as
+  the engine's phonemizer, `espeak`), flags (`acronym`, `plural-lost`,
+  `digits`, `symbols`, `jargon`, `silent`) and the ids of the lines that say
+  it. `--flagged` prints only words with a flag, or `no flagged words`. With `-s` the preset defaults as
   for `script`; without `-v` or `--voices` it uses the default engine in
   `en-us`.
 - `samples` voices every preset, then the stock voices of their engines,
@@ -1198,7 +1200,7 @@ without one.
 | `publish ID… [--static DIR] [--data DIR]` | web video (AV1 and Opus in WebM), poster, WebVTT captions and a manifest |
 | `hash ID…` | the render hash, printed as `<id>-<hash>` |
 | `ci ID… --store DIR [--used FILE]` | voice and publish into the store on a miss, then copy from it |
-| `validate` | JSON Schema validation of every manifest of the package (with `examples/demo`) and the project |
+| `validate` | every manifest of the package (with `examples/demo`) and the project: its JSON Schema, and that the names in it exist |
 | `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, demo videos |
 | `sheet AVATAR [--look L] [--mode expr\|visemes\|gaze\|big] [--theme T] -o PNG` | one avatar sheet |
 
@@ -1251,7 +1253,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), a `poster` that does not exist or lies after the end,
   failing project checks, and without `--quick` a failing lint
   or snapshot;
-- warnings: console warnings and errors (among them unknown icons, and unknown options of a scene and of what it shows), gestures the presenter's base does
+- warnings: console warnings and errors (among them unknown icons, and unknown options of a scene and of what it shows, things that come after their scene has ended, and labels of edges without a free place), slide titles, labels and columns that run into something else or off the page, names without effect (see "validate"), gestures the presenter's base does
   not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a chat message taller than its window, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
@@ -1326,8 +1328,16 @@ Beyond the schemas it checks that ids match their locations and categories
 their directories, that named files exist (an avatar's voice, lexicon and
 default look, a brand's marks, a project's brand, lexicon files and check
 modules), that theme fonts resolve, that voice.json's `default` is a preset
-and that line ids are unique. It prints one `file: message` line per problem
-and `validate: N files, M problems`.
+and that line ids are unique. For the files without such a problem it then
+resolves the project, each episode and every look as `check` does, so a scene,
+theme, format, avatar, look, part, colourway, icon pack, lexicon pack, voice
+preset, role of a line or token reference that does not exist is a problem too. Names that have
+no effect are warnings, in `check` too: a palette role that no worn part paints
+with, an option or a colourway of a part that is not worn or does not have it, a
+token that nothing uses under a name that is almost one of the library, a scene in `library/scenes/`
+that `scenes` does not list, and a brand with the template's placeholders. It
+prints one `file: message` line per problem, `file: warning: message` per
+warning, and `validate: N files, M problems`; warnings leave the exit code at 0.
 
 **gallery and sheets.** `avatars gallery --out DIR` writes `DIR/index.html`
 (`gallery/index.html` filled with its styles, script and content),

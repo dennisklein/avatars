@@ -67,7 +67,10 @@
         const [c, r] = s.pos || [0, 0];
         const x = area.x + ((c + 0.5) * area.w) / cols;
         const y = area.y + ((r + 0.5) * area.h) / rows;
-        const [w, ht] = s.size || [G.box.width, G.box.height];
+        // Boxes in a narrow grid leave room for an arrow between them.
+        const cell = area.w / cols;
+        const words = Math.max(S.labelSize(s.title || s.id || "", ctx.tokens.num("board.title-size"), 18, 0).w, S.labelSize(s.text || "", ctx.tokens.num("board.text-size"), 18, 0).w);
+        const [w, ht] = s.size || [Math.min(G.box.width, cell - 24, Math.max(cell - 130, words)), Math.min(G.box.height, area.h / rows - 90)];
         const b = { x, y, w, h: s.type === "text" ? 80 : ht };
         if (s.id) boxes.set(s.id, b);
         if (s.type === "box") {
@@ -89,8 +92,12 @@
           const k = Math.min(dx ? (from.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (from.h / 2 + gap) / Math.abs(dy) : Infinity);
           return [from.x + dx * k, from.y + dy * k];
         };
-        const p0 = edge(a, b, 22);
-        const p1 = edge(b, a, 26);
+        let p0 = edge(a, b, 22);
+        let p1 = edge(b, a, 26);
+        if ((p1[0] - p0[0]) * (b.x - a.x) + (p1[1] - p0[1]) * (b.y - a.y) <= 0 || Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 34) {
+          console.warn(`board "${name}": there is no room for the arrow from "${s.from}" to "${s.to}"; use fewer columns (grid), another row (pos) or smaller boxes (size)`);
+          [p0, p1] = [edge(a, b, 2), edge(b, a, 2)];
+        }
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
         const bend = s.bend != null ? s.bend : len * 0.12;
         const q = [(p0[0] + p1[0]) / 2 - ((p1[1] - p0[1]) / len) * bend + wob(8), (p0[1] + p1[1]) / 2 + ((p1[0] - p0[0]) / len) * bend + wob(8)];
@@ -103,7 +110,14 @@
         const side = bend < 0 ? -1 : 1;
         const n = [(-(p1[1] - p0[1]) / len) * side, ((p1[0] - p0[0]) / len) * side];
         const half = (s.text || "").length * 8;
-        if (s.text) word(mid[0] + n[0] * (half + 24), mid[1] + n[1] * 46 - 20, "board-text", s.text, 2 * half + 80);
+        // Further out where it would cover a box, and then above, because an
+        // underline may stand below.
+        let off = 46;
+        const hits = () => [...boxes.values()].some((x) => Math.abs(mid[0] + n[0] * (half + off - 22) - x.x) < half + x.w / 2 && Math.abs(mid[1] + n[1] * off - x.y) < 24 + x.h / 2);
+        if (hits() && n[1] > 0.5) n.forEach((v, k) => (n[k] = -v));
+        while (off < 260 && hits()) off += 6;
+        if (off >= 260) off = 46;
+        if (s.text) word(mid[0] + n[0] * (half + off - 22), mid[1] + n[1] * off - 20, "board-text", s.text, 2 * half + 80);
         at = { x: mid[0], y: mid[1] };
       } else if (s.type === "underline") {
         const b = boxOf(s.under, "an underline");

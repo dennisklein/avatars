@@ -17,7 +17,7 @@ npx avatars new episode first-steps --title "First steps"
 ```
 
 copies the episode template: an intro, a talk, a slide and an outro over four
-lines. `examples/demo/episodes/tour/` and `change/` use every scene, and each scene's
+lines. In the library's repository, `examples/demo/episodes/tour/` and `change/` use every scene, and each scene's
 `README.md` in `scenes/<id>/` lists all its options. This guide covers what
 they share.
 
@@ -467,7 +467,7 @@ then continue with the builder:
 ```js
 const ep = Episode.create({ tl, id: "first-steps", title: "…", series: "…" })
   .intro({ /* … */ });
-const { el, t } = ep.custom("compare", { chapter: "Two ways", shot: "cornerR" });
+const { el, t } = ep.custom("compare", { chapter: "Two ways", shot: "cornerR" }); // label: "" leaves out the chapter label
 el.innerHTML = `<div class="bg-glow"></div><table class="compare">…</table>`;
 Scenes.enter(ep.tl, el.querySelector(".compare"), t + 0.5);
 ep.P.wait(0.6);
@@ -483,6 +483,7 @@ the scene context (`ctx`), as library scenes do. The demo's tour registers
 ```js
 Avatars.scenes.register("compare", function compare(ctx, o) {
   const f = ctx.slideFrame("compare", o);   // chapter label, title, corner shot
+  Scenes.checkOptions(ctx, "the scene", o, [...Scenes.SCENE_OPTIONS, "items"]);   // warn about typing errors
   // … build columns of rows into f.el …
   f.narrate();                              // waits o.lead, says o.say
   items.forEach((it, i) => {

@@ -30,7 +30,7 @@ correctly at any frame.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `chapter`, `label` | | chapter title and on-screen label |
-| `title` | `"~/work — bash"` | the window title |
+| `title` | the recording's, else `"~/work — bash"` | the window title |
 | `wide` | `false` | the fullscreen window, for long lines |
 | `avatar` | | `"none"` hides the presenter during the scene |
 | `steps` | `[]` | see below |
@@ -103,10 +103,16 @@ Linux, macOS or WSL.
 })
 ```
 
+The `title` is the window's, unless the scene gives another one.
+
 `{ run: n }` types the nth command (from 0) and plays what it printed, with
 the recorded timing and colours. Output that takes longer than
-`terminal.max-real` seconds (6, or the step's `maxReal`) is compressed, and a
-badge says how much. Without a `run` step every command plays. `mark`, `ff`,
+`terminal.max-real` seconds (6) is compressed, and a badge says how much: it
+takes 6 s and 2.2 s more for each time that it is twice as long, so 12 s play in
+8.2 s and 48 s in 12.6 s. `maxReal` on a step is a real maximum: with `maxReal:
+2` the output is there after 2 s at most. `speed: 4` plays it four times as
+fast. A command waits until the one before it has ended, so `avatars check`
+warns about a command that starts, or is still playing, after the scene ends. Without a `run` step every command plays. `mark`, `ff`,
 `clear` and `sound` work as above; `cmd`, `out` and `prompt` do not mix with a
 recording. The font fits the recorded `cols` and `rows`.
 
@@ -119,7 +125,7 @@ step the font fits only the lines that the scene shows, so what the command
 drew on the way does not make the text small.
 
 `clear: true` on a `run` step empties the window as its command starts, and the
-prompt stays. A prompt of several lines keeps its last one. The font is the same
+prompt stays, also one of several lines. The font is the same
 before and after, and fits the larger of the two screens, so clear between two commands whose lines together are too many.
 
 `{ run: n, recording: "name" }` plays a command of another recording in the

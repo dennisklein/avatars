@@ -69,6 +69,28 @@ describe("terminal emulator", () => {
     assert.ok(spans[0].end - spans[0].typed < 14);
   });
 
+  test("maxReal of a run is the longest time that its output takes", () => {
+    const { schedule } = vt();
+    const of = (real, run) => schedule([{ command: { cmd: "ab", events: [[real, "done\r\n$ "]] }, at: 0, ...run }], { cps: 10, maxReal: 6 }).spans[0];
+    const took = (s) => Math.round((s.end - s.typed) * 100) / 100;
+    assert.equal(took(of(36, { maxReal: 2 })), 2);
+    assert.equal(took(of(1, { maxReal: 2 })), 1);
+    assert.ok(took(of(36, {})) > 6, "the default grows with the length");
+  });
+
+  test("knows when the last output is there: not the prompt, and nothing after ^C", () => {
+    const { schedule } = vt();
+    const shown = (events) => {
+      const [s] = schedule([{ command: { cmd: "x", events }, at: 0 }], { cps: 10, maxReal: 60 }).spans;
+      return Math.round((s.shown - s.typed) * 100) / 100;
+    };
+    assert.equal(shown([[1, "out\r\n"], [5, "\x1b[1;36m$ \x1b[0m"]]), 1);
+    assert.equal(shown([[1, "listening\r\n"], [5, "^C"], [5.1, "\r\n$ "]]), 1);
+    assert.equal(shown([[2, "out\r\n$ "]]), 2);
+    assert.equal(shown([]), 0);
+    assert.equal(shown([[1, "\r50%"], [3, "\r100%"], [3.1, "\r\n$ "]]), 3, "a percentage is no prompt");
+  });
+
   test("shows only the last screen of a command, after a wait of its own", () => {
     const { schedule, extent, Screen } = vt();
     // Six lines on a screen of four, erased one by one, then a short result.
@@ -98,6 +120,25 @@ describe("terminal emulator", () => {
     s.write("up\r\n");
     s.feed([1, "1\r\n2\r\n\x1b[2A\x1b[Jdone\r\n$ ", { last: true }]);
     assert.deepEqual([...s.text()], ["$ up", "done", "$ ", "", ""]);
+  });
+
+  test("a clear takes output without a final newline that stands before the prompt", () => {
+    const { Screen } = vt();
+    const s = new Screen(30, 4);
+    s.write("no newline~/x $ ");
+    s.feed([0, "", { clear: 1, prompt: "~/x $ " }]);
+    s.write("ls");
+    assert.deepEqual([...s.text()].filter(Boolean), ["~/x $ ls"]);
+  });
+
+  test("a clear keeps every line of a prompt that has more than one", () => {
+    const { Screen, schedule } = vt();
+    const s = new Screen(20, 6);
+    s.write("old\r\nme@host ~/x\r\n$ ");
+    s.feed([0, "", { clear: 2 }]);
+    assert.deepEqual([...s.text()].filter(Boolean), ["me@host ~/x", "$ "]);
+    const run = { command: { cmd: "a", events: [] }, at: 0, clear: true, promptLines: 2 };
+    assert.equal(schedule([run], { cps: 10, maxReal: 6 }).feed[0][2].clear, 2);
   });
 
   test("a clear keeps a prompt that wraps, and a redraw from the top is a clear", () => {
@@ -152,4 +193,18 @@ test("avatars record writes what the commands printed", { skip: !pythonAvailable
   assert.deepEqual(got.commands.map((c) => c.cmd), ["echo hello", "printf 'bye\\n'"]);
   assert.match(got.commands[0].events.map((e) => e[1]).join(""), /^hello\r\n/);
   assert.doesNotMatch(readFileSync(out, "utf8"), /secret/);
+});
+
+test("avatars record keeps the title, and a prompt of two lines before every command", { skip: !pythonAvailable() || process.platform === "win32" }, (t) => {
+  const dir = tempDir(t);
+  const spec = path.join(dir, "s.json");
+  writeFileSync(spec, JSON.stringify({ title: "~/x — bash", cols: 44, rows: 9, prompt: "alice@login ~/x\n$ ", steps: [{ run: "echo one" }, { hidden: "true" }, { run: "echo two" }] }));
+  const out = path.join(dir, "s.cast");
+  const r = spawnSync(process.env.AVATARS_PYTHON || "python3", [path.join(REPO, "cli/lib/record.py"), spec, out], { encoding: "utf8", timeout: 60000 });
+  assert.equal(r.status, 0, r.stderr);
+  const got = parseCast(readFileSync(out, "utf8"), out);
+  const prompt = /^\x1b\[1;36malice@login ~\/x\r?\n\$ \x1b\[0m$/;
+  assert.match(got.intro, prompt);
+  assert.match(got.commands[0].events.map((e) => e[1]).join("").replace(/^one\r\n/, ""), prompt);
+  assert.deepEqual([got.title, got.promptLines], ["~/x — bash", 2]);
 });

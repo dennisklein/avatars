@@ -56,7 +56,7 @@ All ids of a canvas are different, and each names its thing for `point`,
 node, a move or a change points at it in place of the glance. The presenter's
 hand is small in the `mini` bubble, so an arrow flies from the bubble to what
 the presenter points at or presents, and stays there as long as the gesture. It
-stands where it covers no other thing.
+stands where it covers no other thing, nor a label or a message of a chat.
 
 ### Nodes
 
@@ -72,7 +72,8 @@ and the items in it. Another node may then stand in its place.
   in rows from the top. An item takes the first free slot, or `slot`.
 - A **terminal** (`terminal: { title, steps, prompt, cps }`, with the steps of
   the [terminal scene](../terminal/README.md)) shows items at its bottom. It
-  plays a [recording](../terminal/README.md#recordings) with
+  plays a [recording](../terminal/README.md#recordings), whose title is the
+  window's by default, with
   `{ title, recording, steps }`; the font fits the part of the recorded screen
   that it plays. `show: "end"` and `recording` on a `run` step work there too.
 - A **chat** (`chat: { title, messages, wps }`, with the messages of the
@@ -98,8 +99,10 @@ each character of the title and 12 px for each of the text, plus 30 px. So
 
 An edge is a curve that leaves and arrives square to the borders. Where the gap
 is too short for its turn, it is a straight line between the parts of the two
-borders that face each other. The label of a short edge between two rows stands
-beside it.
+borders that face each other. The label stands on the line where enough of the
+line stays visible, else beside, above or below it, off the nodes. Where every
+place covers something, `avatars check` warns; shorten the label or move the
+nodes apart.
 
 ### Changes
 

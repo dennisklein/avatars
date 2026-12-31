@@ -14,6 +14,7 @@
     S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "links", "next", "wave", "wink"]);
     // Links: [label, text] pairs, by default the brand's.
     const links = o.links || ctx.brand.links || [];
+    if (!Array.isArray(links) || !links.every(Array.isArray)) throw new Error('outro: links is a list of [name, address], such as [["Docs", "example.org/docs"]]');
     const card = h("div", { class: "card" }, [
       h("div", { class: "headline", text: o.title || "Thanks for watching!" }),
       links.length ? h("div", { class: "links" }, links.map(([k, v]) => h("div", { class: "link" }, [h("span", { text: k }), document.createTextNode(v)]))) : null,
