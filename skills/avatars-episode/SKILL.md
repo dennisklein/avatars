@@ -118,7 +118,7 @@ Pick scenes by what the viewer needs to see:
 | `browser` | a web page: clicks, zoom, lens | needs stills from `avatars capture` |
 | `terminal` with `wide: true` | wider output, such as tables | up to 96 columns at full size; `avatar: "none"` hides the presenter |
 | `canvas` | following a thing from place to place: a request, a job, a file | one picture without cuts; items move, the camera follows; start close, show `"all"` before going close again; `chapter` on a camera move starts a chapter |
-| `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene; `until` on a node takes it away; `recording` plays a real session |
+| `effect` | a command whose result its output does not show | terminal on the left, up to about 8 nodes on the right; `cause: true` on what the command changes, one or two per scene; `until` on a node takes it away; `recording` plays a real session; `messages` instead of `steps` makes the window a chat whose tool calls change the picture |
 | `sequence` | requests and replies between a few actors, in order | about four actors and six messages beside the presenter; `reply: true` on answers |
 | `diff` | what a change does to a file | `before` and `after` copied from the page (grounded); one cue per hunk, notes beside them |
 | `quiz` | make the viewer answer before the narration does | once per episode, two to four short options; `then` explains |
@@ -231,7 +231,10 @@ instead of typing it: write `recordings/<name>.json` and run
 (`browser({ capture: "name" })`). Both act for real, so show the user the spec
 before you run anything that changes more than a temporary directory, and look
 at the result for secrets before you commit it. The scene READMEs have the
-formats. `effect` and a `canvas` terminal take `recording` too. `"music": true` in `avatars.json` or `episode.json` adds the music
+formats. `effect` and a `canvas` terminal take `recording` too. A command that
+draws its progress gets `show: "end"` on its `run` step, so only the result
+shows, in a larger font; `recording` on a `run` step plays another recording in
+the same window. `"music": true` in `avatars.json` or `episode.json` adds the music
 bed.
 
 ### 5. Acting

@@ -198,6 +198,17 @@
       }
     }
 
+    // Take one entry of a schedule's feed: [t, text, { cols?, last? }]. `cols`
+    // is the width that what follows was recorded at. `last` is the output of a
+    // whole command at once: the empty lines that it leaves below the cursor,
+    // where it had drawn before, go too, so they do not push its result away.
+    feed([, text, o]) {
+      if (o && o.cols) this.cols = o.cols;
+      this.write(text);
+      if (!o || !o.last) return;
+      while (this.lines.length > this.r + 1 && this.lines[this.lines.length - 1].every((c) => c[0] === " " && !c[1].bg && !c[1].inv)) this.lines.pop();
+    }
+
     // The text of each line on screen.
     text() {
       const top = this.top();
@@ -265,11 +276,13 @@
 
   // ------------------------------------------------------- playback --
   // Lay the runs of a recording on the scene's timeline. runs: [{ command,
-  // at, speed?, maxReal? }] in playing order, commands as parsed from the
-  // recording. Each typed command is typed at `cps`, then its output follows
-  // with its recorded timing; output that takes longer than `maxReal` seconds
-  // is compressed. Returns { feed: [[t, text]], spans: [{ cmd, at, typed,
-  // end, speed }] }.
+  // at, speed?, maxReal?, end?, cols? }] in playing order, commands as parsed
+  // from a recording, whose width is `cols` if the runs come from several. Each
+  // typed command is typed at `cps`, then its output follows with its recorded
+  // timing; output that takes longer than `maxReal` seconds is compressed. With
+  // `end`, the command takes at most `maxReal` seconds, else opts.endWait, and
+  // then its last screen appears at once. Returns { feed: [[t, text, how?]],
+  // spans: [{ cmd, at, typed, end, speed }] }; Screen.feed takes the entries.
   function schedule(runs, opts) {
     const feed = [];
     const spans = [];
@@ -278,6 +291,7 @@
     for (const r of runs) {
       const c = r.command;
       let t = Math.max(r.at, free);
+      if (r.cols) feed.push([t, "", { cols: r.cols }]);
       const span = { cmd: c.cmd, at: t };
       if (c.cmd != null) {
         for (let j = 0; j < c.cmd.length; j++) feed.push([t + (j + 1) / cps, c.cmd[j]]);
@@ -286,9 +300,10 @@
       }
       span.typed = t;
       const real = c.events.length ? c.events[c.events.length - 1][0] : 0;
-      const room = r.maxReal != null ? r.maxReal : opts.maxReal;
-      const speed = r.speed || (real > room ? real / (room + 2.2 * Math.log2(real / room)) : 1);
-      for (const [dt, text] of c.events) feed.push([t + dt / speed, text]);
+      const room = r.maxReal != null ? r.maxReal : r.end ? opts.endWait : opts.maxReal;
+      const speed = r.speed || (real > room ? real / (r.end ? Math.max(0.01, room) : room + 2.2 * Math.log2(real / room)) : 1);
+      if (r.end) feed.push([t + real / speed, c.events.map((e) => e[1]).join(""), { last: true }]);
+      else for (const [dt, text] of c.events) feed.push([t + dt / speed, text]);
       span.speed = speed;
       span.end = t + real / speed;
       spans.push(span);
@@ -303,18 +318,18 @@
     const screen = new Screen(recording.cols, recording.rows);
     let cols = 1;
     let rows = 1;
-    const measure = (text) => {
-      screen.write(text);
+    const measure = (entry) => {
+      screen.feed(entry);
       screen.text().forEach((l, i) => {
         const n = l.trimEnd().length;
         cols = Math.max(cols, n);
         if (n) rows = Math.max(rows, i + 1);
       });
-      cols = Math.max(cols, Math.min(recording.cols, screen.c + 1));
+      cols = Math.max(cols, Math.min(screen.cols, screen.c + 1));
       rows = Math.max(rows, screen.r - screen.top() + 1);
     };
-    measure(recording.intro);
-    for (const [, text] of plan.feed) measure(text);
+    measure([0, recording.intro]);
+    for (const entry of plan.feed) measure(entry);
     return [cols, rows];
   }
 
@@ -336,7 +351,7 @@
         next = 0;
       }
       last = t;
-      while (next < plan.feed.length && plan.feed[next][0] <= t) screen.write(plan.feed[next++][1]);
+      while (next < plan.feed.length && plan.feed[next][0] <= t) screen.feed(plan.feed[next++]);
       const running = plan.spans.find((s) => t >= s.at && t < s.end);
       const cursor = screen.show && (!!running || Math.floor(t * opts.blink) % 2 === 0);
       const marks = opts.marks.filter((m) => t >= m.at && (m.until == null || t < m.until)).map((m) => m.text);

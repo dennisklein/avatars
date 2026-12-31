@@ -69,6 +69,35 @@ describe("terminal emulator", () => {
     assert.ok(spans[0].end - spans[0].typed < 14);
   });
 
+  test("shows only the last screen of a command, after a wait of its own", () => {
+    const { schedule, extent, Screen } = vt();
+    // Six lines on a screen of four, erased one by one, then a short result.
+    const tree = Array.from({ length: 3 }, (_, i) => `step ${i} is running\r\n`).join("");
+    const command = { cmd: "ab", events: [[0, tree], [20, `\x1b[3A${"\x1b[2K\r\n".repeat(3)}\x1b[3Adone\r\n$ `]] };
+    const rec = { cols: 30, rows: 4, intro: "$ ", commands: [command] };
+    const of = (run) => schedule([{ command, at: 0, ...run }], { cps: 10, maxReal: 6, endWait: 1.5 });
+    const plan = of({ end: true });
+    const { typed, end, speed } = plan.spans[0];
+    assert.deepEqual([end - typed, Math.round(speed)], [1.5, 13]);
+    assert.equal(of({ end: true, maxReal: 3 }).spans[0].end - typed, 3);
+    assert.ok(!plan.feed.some(([t, text]) => t > typed && t < end && text), "nothing appears before the end");
+    assert.deepEqual([...extent(rec, plan)], [5, 3], "the size of the result, not of the steps");
+    assert.deepEqual([...extent(rec, of({}))], [17, 4]);
+    const s = new Screen(30, 4);
+    s.write("$ ");
+    for (const entry of plan.feed) s.feed(entry);
+    assert.deepEqual([...s.text()], ["$ ab", "done", "$ ", ""], "the lines that it erased do not push the command away");
+  });
+
+  test("plays each command at the width of its own recording", () => {
+    const { schedule, Screen } = vt();
+    const run = (cols) => ({ command: { cmd: "x", events: [[0, "abcdef\r\n$ "]] }, at: 0, cols });
+    const s = new Screen(20, 9);
+    s.write("$ ");
+    for (const entry of schedule([run(4), run(8)], { cps: 10, maxReal: 6 }).feed) s.feed(entry);
+    assert.deepEqual([...s.text()].filter(Boolean), ["$ x", "abcd", "ef", "$ x", "abcdef", "$ "]);
+  });
+
   test("measures the part of the screen that a schedule writes on", () => {
     const { schedule, extent } = vt();
     const commands = [{ cmd: "ab", events: [[0, "a longer line\r\nx\r\n$ "]] }, { cmd: "cd", events: [[0, "$ "]] }];

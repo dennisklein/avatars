@@ -93,7 +93,7 @@ intro beside the presenter. `templates/episode` holds `script.json`,
 brand "Demo" and links on example.org, and eight episodes: `tour` (most
 library scenes, terminal sessions of the `avatars` command, grounding against
 `docs/tour.md`), `explain` (`sequence`, `diff`, `quiz`, `board`, `chart` and a
-`dialog` with Benny as its guest), `assistant` (`gallery` and `chat`),
+`dialog` with Benny as its guest), `assistant` (`gallery`, `chat` and an `effect` of tool calls),
 `short` (a portrait clip), `change` (one
 continuous picture with `canvas`, then `effect`), `acting` (Benny with every
 gesture), `record` (a recorded terminal, a captured web page and the music bed)
@@ -217,7 +217,7 @@ manifest.
 | --- | --- | --- |
 | `Avatars.data` | generated block | `{ tokens, format, brand, icons, cast, bases, parts }`, all plain JSON |
 | `Avatars.math` | `core/determinism.js` | `clamp`, `lerp`, `smooth`, `f1`, `mulberry32`, `makeNoise` |
-| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `extent(recording, plan)` (the columns and rows it writes on), `player(el, recording, plan, opts)` |
+| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `feed(entry)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `extent(recording, plan)` (the columns and rows it writes on), `player(el, recording, plan, opts)` |
 | `Avatars.tokens` | `core/tokens.js` | `get(name)`, `num(name)` (`"26px"` → 26), `color(name, alpha?)` → `"rgba(r, g, b, a)"`, `has(name)`, `parse(css)` → `{ r, g, b, a }` or `null`, `values`; `get` throws for an unknown token |
 | `Avatars.performer` | `core/performer.js` | `create(opts)`, `VISEMES`, `MOODS`, `EXPR_KEYS`, `TEMPERAMENT` |
 | `Avatars.rigs` | `rigs/<rig>/rig.js` | `Avatars.rigs.svg.create(container, member, performer)` → `{ render(t), svg }` |
@@ -226,7 +226,7 @@ manifest.
 | `Avatars.transitions` | `core/transitions.js` | `register(name, fn)`, `get(name)`, `names()`; built in: `push`, `iris`, `blur`; `fn(tl, from, to, at, dur, opt)` |
 | `Avatars.scenes` | `core/episode.js` | `register(name, build)`, `get(name)`, `names()` |
 | `Avatars.highlight` | `core/episode.js` | `register(lang, fn)`, `get(lang)`, `names()` and the helpers `esc(text)`, `span(cls, text)`, `splitComment(line, re)`; `fn(line)` returns HTML with spans of class `k` (keys), `s` (strings), `c` (comments), `w` (keywords), `p` (punctuation); `scenes/code/highlight/` registers `yaml`, `sh`, `c`, `conf`, `json` and `text` (the fallback) |
-| `Scenes` | core files, the terminal and the canvas scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars`, `checkOptions(ctx, what, spec, known)`, which warns about options that a scene does not know, `SCENE_OPTIONS` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`) |
+| `Scenes` | core files, the terminal, the canvas and the chat scene | helpers for scenes: `planner` (`planner.js`); `clock` (`clock.js`); `captions`, `phrasesOf` (`captions.js`); `transition`, `show`, `hide`, `enter` (`transitions.js`); `shot`, `SHOTS` (`stage.js`; `SHOTS` is `Avatars.data.format.shots`); `episode`, `vars`, `checkOptions(ctx, what, spec, known)`, which warns about options that a scene does not know, `SCENE_OPTIONS` (`episode.js`); `terminal`, `terminalWindow(ctx, o, geo)` → `{ el, run(t, glance) }` (`scenes/terminal/terminal.js`); `canvas(ctx, el, o, opt)` → `{ run(t) }`, the picture of the canvas and effect scenes (`scenes/canvas/canvas.js`); `chatWindow(ctx, o, name)` → `{ el, run(t) }` (`scenes/chat/chat.js`) |
 | `Episode` | `core/episode.js` | `create(opts)`, `icon(name)`, `ICON_PATHS` (the same object as `Avatars.data.icons`; a page may add icons to it) |
 
 `Avatars.data`:
@@ -923,7 +923,7 @@ timeline. A node with `until` goes at that time, with its edges and the items
 in it. Every node, item and edge is an `object` whose position follows the
 camera, and an arrow marks it while a presenter points at it or presents it. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
-a canvas whose world is the page, with a terminal in it.
+a canvas whose world is the page, with a terminal or a chat in it.
 
 ## Recordings and captures
 
@@ -943,6 +943,8 @@ the render hash covers them.
 
 The bundle carries the parsed recordings and captures as
 `Avatars.data.recordings` and `.captures`, because a page cannot read files.
+A terminal plays commands of one or more recordings on one screen, each in
+full or only its last screen (`show: "end"`).
 `scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
 and the scene options.
 
@@ -1249,7 +1251,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), a `poster` that does not exist or lies after the end,
   failing project checks, and without `--quick` a failing lint
   or snapshot;
-- warnings: console warnings and errors (among them unknown icons, and unknown options of an effect, a canvas or a terminal's steps), gestures the presenter's base does
+- warnings: console warnings and errors (among them unknown icons, and unknown options of an effect, a canvas, a terminal's steps or a chat's messages), gestures the presenter's base does
   not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a chat message taller than its window, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),

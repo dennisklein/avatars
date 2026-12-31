@@ -74,7 +74,10 @@ and the items in it. Another node may then stand in its place.
   the [terminal scene](../terminal/README.md)) shows items at its bottom. It
   plays a [recording](../terminal/README.md#recordings) with
   `{ title, recording, steps }`; the font fits the part of the recorded screen
-  that it plays.
+  that it plays. `show: "end"` and `recording` on a `run` step work there too.
+- A **chat** (`chat: { title, messages, wps }`, with the messages of the
+  [chat scene](../chat/README.md)) is a window in the size of a terminal.
+  Its messages have names to point at, which differ from all ids of the canvas.
 
 Texts stay on one line, and `avatars check` warns about one that is cut off.
 About so many characters fit, with the default tokens:
@@ -122,5 +125,5 @@ the smallest readable and the largest; and `dots`, the step of the ground.
 `canvas.bar-bg`, `canvas.edge`, `canvas.edge-accent`, `canvas.flow`,
 `canvas.flow-every`, `canvas.flow-speed`, `canvas.cause`, `canvas.cause-dur`,
 `canvas.label-*`, `canvas.state-*`, `canvas.dot`, `canvas.camera-dur`,
-`canvas.move-dur`, `canvas.pointer`, `canvas.pointer-line`; shared: `icon.*`, `window.*`, `terminal.*`, `chapter.*`,
+`canvas.move-dur`, `canvas.pointer`, `canvas.pointer-line`; shared: `icon.*`, `window.*`, `terminal.*`, `chat.*`, `chapter.*`,
 `slide-title.*`.

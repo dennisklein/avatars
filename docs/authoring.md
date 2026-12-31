@@ -253,7 +253,9 @@ Commands and output are grounded like code.
 `recording: "name"` plays a real session that `avatars record` took, with
 `{ run: n }` steps instead of `cmd` and `out`
 ([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)). The
-terminal of an `effect` and one on a `canvas` take it too.
+terminal of an `effect` and one on a `canvas` take it too. `show: "end"` on a
+step leaves out the progress that the command draws and shows its result, and
+`recording: "other"` on a step plays a command of another recording.
 
 ### canvas
 
@@ -291,7 +293,8 @@ Use it when a command changes something that its output does not show. The
 terminal types the command, and `changes` with `cause: true` draw an arrow from
 it to the part that changes; what follows from that is a change without a
 cause, on a later word. `nodes` sit on a grid as in a diagram, and `until` on
-one takes it away, for a command that deletes something.
+one takes it away, for a command that deletes something. `messages` in place
+of `steps` makes the window a chat, whose tool calls change the picture.
 [Its README](../scenes/effect/README.md) has an example and every option.
 
 ### browser
@@ -315,7 +318,8 @@ point is what changed in a file, `quiz` once to make the viewer answer before
 you do, `board` for an idea that needs no exact layout, `chart` for numbers
 and `compare` for alternatives. `gallery` shows image files of the episode,
 such as thumbnails to pick from, and `chat` shows how an AI assistant works:
-its tool calls with their arguments and state. `dialog` needs a second cast role and lines
+its tool calls with their arguments and state (in an `effect`, beside what
+they change). `dialog` needs a second cast role and lines
 with a `role` in `script.json`; the question is the viewer's, the answer the
 host's. Each scene's README has an example and every option:
 [sequence](../scenes/sequence/README.md), [diff](../scenes/diff/README.md),

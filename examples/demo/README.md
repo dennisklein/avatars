@@ -10,7 +10,7 @@ example.org.
 | --- | --- | --- |
 | `tour` | about 2 minutes | how a project makes a video: most library scenes, terminal sessions of the `avatars` command and grounding against `docs/tour.md` |
 | `explain` | under two minutes | `sequence`, `diff`, `quiz`, `board`, `chart` and a `dialog` with Benny as its guest, grounded in `docs/explain.md` |
-| `assistant` | under a minute | a `gallery` of the demo's videos and a `chat` with an AI assistant, grounded in `docs/assistant.md` |
+| `assistant` | over a minute | a `gallery` of the demo's videos, a `chat` with an AI assistant and the `effect` of its tool calls, grounded in `docs/assistant.md` |
 | `change` | about a minute | what one changed line does: one continuous `canvas` picture of `avatars ci`, then a command and its `effect`, grounded in `docs/change.md` |
 | `acting` | under a minute | Benny with every gesture, pointing at named things, and the moods with symbols; cast in its `episode.json` |
 | `record` | about a minute | a recorded terminal session, one beside its `effect`, a captured web page (`web/status.html`) and the music bed |

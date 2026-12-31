@@ -20,8 +20,9 @@
   // The options of a picture and of the things in it.
   const PARTS = ["nodes", "edges", "items", "moves", "changes", "camera"];
   const OPTIONS = {
-    node: ["id", "title", "text", "icon", "pos", "size", "accent", "at", "until", "point", "place", "terminal"],
+    node: ["id", "title", "text", "icon", "pos", "size", "accent", "at", "until", "point", "place", "terminal", "chat"],
     terminal: ["title", "steps", "prompt", "cps", "recording"],
+    chat: ["title", "messages", "wps"],
     edge: ["from", "to", "id", "label", "dashed", "accent", "arrow", "at", "until", "flow"],
     flow: ["at", "until", "back", "every"],
     item: ["id", "title", "text", "icon", "in", "slot", "size", "plain", "progress", "at", "until"],
@@ -69,6 +70,8 @@
     list(o.nodes).forEach((n, i) => {
       check("node", `node "${n.id || i}"`, n);
       if (n.terminal) check("terminal", `the terminal of node "${n.id || i}"`, n.terminal);
+      if (n.chat) check("chat", `the chat of node "${n.id || i}"`, n.chat);
+      if (n.terminal && n.chat) fail(`node "${n.id || i}" has a terminal and a chat; give each its own node`);
     });
     list(o.edges).forEach((e) => {
       const name = `edge "${e.id || `${e.from}-${e.to}`}"`;
@@ -84,6 +87,7 @@
     list(o.camera).forEach((c, i) => check("camera", `camera entry ${i + 1}`, c));
 
     const things = new Map(); // id -> node, item or edge
+    const messages = []; // of the chats, to point at: { kind, where, w, h, until }
     const add = (id, thing) => {
       if (things.has(id)) fail(`two things are called "${id}"`);
       things.set(id, Object.assign(thing, { id, changes: [] }));
@@ -96,7 +100,8 @@
 
     // ---- nodes ----
     const nodes = list(o.nodes).map((spec, i) => {
-      const type = spec.terminal ? "terminal" : spec.place ? "place" : "card";
+      // A chat is a window like a terminal, in its size.
+      const type = spec.terminal || spec.chat ? "terminal" : spec.place ? "place" : "card";
       const [w, ht] = spec.size || [G[type].width, G[type].height];
       const [x, y] = spec.pos || fail(`node "${spec.id || i}" has no pos`);
       const t1 = h("div", { class: "cv-title", text: spec.title || (type === "card" ? spec.id : "") });
@@ -110,8 +115,11 @@
         n.body = [n.icon, h("div", { class: "cv-txt" }, [t1, t2])];
       } else {
         n.body = [];
-        if (type === "terminal") {
-          n.term = S.terminalWindow(ctx, spec.terminal, { width: w, height: ht, max: (opt.font || G.terminal).max, min: (opt.font || G.terminal).min, hint: spec.terminal.recording ? "record a smaller terminal (cols, rows) or shorter lines" : "make the node wider (size) or shorten the lines", crop: true });
+        if (spec.chat) {
+          n.chat = S.chatWindow(ctx, spec.chat, `${opt.kind} "${opt.name}"`);
+          n.body.push(n.chat.el);
+        } else if (type === "terminal") {
+          n.term = S.terminalWindow(ctx, spec.terminal, { width: w, height: ht, max: (opt.font || G.terminal).max, min: (opt.font || G.terminal).min, hint: spec.terminal.recording || (spec.terminal.steps || []).some((st) => st.recording) ? "record a smaller terminal (cols, rows) or shorter lines" : "make the node wider (size) or shorten the lines", crop: true });
           n.body.push(n.term.el);
         }
         if (spec.title || spec.text) {
@@ -329,7 +337,7 @@
     }
     // The marks of every gesture at a thing: a function of t that draws them.
     function pointers() {
-      const all = [...things.values()].flatMap((th) => ctx.pointings(th.where).map((g) => Object.assign({ at: g.t, end: g.t + g.dur, th }, stand(th, g.t + FLY))));
+      const all = [...things.values(), ...messages].flatMap((th) => ctx.pointings(th.where).map((g) => Object.assign({ at: g.t, end: g.t + g.dur, th }, stand(th, g.t + FLY))));
       for (const m of all) {
         m.arrow = svg("path", { class: "cv-pointer", d: "M0,0 L38,-31 Q46,-37 46,-27 L46,-13 L88,-13 Q96,-13 96,-5 L96,5 Q96,13 88,13 L46,13 L46,27 Q46,37 38,31 Z" });
         m.ring = svg("rect", { class: "cv-ring" });
@@ -360,6 +368,21 @@
 
       // Terminals first: their typed commands are the first thing to look at.
       for (const n of nodes) if (n.term) n.term.run(t0, (at, hold) => glanceAt(at, n, { hold }));
+      for (const n of nodes) {
+        if (!n.chat) continue;
+        for (const m of n.chat.run(t0)) {
+          if (things.has(m.id)) fail(`a message and a thing are both called "${m.id}"`);
+          const { w, h: ht } = m.box(0);
+          const at = (t) => {
+            const b = m.box(t);
+            return onPage({ x: n.x - n.w / 2 + b.x, y: n.y - n.h / 2 + b.y }, t);
+          };
+          messages.push({ kind: "message", where: at, w, h: ht, get until() { return n.until; } });
+          ctx.object(m.id, at);
+          if (m.point) ctx.point(m.at, m.id);
+          else if (m.kind !== "ask") glanceAt(m.at, n, { hold: 1 });
+        }
+      }
       const cue = (spec) => {
         if (spec.at == null) return null;
         return ctx.time(spec.at);

@@ -50,7 +50,10 @@ than the window is a warning of `avatars check`.
 be on the page that embeds the episode. Questions and answers are not
 compared, so copy them from a real conversation or say that they are an
 example. The [terminal](../terminal/README.md) scene suits a session without
-an assistant.
+an assistant. To show what the tool calls change, give the `messages` to an
+[effect](../effect/README.md#what-a-tool-call-changes) scene, which has the
+chat on the left and a picture on the right. A message option that the scene
+does not know logs a warning.
 
 A line of `out` has room for about 82 characters beside the presenter on the
 landscape format, 98 in the wide window and 59 on the portrait format; a
