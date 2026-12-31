@@ -36,6 +36,7 @@
     const series = o.series || [{ values: o.values || [] }];
     if (!labels.length || series.some((s) => (s.values || []).length !== labels.length)) fail("needs labels and one value per label in every series");
     if (series.length > 2) fail("shows at most two series");
+    if (o.type != null && !["line", "bar"].includes(o.type)) fail(`unknown type "${o.type}" (line, bar)`);
     const bars = o.type === "bar";
     const step = o.max != null ? o.max / 4 : nice(Math.max(1e-9, ...series.flatMap((s) => s.values)) / 4);
     const max = step * 4;
@@ -95,17 +96,19 @@
       const x = bars ? X(i) + (k - series.length / 2 + 0.5) * barW : X(i);
       const ring = svg("circle", { class: "chart-mark", cx: r1(x), cy: r1(Y(value)), r: 24 });
       layer.append(ring);
-      const big = h("div", { class: "chart-big", style: `left:${r1(clamp(x - 200, area.x, area.x + area.w - 400))}px;top:${r1(Math.max(area.y - 70, Y(value) - 140))}px` });
+      const half = Math.max(200, S.labelSize(num(value, decimals), ctx.tokens.num("chart.big-size"), 0, 0).w / 2);
+      const big = h("div", { class: "chart-big", style: `left:${r1(clamp(x, area.x + half, Math.max(area.x + half, area.x + area.w - half)) - 200)}px;top:${r1(Math.max(area.y - 70, Y(value) - 140))}px` });
       mark = { ring, big, value, x, y: Y(value) };
     }
     f.el.append(...[layer, ...texts, legend, note, mark && mark.big].filter(Boolean));
 
     f.narrate();
-    const from = o.at != null ? ctx.time(o.at) - 0.15 : f.t + 1;
-    const until = o.until != null ? Math.max(from + 0.5, ctx.time(o.until)) : from + 2.5;
+    const from = o.at != null ? ctx.due(o.at, "the chart") - 0.15 : f.t + 1;
+    const until = o.until != null ? Math.max(from + 0.5, ctx.due(o.until, "the end of the chart (until)")) : from + 2.5;
     ctx.glanceTo(from, { x: area.x + area.w / 2, y: area.y + area.h / 2 }, until - from);
     if (mark) {
       mark.at = hl.at != null ? ctx.time(hl.at) - 0.15 : until;
+      ctx.due(mark.at, "the highlight", mark.at + 1);
       if (hl.point !== false) ctx.point(mark.at, { x: mark.x, y: mark.y });
     }
 

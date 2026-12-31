@@ -34,7 +34,7 @@ Everything the slide frame takes, and:
 
 | Item | Meaning |
 | --- | --- |
-| `{ type: "box", id, title, text, pos, size, accent }` | a box with a title and a second line |
+| `{ type: "box", id, title, text, pos, size, accent }` | a box with a title and a second line; without a `size` it leaves room for an arrow in a narrow grid |
 | `{ type: "text", id, text, pos, size, accent, mark }` | words on their own |
 | `{ type: "arrow", from, to, text, bend }` | an arrow between two boxes or words; `bend` in pixels, negative to bow the other way |
 | `{ type: "underline", under, text }` | a marker line under a box |
