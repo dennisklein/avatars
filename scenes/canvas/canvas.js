@@ -91,12 +91,6 @@
       return n;
     });
     if (!nodes.length) fail("no nodes");
-    // Changes end with `until`; the things themselves stay.
-    for (const [kind, specs] of [["node", o.nodes], ["edge", o.edges], ["item", o.items]])
-      for (const s of list(specs)) if (s.until != null) warn(`${kind} "${s.id || (kind === "edge" ? `${s.from}-${s.to}` : s.title)}" stays: until works only on changes; dim it with a change to state "off"`);
-    nodes.forEach((a, i) => {
-      for (const b of nodes.slice(i + 1)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) warn(`nodes "${a.id}" and "${b.id}" overlap; move them apart (pos) or make them smaller (size)`);
-    });
 
     // ---- items ----
     const items = list(o.items).map((spec, i) => {
@@ -158,8 +152,8 @@
       };
     }
     // The way from a cause to its effect: straight there, else from below or
-    // from above when another node is in between.
-    const around = (a, b) => {
+    // from above when another node is in between at t.
+    const around = (a, b, t) => {
       const s = Math.sign(b.x - a.x) || 1;
       const x0 = a.x + s * (a.w / 2 + G.edgeGap[0]);
       const swing = (side) => {
@@ -173,7 +167,7 @@
         const L = path.getTotalLength();
         for (let i = 1; i < 40; i++) {
           const p = path.getPointAtLength((L * i) / 40);
-          if (nodes.some((n) => n !== a && n !== b && Math.abs(p.x - n.x) < n.w / 2 && Math.abs(p.y - n.y) < n.h / 2)) return false;
+          if (nodes.some((n) => n !== a && n !== b && n.until > t && Math.abs(p.x - n.x) < n.w / 2 && Math.abs(p.y - n.y) < n.h / 2)) return false;
         }
         return true;
       };
@@ -263,15 +257,29 @@
         if (spec.at == null) return null;
         return ctx.time(spec.at);
       };
+      // When a thing goes: its own `until`, or earlier with what it belongs to.
+      const goes = (th, ...owners) => {
+        const own = th.spec.until != null ? ctx.time(th.spec.until) : Infinity;
+        th.until = Math.min(own, ...owners.map((n) => n.until));
+        if (th.at != null && th.at >= th.until) fail(`${th.kind} "${th.id}" goes at ${th.until.toFixed(1)} s, before it appears at ${th.at.toFixed(1)} s (at, until)`);
+        if (own < Infinity && own === th.until) glanceAt(own, th);
+      };
       for (const n of nodes) {
         n.at = cue(n.spec);
         if (n.at != null) glanceAt(n.at, n, { point: n.spec.point });
+        goes(n);
       }
+      // A node may take the place of one that is gone.
+      const meet = (a, b) => Math.max(a.at == null ? -Infinity : a.at, b.at == null ? -Infinity : b.at) < Math.min(a.until, b.until);
+      nodes.forEach((a, i) => {
+        for (const b of nodes.slice(i + 1)) if (meet(a, b) && Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) warn(`nodes "${a.id}" and "${b.id}" overlap; move them apart (pos) or make them smaller (size)`);
+      });
       for (const e of edges) {
         // An edge without a cue comes with the later of its ends.
         const own = cue(e.spec);
         const ends = [e.a.at, e.b.at].filter((v) => v != null);
         e.at = own != null ? own : ends.length ? Math.max(...ends) + 0.2 : null;
+        goes(e, e.a, e.b);
         if (e.spec.flow) {
           const f = e.spec.flow === true ? {} : e.spec.flow;
           const every = f.every || T.num("canvas.flow-every");
@@ -337,12 +345,16 @@
           opacity: 1,
         };
       };
-      const events = items.map((it) => {
+      const events = [];
+      for (const it of items) {
         it.at = cue(it.spec);
         it.legs = [];
         if (it.at != null) glanceAt(it.at, it);
-        return { at: it.at == null ? -Infinity : it.at, it };
-      });
+        goes(it);
+        // Before what appears or arrives at the same time, which takes its slot.
+        if (it.until < Infinity) events.unshift({ at: it.until, it, goes: true });
+        events.push({ at: it.at == null ? -Infinity : it.at, it });
+      }
       for (const m of list(o.moves)) {
         if (m.at == null) fail(`a move to "${m.to}" has no at`);
         list(m.item).forEach((id, i) => {
@@ -355,15 +367,23 @@
       // sort() is stable: events at one time keep the order they are written in.
       for (const ev of events.sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))) {
         const { it, m } = ev;
+        if (ev.goes) {
+          it.leave();
+          continue;
+        }
         if (!ev.to) {
           it.now = it.first = seat(it, it.home, it.spec.slot);
+          it.in = it.home;
           continue;
         }
         if (!it.first) fail(`item "${it.id}" moves before it appears`);
         const prev = it.legs[it.legs.length - 1];
         const at = Math.max(ev.at, prev ? prev.at + prev.dur : -Infinity);
         const dur = m.dur || T.num("canvas.move-dur");
+        if (at >= Math.min(it.until, it.in.until)) fail(`item "${it.id}" moves at ${at.toFixed(1)} s, after ${it.until <= it.in.until ? "it" : `"${it.in.id}" with it`} has gone (until)`);
+        if (at + dur > ev.to.until) fail(`item "${it.id}" moves to "${ev.to.id}", which has gone when it arrives at ${(at + dur).toFixed(1)} s (until)`);
         it.leave();
+        it.in = ev.to;
         const b = seat(it, ev.to, m.slot != null ? m.slot + ev.i : null);
         const arc = m.arc != null ? m.arc : Math.min(110, Math.hypot(b.x - it.now.x, b.y - it.now.y) * 0.14);
         it.legs.push({ at, dur, a: it.now, b, arc });
@@ -371,6 +391,8 @@
         // A card that takes an item in swells as it arrives.
         if (ev.to.type === "card") ev.to.changes.push({ at: at + dur * 0.85, until: Infinity });
       }
+      // What is in a node goes with it.
+      for (const it of items) it.until = Math.min(it.until, it.in.until);
       for (const it of items) if (it.bar) it.fill = { at: ctx.time(it.spec.progress.at), until: ctx.time(it.spec.progress.until) };
 
       // ---- changes ----
@@ -383,10 +405,11 @@
           // An arrow from the cause runs to the thing, which then changes.
           if (th.kind !== "node") fail(`"${th.id}" is no node, so it cannot have a cause`);
           const from = node(spec.cause, "a cause");
-          c.wire = line("cv-cause", around(from, th), false, "end");
+          c.wire = line("cv-cause", around(from, th, c.at), false, "end");
           c.start = c.at;
           c.at += T.num("canvas.cause-dur");
         }
+        if (c.at >= th.until) fail(`the change on "${th.id}" shows at ${c.at.toFixed(1)} s, but it has gone at ${th.until.toFixed(1)} s (until)`);
         glanceAt(c.at, th, { point: spec.point });
         th.changes.push(c);
       }
@@ -444,7 +467,7 @@
           pop += Math.sin(Math.PI * ramp(t, c.at, 0.45));
           if (c.wire) {
             c.wire.draw(ease(t, c.start, c.at - c.start));
-            c.wire.g.setAttribute("opacity", r4(ramp(t, c.start, 0.05) * (1 - ramp(t, c.at + 1.6, 0.5))));
+            c.wire.g.setAttribute("opacity", r4(ramp(t, c.start, 0.05) * (1 - ramp(t, Math.min(c.at + 1.6, th.until), 0.5))));
           }
           if (!c.spec) continue;
           if (c.spec.state) {
@@ -464,7 +487,9 @@
           th.icon.innerHTML = icons.get(icon || "nodes");
           th.shownIcon = icon;
         }
-        return { scale: 1 + 0.06 * pop, opacity: 1 - 0.62 * dim };
+        // A thing that goes shrinks a little and fades.
+        const left = ramp(t, th.until, 0.35);
+        return { scale: (1 + 0.06 * pop) * (1 - 0.15 * left), opacity: (1 - 0.62 * dim) * (1 - left) };
       }
       // 0..1 with a slight overshoot, for things that appear.
       const appear = (at, t) => {

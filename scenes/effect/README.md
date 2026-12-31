@@ -50,6 +50,24 @@ is a change without a `cause`, a word later.
 
 Commands and output are grounded like those of a terminal.
 
+## What goes away
+
+`until` on a node takes it away, and its edges with it, which is what a
+command that deletes something does. Here a recorded session removes a file:
+
+```js
+.effect({
+  title: "One note less",
+  say: ["files", "tidy"],
+  recording: "tidy",
+  steps: [{ run: 0, at: "files:Here" }, { run: 1, at: "tidy:Remove" }],
+  grid: [2, 1],
+  nodes: [{ id: "notes", icon: "disk", pos: [0, 0] }, { id: "draft.md", icon: "job", pos: [1, 0], until: "tidy:gone" }],
+  edges: [{ from: "notes", to: "draft.md" }],
+  changes: [{ on: "draft.md", state: "danger", at: "tidy:says", cause: true }],
+})
+```
+
 The font fits the part of the recorded screen that the scene plays, so short
 lines stay large whatever the recording's `cols`. About 70 columns fit at the
 smallest size.

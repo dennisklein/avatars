@@ -917,7 +917,8 @@ presenter.
 The canvas scene draws one picture in world pixels and moves a camera over it.
 All its times are resolved while it is built, and one renderer computes the
 camera, nodes, items, edges and changes from `t`; it adds no tweens to the
-timeline. Every node, item and edge is an `object` whose position follows the
+timeline. A node with `until` goes at that time, with its edges and the items
+in it. Every node, item and edge is an `object` whose position follows the
 camera. The view goes from one rectangle of the world to another inside the
 hull of both, with an even change of the zoom's logarithm. The effect scene is
 a canvas whose world is the page, with a terminal in it.

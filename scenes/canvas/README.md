@@ -57,9 +57,10 @@ node, a move or a change points at it in place of the glance.
 
 ### Nodes
 
-`{ id, title, text, icon, pos: [x, y], size: [w, h], accent, at }`. `pos` is
+`{ id, title, text, icon, pos: [x, y], size: [w, h], accent, at, until }`. `pos` is
 the centre in world pixels, one page pixel at zoom 1. A node without `at` is
-there from the start.
+there from the start, and one with `until` goes at that time, with its edges
+and the items in it. Another node may then stand in its place.
 
 - A **card** is a box with an icon and a title. It takes in an item that moves
   to it, and an item that starts `in` it comes out when it moves. A card whose
@@ -98,7 +99,8 @@ arrow arrives. The arrow goes around nodes that stand in between. An edge is cal
 A camera move or a move of an item never starts before the previous one of the
 same thing ends. The scene logs a warning for nodes that overlap, items that do
 not fit in their place and a view that is too small to read; a name that is not
-on the canvas is an error.
+on the canvas is an error, and so is a move or a change of a thing that has
+gone.
 
 ## Geometry
 
