@@ -27,3 +27,27 @@ Then the check passes:
 ```text
 explain: 0 errors, 0 warnings
 ```
+
+To try the light theme, the assistant works in a copy, which it removes at the
+end:
+
+```bash
+cp -r explain trial
+```
+
+```text
+trial/episode.json
+"theme": "daylight"
+```
+
+```bash
+avatars check trial --quick
+```
+
+```text
+trial: 0 errors, 0 warnings
+```
+
+```bash
+rm -r trial
+```

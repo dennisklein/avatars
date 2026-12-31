@@ -40,10 +40,11 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`, `mood`,
 | --- | --- |
 | `steps`, `window`, `prompt`, `cps` | the terminal: the steps of the [terminal scene](../terminal/README.md), the window's title, the prompt and the typing speed |
 | `recording` | the terminal plays a [recording](../terminal/README.md#recordings) instead: `{ run: n }` steps in place of `cmd` and `out`; `show: "end"` on one shows only the last screen, and `recording` on one plays another recording |
+| `messages`, `window`, `wps` | a chat with an AI assistant in place of the terminal: the messages of the [chat scene](../chat/README.md), the window's title (`"Assistant"`) and the speed of the answers; see [below](#what-a-tool-call-changes) |
 | `nodes` | as on a [canvas](../canvas/README.md), but `pos` is `[col, row]` on a grid beside the terminal, as in a diagram, and the size follows the grid |
 | `grid` | `[cols, rows]`; default: enough for the positions |
-| `changes` | as on a canvas; `cause: true` draws the arrow from the terminal |
-| `edges`, `items`, `moves`, `camera` | as on a canvas; `"terminal"` is the id of the terminal, and the camera's `"all"` is the whole page |
+| `changes` | as on a canvas; `cause: true` draws the arrow from the terminal or the chat |
+| `edges`, `items`, `moves`, `camera` | as on a canvas; `"terminal"` is the id of the terminal, `"chat"` that of the chat, and the camera's `"all"` is the whole page |
 
 Show one or two causes per scene. A result that follows from the first change
 is a change without a `cause`, a word later.
@@ -74,6 +75,35 @@ lines stay large whatever the recording's `cols`. About 70 columns fit at the
 smallest size. For a command that draws its progress, `show: "end"` on its
 `run` step leaves the progress out, and the font fits the result.
 
+## What a tool call changes
+
+With `messages`, the window is a chat and the picture shows what the
+assistant's tools do. A tool call and the node that it makes or removes name
+the same word:
+
+```js
+.effect({
+  title: "A copy to try things in",
+  say: ["copy", { id: "gone", read: 2 }],
+  messages: [
+    { ask: "Does it work in the light theme? Try it in a copy.", at: "copy:light" },
+    { tool: "bash", args: "cp -r explain trial", at: "copy:makes", done: "copy:copy" },
+    { tool: "bash", args: "rm -r trial", at: "gone:removes", done: "gone:copy" },
+    { answer: "Yes, it works.", at: "gone:works" },
+  ],
+  grid: [1, 2],
+  nodes: [
+    { id: "explain", icon: "job", pos: [0, 0] },
+    { id: "trial", icon: "job", pos: [0, 1], at: "copy:copy", until: "gone:copy" },
+  ],
+})
+```
+
+Every message has a name to point at, as in the chat scene; `point: true` on
+one points at it. A name must differ from those of the nodes, edges and items.
+A line of `args` has room for about 37 characters after a tool's name of four,
+and one of `out` for 48, on the landscape format; a longer one wraps. The scene has a terminal or a chat, not both.
+
 ## Geometry
 
 From the format (`format.json` `scenes.effect`): the `terminal` rect with font
@@ -84,4 +114,4 @@ smallest `gap` between two.
 ## Tokens
 
 `effect.terminal-shadow`; the picture uses `canvas.*`, `window.*` and
-`terminal.*`; shared: `slide-title.*`, `chapter.*`, `icon.*`.
+`terminal.*`, with a chat `chat.*`; shared: `slide-title.*`, `chapter.*`, `icon.*`.

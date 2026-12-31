@@ -20,7 +20,8 @@
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080"></div>
 <script>
-  // Pictures in a grid, and a chat with an AI assistant that calls tools.
+  // Pictures in a grid, and a chat with an AI assistant that calls tools,
+  // and what such calls change.
   // docs/assistant.md embeds the episode and repeats the commands and their
   // output (grounding in avatars.json). images/ holds stills of the demo's
   // episodes.
@@ -61,6 +62,34 @@
         { tool: "bash", args: "avatars voice explain", at: "fixed:voices", done: "fixed:line" },
         { tool: "bash", args: "avatars check explain --quick", at: "fixed:checks", done: "fixed:again", out: "explain: 0 errors, 0 warnings" },
         { answer: "Yes, it is ready. The last line had its old voice, so I voiced it again.", at: "fixed:answer" },
+      ],
+    })
+    .effect({
+      chapter: "What the tools change",
+      title: "A copy to try things in",
+      say: [
+        { id: "copy", mood: "thinking" },
+        { id: "light", mood: "neutral", read: 1.5 },
+        { id: "gone", mood: "happy", read: 1.5 },
+      ],
+      messages: [
+        { ask: "Does it work in the light theme? Try it in a copy.", at: "copy:light" },
+        { tool: "bash", args: "cp -r explain trial", at: "copy:makes", done: "copy:copy" },
+        { tool: "edit", args: 'trial/episode.json\n"theme": "daylight"', at: "light:sets", done: "light:theme" },
+        { tool: "bash", args: "avatars check trial --quick", at: "light:runs", done: "light:passes", out: "trial: 0 errors, 0 warnings" },
+        { tool: "bash", args: "rm -r trial", at: "gone:removes", done: "gone:copy" },
+        { answer: "Yes, it works. Your episode is as it was.", at: "gone:episode" },
+      ],
+      grid: [2, 2],
+      nodes: [
+        { id: "episodes", text: "the directory", icon: "disk", pos: [0, 0.5] },
+        { id: "explain", text: "midnight", icon: "job", pos: [1, 0] },
+        { id: "trial", text: "midnight", icon: "job", pos: [1, 1], at: "copy:copy", until: "gone:copy" },
+      ],
+      edges: [{ from: "episodes", to: "explain" }, { from: "episodes", to: "trial" }],
+      changes: [
+        { on: "trial", state: "info", text: "daylight", at: "light:theme", cause: true },
+        { on: "trial", state: "ok", at: "light:passes" },
       ],
     })
     .outro({ chapter: "Wrap-up", say: "outro" })

@@ -6,6 +6,9 @@
     { "id": "ask", "text": "I changed its last line. So I ask an assistant if the video is ready." },
     { "id": "fails", "text": "It runs the check, and that fails. The last line still has its old voice." },
     { "id": "fixed", "text": "So it voices the line, and checks the video again. Now the answer is yes: it is ready." },
+    { "id": "copy", "text": "One more question: does it work in the light theme? The assistant makes a copy to try it." },
+    { "id": "light", "text": "It sets the theme of the copy. Then it runs the check, and that passes." },
+    { "id": "gone", "text": "In the end it removes the copy. My own episode is as it was." },
     { "id": "outro", "text": "That's it! Show the question, the tools and the answer. See you!" }
   ]
 }

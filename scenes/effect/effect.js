@@ -3,6 +3,8 @@
 // Effect scene: a command and what it does. A terminal on the left, a picture
 // of the system on the right; when the command runs, the parts it touches
 // change, with an arrow from the terminal to each part it changes directly.
+// With `messages`, the window on the left is a chat with an assistant, whose
+// tool calls change the picture.
 // The picture is a canvas (Scenes.canvas) whose world is the page itself, so
 // nodes, edges, items, moves, changes and the camera work as they do there.
 //
@@ -17,7 +19,8 @@
     const { area, terminal: win, card } = G;
     const f = ctx.slideFrame("effect", Object.assign({ shot: "mini" }, o));
     const name = o.title || o.chapter || f.el.id;
-    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, ...S.canvas.PARTS, "grid", "steps", "window", "prompt", "cps", "recording"]);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, ...S.canvas.PARTS, "grid", "steps", "window", "prompt", "cps", "recording", "messages", "wps"]);
+    if (o.messages && (o.steps || o.recording)) throw new Error(`effect "${name}": the window is a terminal (steps, recording) or a chat (messages), not both`);
     if (!["mini", "hidden"].includes(ctx.shot)) console.warn(`effect "${name}": the ${ctx.shot} presenter covers the picture, which lays out for mini`);
 
     // Nodes sit on a grid over the area beside the terminal, sized to its cells.
@@ -31,14 +34,15 @@
       const pos = n.pos || [0, 0];
       return Object.assign({ size: [width, height] }, n, { pos: [area.x + (pos[0] + 0.5) * cw, area.y + ((pos[1] + 0.5) * area.h) / rows] });
     });
+    const id = o.messages ? "chat" : "terminal";
     nodes.unshift({
-      id: "terminal",
+      id,
       pos: [win.left + win.width / 2, win.top + win.height / 2],
       size: [win.width, win.height],
-      terminal: { title: o.window, steps: o.steps, prompt: o.prompt, cps: o.cps, recording: o.recording },
+      ...(o.messages ? { chat: { title: o.window, messages: o.messages, wps: o.wps } } : { terminal: { title: o.window, steps: o.steps, prompt: o.prompt, cps: o.cps, recording: o.recording } }),
     });
-    // `cause: true`: the command did it.
-    const changes = (o.changes || []).map((c) => (c.cause === true ? Object.assign({}, c, { cause: "terminal" }) : c));
+    // `cause: true`: the command, or the tool call, did it.
+    const changes = (o.changes || []).map((c) => (c.cause === true ? Object.assign({}, c, { cause: id }) : c));
 
     // The world is the page: at home the camera shows it one to one.
     const page = { x: 0, y: 0, w: ctx.format.width, h: ctx.format.height };

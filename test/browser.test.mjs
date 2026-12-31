@@ -316,6 +316,13 @@ describe("in a browser", { skip: SKIP }, () => {
       // Only the end of that command, then one of another recording.
       ends: `.effect({ chapter: "Ends", title: "Ends", recording: "session", say: ["c", "b", "d"],
           steps: [{ run: 0, at: "c:Now", show: "end" }, { run: 1, recording: "other", at: "b:slide" }], nodes: [{ id: "n" }] })`,
+      // Tool calls beside what they change.
+      calls: `.intro({ title: "Calls", say: "a" })
+        .effect({ chapter: "Calls", title: "Calls", window: "Helper", say: ["b", "c", { id: "d", read: 4 }], grid: [1, 2],
+          messages: [{ ask: "Try it?", at: "b:slide" }, { tool: "make", args: "try", at: "b:bullet", done: "c:Now", id: "make", point: true }, { tool: "remove", args: "try", at: "d:And", dnoe: 1 }, { answer: "It works.", at: "d:bubble" }],
+          nodes: [{ id: "own" }, { id: "try", pos: [0, 1], at: "c:Now", until: "d:code" }],
+          changes: [{ on: "try", state: "ok", at: "c:command", cause: true }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
         [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
@@ -729,12 +736,44 @@ describe("in a browser", { skip: SKIP }, () => {
             build({ steps: [{ run: 0, recording: "other" }, { run: 0 }] }),
             build({ recording: "session", steps: [{ run: 0, show: "last" }] }),
             build({ recording: "session", steps: [{ mark: "up", recording: "other" }] }),
+            build({ recording: "session", messages: [] }),
             build({ steps: [{ run: 0, recording: "other", show: "end" }] }),
           ];
         });
-        const expected = [/no recording "none"/, /\{ run: 0 \} plays a command of a recording/, /unknown show "last"/, /recording belongs to a run step/];
+        const expected = [/no recording "none"/, /\{ run: 0 \} plays a command of a recording/, /unknown show "last"/, /recording belongs to a run step/, /a terminal \(steps, recording\) or a chat \(messages\), not both/];
         expected.forEach((e, i) => assert.match(errors[i], e));
-        assert.equal(errors[4], null);
+        assert.equal(errors[5], null);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("an effect shows a chat beside what its tool calls change", async () => {
+      const { page, log } = await open("calls");
+      try {
+        assert.deepEqual(log.errors, []);
+        assert.equal(log.warnings.length, 1, log.warnings.join("\n"));
+        assert.match(log.warnings[0], /effect "Calls": message 3 has no option "dnoe"/);
+        const got = await page.evaluate(() => {
+          const tl = window.__timelines.main;
+          const [b, c, d] = ["b", "c", "d"].map((id) => window.__episode.lines.find((l) => l.id === id));
+          tl.pause();
+          const look = (t) => {
+            tl.totalTime(t);
+            const call = document.querySelector('[data-id="make"] .chat-tool').getBoundingClientRect();
+            const arrow = document.querySelector(".cv-pointer");
+            const [, x, y] = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(arrow.getAttribute("transform"));
+            return {
+              shown: [...document.querySelectorAll(".chat-message")].filter((m) => Number(m.style.opacity) === 1).length,
+              node: Number(document.querySelector('[data-id="try"]').style.opacity),
+              arrow: Number(arrow.getAttribute("opacity")) > 0.9 && Math.hypot(Math.max(call.left - x, 0, x - call.right), Math.max(call.top - y, 0, y - call.bottom)) < 40,
+            };
+          };
+          return { frames: [b.start, b.end, c.end, d.end + 2].map(look), title: document.querySelector(".chat .title").textContent, commands: window.__episode.terminal.map((s) => s.cmd), causes: document.querySelectorAll(".cv-cause").length };
+        });
+        assert.deepEqual(got.frames.map((f) => [f.shown, f.node]), [[0, 0], [2, 0], [2, 1], [4, 0]]);
+        assert.ok(got.frames[1].arrow, "the arrow is at the tool call");
+        assert.deepEqual([got.title, got.commands, got.causes], ["Helper", ["try", "try"], 1]);
       } finally {
         await page.close();
       }
