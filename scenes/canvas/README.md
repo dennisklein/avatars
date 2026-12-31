@@ -74,7 +74,7 @@ and the items in it. Another node may then stand in its place.
   the [terminal scene](../terminal/README.md)) shows items at its bottom. It
   plays a [recording](../terminal/README.md#recordings) with
   `{ title, recording, steps }`; the font fits the part of the recorded screen
-  that it plays. `show: "end"` on a `run` step works there too.
+  that it plays. `show: "end"` and `recording` on a `run` step work there too.
 
 Texts stay on one line, and `avatars check` warns about one that is cut off.
 About so many characters fit, with the default tokens:

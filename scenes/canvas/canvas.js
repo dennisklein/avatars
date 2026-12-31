@@ -111,7 +111,7 @@
       } else {
         n.body = [];
         if (type === "terminal") {
-          n.term = S.terminalWindow(ctx, spec.terminal, { width: w, height: ht, max: (opt.font || G.terminal).max, min: (opt.font || G.terminal).min, hint: spec.terminal.recording ? "record a smaller terminal (cols, rows) or shorter lines" : "make the node wider (size) or shorten the lines", crop: true });
+          n.term = S.terminalWindow(ctx, spec.terminal, { width: w, height: ht, max: (opt.font || G.terminal).max, min: (opt.font || G.terminal).min, hint: spec.terminal.recording || (spec.terminal.steps || []).some((st) => st.recording) ? "record a smaller terminal (cols, rows) or shorter lines" : "make the node wider (size) or shorten the lines", crop: true });
           n.body.push(n.term.el);
         }
         if (spec.title || spec.text) {

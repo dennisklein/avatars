@@ -313,6 +313,9 @@ describe("in a browser", { skip: SKIP }, () => {
         .outro({ chapter: "Bye", say: "e" })`,
       // One scene alone, whose command redraws its progress.
       alone: `.effect({ chapter: "Alone", title: "Alone", recording: "session", say: ["c", "b"], steps: [{ run: 0, at: "c:Now" }], nodes: [{ id: "n" }] })`,
+      // Only the end of that command, then one of another recording.
+      ends: `.effect({ chapter: "Ends", title: "Ends", recording: "session", say: ["c", "b", "d"],
+          steps: [{ run: 0, at: "c:Now", show: "end" }, { run: 1, recording: "other", at: "b:slide" }], nodes: [{ id: "n" }] })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
         [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
@@ -374,8 +377,11 @@ describe("in a browser", { skip: SKIP }, () => {
       // Four lines that a program draws anew every second, then its result.
       const draw = (i) => ["net", "mesh", "web", "db"].map((n) => `${n} ${"abcd"[i]}${n} waits for all of the others to start\r\n`).join("");
       const live = [cast[0], [0, "o", "$ "], [0, "i", "up"], [0.1, "o", draw(0)], ...[1, 2, 3].map((i) => [1, "o", `\x1b[4A\x1b[J${draw(i)}`]), [1, "o", "\x1b[4A\x1b[Jdone\r\n$ "]];
-      mkdirSync(path.join(root, "episodes", "alone", "recordings"), { recursive: true });
-      writeFileSync(path.join(root, "episodes", "alone", "recordings", "session.cast"), live.map((l) => JSON.stringify(l)).join("\n"));
+      for (const id of ["alone", "ends"]) {
+        mkdirSync(path.join(root, "episodes", id, "recordings"), { recursive: true });
+        writeFileSync(path.join(root, "episodes", id, "recordings", "session.cast"), live.map((l) => JSON.stringify(l)).join("\n"));
+      }
+      writeFileSync(path.join(root, "episodes", "ends", "recordings", "other.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -684,6 +690,51 @@ describe("in a browser", { skip: SKIP }, () => {
         const ep = await page.evaluate(() => window.__episode);
         assert.deepEqual(reading(ep, units, String), []);
         assert.equal(reading(ep, units.map((u) => ({ ...u, erased: undefined })), String).length, 1);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("a run shows only its end, and the next one plays another recording", async () => {
+      const { page, log } = await open("ends");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const { LOOK, reading, sampleText } = await import("../cli/lib/reading.mjs");
+        const units = await page.evaluate(sampleText, LOOK);
+        assert.deepEqual(units.filter((u) => / waits /.test(u.text)), []);
+        const ep = await page.evaluate(() => window.__episode);
+        assert.deepEqual(reading(ep, units, String), []);
+        assert.deepEqual(ep.terminal.map((s) => s.cmd), ["up", "mv old new"]);
+        const got = await page.evaluate((t) => {
+          window.__timelines.main.totalTime(t);
+          const body = document.querySelector(".term-body");
+          return { text: [...body.children].map((l) => l.textContent.trim()).filter(Boolean), font: parseFloat(body.style.fontSize) };
+        }, ep.duration - 0.5);
+        assert.deepEqual(got, { text: ["$ up", "done", "$ mv old new", "$"], font: 32 });
+        const errors = await page.evaluate(() => {
+          const build = (o) => {
+            const root = document.body.appendChild(document.createElement("div"));
+            root.setAttribute("data-composition-id", "x");
+            try {
+              window.Episode.create({ tl: window.gsap.timeline({ paused: true }), root }).effect(Object.assign({ nodes: [{ id: "n" }] }, o));
+              return null;
+            } catch (e) {
+              return e.message;
+            } finally {
+              root.remove();
+            }
+          };
+          return [
+            build({ steps: [{ run: 0, recording: "none" }] }),
+            build({ steps: [{ run: 0, recording: "other" }, { run: 0 }] }),
+            build({ recording: "session", steps: [{ run: 0, show: "last" }] }),
+            build({ recording: "session", steps: [{ mark: "up", recording: "other" }] }),
+            build({ steps: [{ run: 0, recording: "other", show: "end" }] }),
+          ];
+        });
+        const expected = [/no recording "none"/, /\{ run: 0 \} plays a command of a recording/, /unknown show "last"/, /recording belongs to a run step/];
+        expected.forEach((e, i) => assert.match(errors[i], e));
+        assert.equal(errors[4], null);
       } finally {
         await page.close();
       }

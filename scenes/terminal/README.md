@@ -118,6 +118,22 @@ how much faster that is. A step after it follows the last screen. With such a
 step the font fits only the lines that the scene shows, so what the command
 drew on the way does not make the text small.
 
+`{ run: n, recording: "name" }` plays a command of another recording in the
+same window, and `run` counts the commands of that one. A step without
+`recording` takes the scene's, which may be missing when every `run` step
+names its own:
+
+```js
+steps: [
+  { run: 0, at: "add:Add", show: "end" },
+  { run: 0, recording: "remove", at: "remove:remove" },
+],
+```
+
+The commands share one screen, as tall as the tallest recording. The prompt
+that a command is typed at is the one that the command before it left, so give
+the specs the same `prompt`.
+
 A recording made with `asciinema rec` plays too: its `m` markers separate the
 commands. The terminals of an [effect](../effect/README.md) and on a
 [canvas](../canvas/README.md) play recordings too.

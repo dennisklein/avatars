@@ -943,7 +943,8 @@ the render hash covers them.
 
 The bundle carries the parsed recordings and captures as
 `Avatars.data.recordings` and `.captures`, because a page cannot read files.
-A terminal plays each command of a recording in full or only its last screen (`show: "end"`).
+A terminal plays commands of one or more recordings on one screen, each in
+full or only its last screen (`show: "end"`).
 `scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
 and the scene options.
 

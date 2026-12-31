@@ -89,6 +89,15 @@ describe("terminal emulator", () => {
     assert.deepEqual([...s.text()], ["$ ab", "done", "$ ", ""], "the lines that it erased do not push the command away");
   });
 
+  test("plays each command at the width of its own recording", () => {
+    const { schedule, Screen } = vt();
+    const run = (cols) => ({ command: { cmd: "x", events: [[0, "abcdef\r\n$ "]] }, at: 0, cols });
+    const s = new Screen(20, 9);
+    s.write("$ ");
+    for (const entry of schedule([run(4), run(8)], { cps: 10, maxReal: 6 }).feed) s.feed(entry);
+    assert.deepEqual([...s.text()].filter(Boolean), ["$ x", "abcd", "ef", "$ x", "abcdef", "$ "]);
+  });
+
   test("measures the part of the screen that a schedule writes on", () => {
     const { schedule, extent } = vt();
     const commands = [{ cmd: "ab", events: [[0, "a longer line\r\nx\r\n$ "]] }, { cmd: "cd", events: [[0, "$ "]] }];

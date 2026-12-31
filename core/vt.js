@@ -198,10 +198,12 @@
       }
     }
 
-    // Take one entry of a schedule's feed: [t, text, { last? }]. `last` is the output of a
+    // Take one entry of a schedule's feed: [t, text, { cols?, last? }]. `cols`
+    // is the width that what follows was recorded at. `last` is the output of a
     // whole command at once: the empty lines that it leaves below the cursor,
     // where it had drawn before, go too, so they do not push its result away.
     feed([, text, o]) {
+      if (o && o.cols) this.cols = o.cols;
       this.write(text);
       if (!o || !o.last) return;
       while (this.lines.length > this.r + 1 && this.lines[this.lines.length - 1].every((c) => c[0] === " " && !c[1].bg && !c[1].inv)) this.lines.pop();
@@ -274,8 +276,8 @@
 
   // ------------------------------------------------------- playback --
   // Lay the runs of a recording on the scene's timeline. runs: [{ command,
-  // at, speed?, maxReal?, end? }] in playing order, commands as parsed
-  // from the recording. Each
+  // at, speed?, maxReal?, end?, cols? }] in playing order, commands as parsed
+  // from a recording, whose width is `cols` if the runs come from several. Each
   // typed command is typed at `cps`, then its output follows with its recorded
   // timing; output that takes longer than `maxReal` seconds is compressed. With
   // `end`, the command takes at most `maxReal` seconds, else opts.endWait, and
@@ -289,6 +291,7 @@
     for (const r of runs) {
       const c = r.command;
       let t = Math.max(r.at, free);
+      if (r.cols) feed.push([t, "", { cols: r.cols }]);
       const span = { cmd: c.cmd, at: t };
       if (c.cmd != null) {
         for (let j = 0; j < c.cmd.length; j++) feed.push([t + (j + 1) / cps, c.cmd[j]]);
