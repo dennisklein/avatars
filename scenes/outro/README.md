@@ -1,8 +1,8 @@
 # outro
 
 The closing card: thanks, the project's links and the next episode, with the
-presenter full size on the left. She waves on the last line and winks at its
-end; `done()` then fades to black. Always the last scene.
+presenter full size on the left. She waves on the last line and winks after
+it; `done()` then fades to black. Always the last scene.
 
 ```js
 .outro({ chapter: "Wrap-up", next: "Configuration", say: "outro" })
@@ -25,6 +25,7 @@ end; `done()` then fades to black. Always the last scene.
 | `say` | none | narration; default mood `joy`, `happy` after the start of the last line |
 | `lead` | `0.7` | seconds before the narration starts |
 | `wave` | before the end of the last line | a time for the wave, or `false` for none |
+| `wink` | `0.6` | seconds from the start of the wink, 0.2 s after the last line, until she looks `happy` again; `false` for none |
 | `transition`, `transitionDur`, `shot` | | override the defaults |
 
 `done({ tail })` ends the episode `tail` seconds after the last line

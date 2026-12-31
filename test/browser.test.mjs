@@ -665,6 +665,33 @@ describe("in a browser", { skip: SKIP }, () => {
       assert.match(r.stderr, /error: episode\.json: the poster is at 999 s, but the episode ends at [\d.]+ s/);
     });
 
+    test("the outro's wink ends, lasts as long as asked, or is left out", async () => {
+      const { page } = await open("plain");
+      try {
+        const got = await page.evaluate(() => {
+          const build = (o) => {
+            const root = document.body.appendChild(document.createElement("div"));
+            root.setAttribute("data-composition-id", "x");
+            const { createPresenter } = window.Avatars;
+            let moods;
+            window.Avatars.createPresenter = (role, el, tracks, layers) => {
+              moods = tracks.expressions.map((m) => [m.name, m.t]);
+              return createPresenter(role, el, tracks, layers);
+            };
+            window.Episode.create({ tl: window.gsap.timeline({ paused: true }), root }).outro(Object.assign({ say: "e" }, o)).done();
+            window.Avatars.createPresenter = createPresenter;
+            root.remove();
+            const { end } = window.__episode.lines[0];
+            return moods.filter(([, t]) => t > end).map(([name, t]) => `${name} ${(t - end).toFixed(1)}`);
+          };
+          return [build(), build({ wink: 1 }), build({ wink: false })];
+        });
+        assert.deepEqual(got, [["wink 0.2", "happy 0.8"], ["wink 0.2", "happy 1.2"], []]);
+      } finally {
+        await page.close();
+      }
+    });
+
     test("check names the scene and the node of unknown icons and cut text", () => {
       const r = runCli(["check", "typos", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
