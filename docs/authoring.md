@@ -101,6 +101,8 @@ longer) and builds the presenter, the captions and the audio.
 | `board` | `cornerR` | `push` | a whiteboard drawing that grows with the words |
 | `chart` | `cornerR` | `push` | numbers as a line or bar chart |
 | `compare` | `cornerR` | `push` | two or three things side by side |
+| `gallery` | `cornerR` | `push` | pictures in a grid that land on their words |
+| `chat` | `cornerR` | `push` | a question to an AI assistant, its tool calls and its answer |
 | `dialog` | both presenters (`duoL`, `duoR`) | `push` | a question and its answer, told by two |
 | `outro` | full size on the left (`left`), waves and winks | `blur` | thanks, the brand's links and what to watch next |
 | `custom(kind, o)` | unchanged | `push` | anything else: returns `{ el, t }` to fill by hand |
@@ -306,17 +308,20 @@ one takes it away, for a command that deletes something.
 Stills of a web page that `avatars capture` took, with a pointer, clicks, a
 zoom and a lens ([scenes/browser/README.md](../scenes/browser/README.md)).
 
-### sequence, diff, quiz, board, chart, compare, dialog
+### sequence, diff, quiz, board, chart, compare, gallery, chat, dialog
 
 Use `sequence` for requests and replies between a few actors, `diff` when the
 point is what changed in a file, `quiz` once to make the viewer answer before
 you do, `board` for an idea that needs no exact layout, `chart` for numbers
-and `compare` for alternatives. `dialog` needs a second cast role and lines
+and `compare` for alternatives. `gallery` shows image files of the episode,
+such as thumbnails to pick from, and `chat` shows how an AI assistant works:
+its tool calls with their arguments and state. `dialog` needs a second cast role and lines
 with a `role` in `script.json`; the question is the viewer's, the answer the
 host's. Each scene's README has an example and every option:
 [sequence](../scenes/sequence/README.md), [diff](../scenes/diff/README.md),
 [quiz](../scenes/quiz/README.md), [board](../scenes/board/README.md),
 [chart](../scenes/chart/README.md), [compare](../scenes/compare/README.md),
+[gallery](../scenes/gallery/README.md), [chat](../scenes/chat/README.md),
 [dialog](../scenes/dialog/README.md).
 
 ### outro

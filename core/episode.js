@@ -69,7 +69,7 @@
   // The accents of the music bed, and how busy it is under each kind of scene
   // (0 calm .. 3 full); a scene's `energy` option overrides that.
   const SOUNDS = ["key", "enter", "click", "tick", "whoosh", "done", "fail"];
-  const ENERGY = { intro: 0.5, outro: 0.5, talk: 1, slide: 1.5, diagram: 2, code: 2, terminal: 2, "terminal-wide": 2, browser: 2, canvas: 1.5, effect: 2, sequence: 1.5, diff: 2, quiz: 1, board: 1.5, chart: 1.5, compare: 1.5, dialog: 1 };
+  const ENERGY = { intro: 0.5, outro: 0.5, talk: 1, slide: 1.5, diagram: 2, code: 2, terminal: 2, "terminal-wide": 2, browser: 2, canvas: 1.5, effect: 2, sequence: 1.5, diff: 2, quiz: 1, board: 1.5, chart: 1.5, compare: 1.5, gallery: 1.5, chat: 1.5, dialog: 1 };
 
   // Words match cues ignoring case and punctuation, as in Scenes.planner.
   const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");

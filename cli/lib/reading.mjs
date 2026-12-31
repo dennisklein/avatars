@@ -70,6 +70,8 @@ export function sampleText(step) {
     const scale = el.offsetHeight ? box.height / el.offsetHeight : 1;
     return parseFloat(getComputedStyle(el).fontSize) * scale >= MIN_FONT;
   }
+  // A part of a text that is laid out but still to come, as in a chat's answer.
+  const shows = (n) => n.nodeType !== 1 || getComputedStyle(n).visibility !== "hidden";
   function visit(el, scene, look) {
     if (el.matches(SKIP)) return;
     const line = el.matches(LINE);
@@ -79,7 +81,7 @@ export function sampleText(step) {
     }
     // A mark may start inside a word of a line; elsewhere, elements are words.
     const prompt = line && el.querySelector(".term-prompt");
-    const raw = line ? el.textContent.slice(prompt ? prompt.textContent.length : 0) : [...el.childNodes].map((n) => n.textContent).join(" ");
+    const raw = line ? el.textContent.slice(prompt ? prompt.textContent.length : 0) : [...el.childNodes].filter(shows).map((n) => n.textContent).join(" ");
     const text = raw.replace(/\s+/g, " ").trim();
     if (!/[\p{L}\p{N}]/u.test(text)) return;
     const own = (line && el.querySelector(".code-txt, .diff-txt")) || el;

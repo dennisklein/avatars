@@ -35,6 +35,14 @@
     ["canvas.title-color", "canvas.node-bg", 4.5],
     ["canvas.text-color", "canvas.node-bg", 4.5],
     ["canvas.item-color", "canvas.item-bg", 4.5],
-    ["canvas.text-color", "canvas.item-bg", 4.5]
+    ["canvas.text-color", "canvas.item-bg", 4.5],
+    ["gallery.title-color", "color.bg", 4.5],
+    ["gallery.text-color", "color.bg", 4.5],
+    ["chat.bar-color", "chat.bar-bg", 4.5],
+    ["chat.text", "chat.bg", 4.5],
+    ["chat.ask-color", "chat.ask-bg", 4.5],
+    ["chat.tool-color", "chat.tool-bg", 4.5],
+    ["chat.args-color", "chat.tool-bg", 4.5],
+    ["chat.out-color", "chat.bg", 4.5]
   ]
 }

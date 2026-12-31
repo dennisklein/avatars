@@ -1,0 +1,11 @@
+{
+  "lines": [
+    { "id": "intro", "text": "Hi, I'm Sindy! Let's pick a video, and ask an assistant about it." },
+    { "id": "pick1", "text": "The demo has seven videos. There is a tour, more ways to explain, one change in detail, and Benny with his gestures." },
+    { "id": "pick2", "text": "There is also a real recording, a tall clip, and one with another look. We take the second one." },
+    { "id": "ask", "text": "I changed its last line. So I ask an assistant if the video is ready." },
+    { "id": "fails", "text": "It runs the check, and that fails. The last line still has its old voice." },
+    { "id": "fixed", "text": "So it voices the line, and checks the video again. Now the answer is yes: it is ready." },
+    { "id": "outro", "text": "That's it! Show the question, the tools and the answer. See you!" }
+  ]
+}
