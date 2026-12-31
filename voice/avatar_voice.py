@@ -80,7 +80,7 @@ def numpy():
     try:
         import numpy as np
     except ImportError:
-        die("numpy is missing; run: pip install -r voice/requirements.txt")
+        die(f"numpy is missing; run: {engines.REQUIREMENTS} (if a virtual environment has it, name its Python: export AVATARS_PYTHON=.venv/bin/python)")
     return np
 
 
@@ -648,30 +648,43 @@ def cmd_phonemes(args):
         name, preset = None, {"engine": engines.DEFAULT}
     host = (name, preset, load_lexicons(args.lexicon))
     if not spec:
-        return print_words(args, Voice(*host), args.text or "", set())
+        return print_words(args, Voice(*host), [(None, args.text or "")])
     # Each role's words as its own voice and lexicon say them.
     others = [line for line in spec["lines"] if role_of(line) != "host"]
     cast = {"host": host, **(speakers(args, {"lines": others}) if others else {})}
     for role, voice in cast.items():
-        text = " ".join(line["text"] for line in spec["lines"] if role_of(line) == role)
-        if text:
+        lines = [line for line in spec["lines"] if role_of(line) == role and line["text"].strip()]
+        if lines:
             if others:
                 print(f"# {role}")
-            print_words(args, Voice(*voice), text, set())
+            print_words(args, Voice(*voice), [(line["id"], line["text"]) for line in lines])
 
 
-def print_words(args, v, text, seen):
-    for it in v.tokenize(text):
-        word = it.get("text")
-        if not word or word.lower() in seen:
-            continue
-        seen.add(word.lower())
+def print_words(args, v, texts):
+    """One row for each word of texts, [(line id or None, text)]; the ids of the
+    lines that say the word end its row."""
+    rows = {}
+    for line, text in texts:
+        for it in v.tokenize(text):
+            word = it.get("text")
+            if not word:
+                continue
+            row = rows.setdefault(word.lower(), {"word": word, "ph": it["ph"], "lines": []})
+            if line is not None and line not in row["lines"]:
+                row["lines"].append(line)
+    shown = 0
+    for row in rows.values():
+        word, ph = row["word"], row["ph"]
         from_lexicon = lexkey(word) in v.lexicon
         source = "lexicon" if from_lexicon else v.engine.PHONEMIZER
-        flags = flags_of(word, it["ph"], from_lexicon)
+        flags = " ".join(flags_of(word, ph, from_lexicon))
         if args.flagged and not flags:
             continue
-        print(f"{word:<20} {it['ph']:<28} {source:<8} {' '.join(flags)}".rstrip())
+        shown += 1
+        where = f"in {', '.join(row['lines'])}" if row["lines"] else ""
+        print(f"{word:<20} {ph:<28} {source:<8} {flags:<16} {where}".rstrip())
+    if args.flagged and not shown:
+        print(f"no flagged words ({len(rows)} checked)")
 
 
 def cmd_samples(args):
@@ -745,8 +758,12 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         args.fn(args)
+        sys.stdout.flush()
     except EngineError as e:
         die(str(e))
+    except BrokenPipeError:
+        # The reader of a pipe has seen enough, as in "phonemes … | head".
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
 
 if __name__ == "__main__":

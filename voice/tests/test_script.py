@@ -5,7 +5,10 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 import avatar_voice as av
 import engines
@@ -83,8 +86,29 @@ class PhonemesTest(FakeEngineCase):
             "CLI                  ˈcli                         fake     acronym",
         ])
         flagged = self.run_cli("phonemes", "-s", self.script, "--voices", self.voices, "--flagged")
-        self.assertEqual(flagged, "")
+        self.assertEqual(flagged, "no flagged words (5 checked)\n")
         self.assertEqual(self.engine.calls, [])
+
+    def test_rows_name_the_lines(self):
+        script = write_json(self.dir / "script.json", {"lines": [
+            {"id": "one", "text": "Open the CLI."},
+            {"id": "two", "text": "The CLI waits."},
+        ]})
+        out = self.run_cli("phonemes", "-s", script, "--voices", self.voices)
+        rows = {line.split()[0]: line.split(" in ")[-1] for line in out.splitlines()}
+        self.assertEqual(rows, {"Open": "one", "the": "one, two", "CLI": "one, two", "waits": "two"})
+
+    def test_a_reader_that_stops_is_no_error(self):
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import avatar_voice as av\n"
+                "av.cmd_phonemes = lambda args: [print('x' * 80) for _ in range(9999)]\n"
+                "av.main(['phonemes', 'x'])")
+        run = subprocess.Popen([sys.executable, "-c", code, str(Path(av.__file__).parent)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        run.stdout.readline()
+        run.stdout.close()
+        err = run.stderr.read()
+        run.stderr.close()
+        run.wait()
+        self.assertEqual(err, b"")
 
 
 @unittest.skipUnless(HAS_NUMPY, "needs numpy")
