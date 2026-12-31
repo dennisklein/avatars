@@ -17,17 +17,22 @@ const SLACK = 0.1;
 const SLACK_MIN = 1;
 // Text on screen for a shorter time is a step of an animation (s).
 const FLASH = 0.5;
+// A line that a program takes away itself, such as a step of a progress
+// display, is not there to be read if it stood for less than this (s).
+const BRIEF = 3;
 
 // In the page: seek through the episode and list its text as
-// { scene, section, block, line, text, marked, on: [look, …] }, in the order of
-// appearance (`section` tells scenes of one name apart). A
+// { scene, section, block, line, text, marked, on: [look, …], erased }, in the
+// order of appearance (`section` tells scenes of one name apart). A
 // piece is a line of a terminal, a file or a diff, else an element with text
 // of its own. It is on screen while most of it is inside the page and its
 // clipping ancestors, opaque enough and large enough to read. Labels that
 // repeat (the chapter, a window's title bar) do not count, and captions and
 // the presenter are outside the scenes. `marked` says that a highlight, or a
 // diff's colour, was on the line; `block` is the window of a line, or the
-// element itself.
+// element itself. `erased` is the last look before a line was taken out of its
+// window while others stayed; a line that scrolls away or that goes with the
+// whole screen is not erased.
 export function sampleText(step) {
   const LINE = ".term-body > *, .code-line, .diff-row";
   const SKIP = ".chapter, .term-bar, .term-ff, .presenter-frame, svg defs, style, script";
@@ -39,6 +44,7 @@ export function sampleText(step) {
   const ids = new Map();
   const idOf = (el) => ids.get(el) || (ids.set(el, ids.size + 1), ids.size);
   const units = new Map();
+  let screens = new Map(); // block -> Map of its lines at this look, text -> row
   let states; // element -> { opacity, clip } of this look, null when hidden
 
   // The opacity and the clip of an element, its ancestors included.
@@ -84,9 +90,14 @@ export function sampleText(step) {
     const raw = line ? el.textContent.slice(prompt ? prompt.textContent.length : 0) : [...el.childNodes].filter(shows).map((n) => n.textContent).join(" ");
     const text = raw.replace(/\s+/g, " ").trim();
     if (!/[\p{L}\p{N}]/u.test(text)) return;
+    const block = idOf(line ? el.parentElement.closest(".term-body, .code-body, .diff-body") || el.parentElement : el);
+    if (line) {
+      if (!screens.has(block)) screens.set(block, new Map());
+      const rows = screens.get(block);
+      if (!rows.has(text)) rows.set(text, [...el.parentElement.children].indexOf(el));
+    }
     const own = (line && el.querySelector(".code-txt, .diff-txt")) || el;
     if (!legible(own)) return;
-    const block = idOf(line ? el.parentElement.closest(".term-body, .code-body, .diff-body") || el.parentElement : el);
     const key = `${block}|${text}`;
     if (!units.has(key)) units.set(key, { scene: scene.dataset.scene || scene.id, section: idOf(scene), block, line, text, marked: false, on: [] });
     const u = units.get(key);
@@ -96,13 +107,28 @@ export function sampleText(step) {
       u.marked = !!el.querySelector(".term-hl") || el.matches(".diff-add, .diff-del") || (!!hl && Number(getComputedStyle(hl).opacity) > 0.5);
     }
   }
+  // Lines go from the top when a window scrolls, and all at once when it is
+  // cleared. So a line was erased if one above it stayed, or any in its row.
+  function erase(before, look) {
+    for (const [block, rows] of before) {
+      const now = screens.get(block);
+      if (!now) continue;
+      for (const [text, row] of rows) {
+        const u = !now.has(text) && units.get(`${block}|${text}`);
+        if (u && [...rows].some(([t, r]) => now.has(t) && (r < row || now.get(t) === r))) u.erased = look - 1;
+      }
+    }
+  }
   tl.pause();
   for (let look = 0; look * step < duration; look++) {
     tl.totalTime(look * step);
     states = new Map();
+    const before = screens;
+    screens = new Map();
     for (const s of document.querySelectorAll(".scene")) {
       if (getComputedStyle(s).visibility !== "hidden") visit(s, s, look);
     }
+    erase(before, look);
   }
   return [...units.values()];
 }
@@ -137,9 +163,10 @@ function commandPart(text, commands, typed) {
 }
 
 // What a viewer has to read of the text on screen: { text, cost, on }. Text
-// that is typed, or a number that counts, is one piece. A mark tells the
-// viewer where to look, so of a command's output, a file or a diff with marked
-// lines only those count.
+// that is typed, or a number that counts, is one piece, and so is a text that
+// a scene shows in several places. A mark tells the viewer where to look, so
+// of a command's output, a file or a diff with marked lines only those count.
+// Lines that a program soon erases do not count.
 function pieces(units, commands) {
   const all = [];
   for (const u of units) {
@@ -148,8 +175,10 @@ function pieces(units, commands) {
       before.text = u.text;
       before.on.push(...u.on);
       before.marked = before.marked || u.marked;
+      before.erased = u.erased;
+      before.stood = Math.max(before.stood, u.on.length);
     } else {
-      all.push({ ...u, on: [...u.on] });
+      all.push({ ...u, on: [...u.on], stood: u.on.length });
     }
   }
   const blocks = new Map(); // block -> { rest, output: what the latest command prints }
@@ -161,9 +190,20 @@ function pieces(units, commands) {
     else if (p.marked) b.output.marked = true;
     p.output = b.output;
   }
-  return all
-    .filter((p) => p.on.length * LOOK > FLASH && (p.command || p.marked || !p.output.marked))
-    .map((p) => ({ text: p.text, on: p.on, cost: p.command ? p.command.length / COMMAND : words(p.text) * WORD }));
+  const passing = (p) => p.line && !p.command && !p.marked && p.erased === p.on[p.on.length - 1] && p.stood * LOOK < BRIEF;
+  const read = new Map(); // text -> piece
+  for (const p of all) {
+    if (p.on.length * LOOK <= FLASH || passing(p) || !(p.command || p.marked || !p.output.marked)) continue;
+    const cost = p.command ? p.command.length / COMMAND : words(p.text) * WORD;
+    const same = read.get(p.text);
+    if (same) {
+      same.cost = Math.max(same.cost, cost);
+      same.on = [...new Set([...same.on, ...p.on])].sort((a, b) => a - b);
+    } else {
+      read.set(p.text, { text: p.text, on: p.on, cost });
+    }
+  }
+  return [...read.values()];
 }
 
 // Warnings for an episode (window.__episode) and its text (sampleText), one

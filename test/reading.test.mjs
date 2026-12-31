@@ -73,4 +73,22 @@ describe("reading time", () => {
     assert.deepEqual(warnings([line("one -a", 0, 4), ...output(0, 4, true)], ["one -a"]), []);
     assert.equal(warnings([line("one -a", 0, 8), ...output(0, 4, false), line("two -b", 4, 8), ...output(4, 8, true)], ["one -a", "two -b"]).length, 1);
   });
+
+  test("a text that a scene shows in several places is read once, in any of them", () => {
+    const label = words("a", 10); // 2.8 s
+    assert.deepEqual(warnings([0, 1, 2, 3].map(() => text(label, 0, 3))), []);
+    assert.deepEqual(warnings([text(label, 0, 1.5), text(label, 3, 4.5)]), []);
+    assert.equal(warnings([0, 1, 2, 3].map((i) => text(words("klmn"[i], 10), 0, 3))).length, 1);
+  });
+
+  test("a line that its program erases within 3 s is not there to be read", () => {
+    const steps = (o, dur = 2) => [0, 1, 2].flatMap((i) => [0, 1].map((n) => line(words("klmnop"[2 * i + n], 15), i * dur, (i + 1) * dur, o((i + 1) * dur))));
+    const erased = (to) => ({ erased: to / LOOK - 1 });
+    assert.deepEqual(warnings(steps(erased)), []);
+    assert.equal(warnings(steps(() => ({}))).length, 1, "lines that scroll away");
+    assert.equal(warnings(steps((to) => ({ ...erased(to), marked: true }))).length, 1, "marked lines");
+    assert.equal(warnings(steps(erased, 3)).length, 1, "lines that stand for 3 s");
+    // It came back after it was erased, and stayed.
+    assert.equal(warnings([line(words("a", 25), 0, 3, { erased: 3 })]).length, 1);
+  });
 });

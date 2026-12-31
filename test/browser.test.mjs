@@ -311,6 +311,8 @@ describe("in a browser", { skip: SKIP }, () => {
         .effect({ chapter: "Short", title: "Short", say: ["c", "b"], grid: [1, 2],
           nodes: [{ id: "x", size: [800, 120], text: "a text of many words that nobody can read in the little time it has", at: "c:Now", until: "c:command" }, { id: "y", pos: [0, 1] }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // One scene alone, whose command redraws its progress.
+      alone: `.effect({ chapter: "Alone", title: "Alone", recording: "session", say: ["c", "b"], steps: [{ run: 0, at: "c:Now" }], nodes: [{ id: "n" }] })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
         [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
@@ -369,6 +371,11 @@ describe("in a browser", { skip: SKIP }, () => {
         mkdirSync(dir, { recursive: true });
         writeFileSync(path.join(dir, "session.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       }
+      // Four lines that a program draws anew every second, then its result.
+      const draw = (i) => ["net", "mesh", "web", "db"].map((n) => `${n} ${"abcd"[i]}${n} waits for all of the others to start\r\n`).join("");
+      const live = [cast[0], [0, "o", "$ "], [0, "i", "up"], [0.1, "o", draw(0)], ...[1, 2, 3].map((i) => [1, "o", `\x1b[4A\x1b[J${draw(i)}`]), [1, "o", "\x1b[4A\x1b[Jdone\r\n$ "]];
+      mkdirSync(path.join(root, "episodes", "alone", "recordings"), { recursive: true });
+      writeFileSync(path.join(root, "episodes", "alone", "recordings", "session.cast"), live.map((l) => JSON.stringify(l)).join("\n"));
       cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -664,6 +671,22 @@ describe("in a browser", { skip: SKIP }, () => {
       assert.equal(r.status, 1, outputOf(r));
       assert.match(r.stderr, /error: page error: browser: the mark "off" of the still "first" \(240, 1200, 300, 60\) is outside the 1600x900 page/);
       assert.match(r.stderr, /error: episode\.json: the poster is at 999 s, but the episode ends at [\d.]+ s/);
+    });
+
+    test("a single scene has no GSAP warnings, and progress that is redrawn is no text to read", async () => {
+      const { page, log } = await open("alone");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const { LOOK, reading, sampleText } = await import("../cli/lib/reading.mjs");
+        const units = await page.evaluate(sampleText, LOOK);
+        const erased = units.filter((u) => u.erased != null && u.erased === u.on.at(-1) && / waits /.test(u.text));
+        assert.equal(erased.length, 16, JSON.stringify(units.map((u) => [u.text, u.erased])));
+        const ep = await page.evaluate(() => window.__episode);
+        assert.deepEqual(reading(ep, units, String), []);
+        assert.equal(reading(ep, units.map((u) => ({ ...u, erased: undefined })), String).length, 1);
+      } finally {
+        await page.close();
+      }
     });
 
     test("the outro's wink ends, lasts as long as asked, or is left out", async () => {
