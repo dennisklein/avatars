@@ -473,7 +473,8 @@
       const END = P.t + (o.tail != null ? o.tail : T.num("motion.tail"));
       const fade = T.num("motion.fade-out");
       tl.to(blackout, { opacity: 1, duration: fade, ease: "power1.in" }, END - fade);
-      tl.fromTo(root.querySelectorAll(".bg-grid"), { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(END * T.num("grid.drift-x"))}px ${Math.round(END * T.num("grid.drift-y"))}px`, duration: END, ease: "none" }, 0);
+      const grids = root.querySelectorAll(".bg-grid");
+      if (grids.length) tl.fromTo(grids, { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(END * T.num("grid.drift-x"))}px ${Math.round(END * T.num("grid.drift-y"))}px`, duration: END, ease: "none" }, 0);
       P.audio(root);
       // The music bed that the CLI writes before a render (avatars.json
       // "music"); the narration's <audio> elements are mixed over it.
