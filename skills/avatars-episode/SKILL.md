@@ -36,7 +36,7 @@ The library provides the mechanics; the project decides the content.
 
   ```bash
   AV=$(node -p 'path.dirname(require.resolve("@dennisklein/avatars/package.json"))')
-  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect browser sequence diff quiz board chart compare gallery dialog outro
+  ls "$AV/scenes"                       # intro talk slide diagram code terminal canvas effect browser sequence diff quiz board chart compare gallery chat dialog outro
   cat "$AV/scenes/terminal/README.md"   # options, presenter shot, transition, tokens
   cat "$AV/avatars/<avatar>/CHARACTER.md"
   ```
@@ -126,9 +126,10 @@ Pick scenes by what the viewer needs to see:
 | `chart` | numbers | say where they come from; `highlight` the one value the line is about |
 | `compare` | two or three alternatives | up to three short rows per column |
 | `gallery` | pictures: thumbnails to pick from, screens, photos | image files in the episode's directory; up to eight beside the presenter, titles of about 20 characters |
+| `chat` | an AI assistant at work: question, tool calls, answer | copy `args` and `out` from a real run (grounded); two to four tool calls, a `read` pause after an output |
 | `dialog` | a question the viewer would ask, answered by the host | a `guest` in the cast (`episode.json`) and `"role": "guest"` on the guest's lines in `script.json`; bubbles of about 60 characters |
 | `outro` | always last: thanks, the brand's links, what comes next | `next` names what to watch or read next |
-| `custom(kind, o)` | anything else (a table, a chat, a map) | see "Custom scenes" |
+| `custom(kind, o)` | anything else (a table, a timeline, a map) | see "Custom scenes" |
 
 Unless the project says otherwise, an episode opens with why: the `intro`
 line greets and names the topic, and the `talk` scene states the hook as the

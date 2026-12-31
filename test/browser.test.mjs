@@ -319,12 +319,22 @@ describe("in a browser", { skip: SKIP }, () => {
         .outro({ chapter: "Bye", say: "e" })`,
         ])
       ),
-      // Pictures.
+      // A chat longer than its window, and pictures.
+      chat: `.intro({ title: "Chat", say: "a" })
+        .chat({ chapter: "Chat", say: ["b", "c", { id: "d", read: 4 }], messages: [
+          { ask: "Is it ready?", at: "b:slide" },
+          { tool: "look", args: "at: it", at: "b:bullet", done: "c:Now", state: "error", out: ${JSON.stringify(Array.from({ length: 12 }, (_, i) => `row ${i}`).join("\n"))} },
+          { tool: "look", args: "again", at: "c:one", done: "c:without", id: "again" },
+          { answer: "Yes, it is ready for you.", at: "d:some" },
+          { tool: "wait", state: "running", after: 0.2 }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       gallery: `.intro({ title: "Gallery", say: "a" })
         .gallery({ chapter: "Seven", title: "Seven", say: { id: "b", read: 3 }, items: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ src: "still.jpg", title: "No. " + n, at: n === 7 ? "b:bullet" : undefined })) })
         .gallery({ chapter: "Cut", title: "Cut", say: { id: "c", read: 6 }, cols: 5, items: [{ src: "still.jpg", id: "long", title: "A title that is far too long for a picture of this size" }] })
+        .chat({ chapter: "Tall", say: { id: "d", read: 60 }, messages: [{ ask: ${JSON.stringify(Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n"))} }] })
         .outro({ chapter: "Bye", say: "e" })`,
       nosrc: `.intro({ title: "No src", say: "a" }).gallery({ title: "Empty", say: "b", items: [{ title: "x" }] }).outro({ say: "e" })`,
+      jumbled: `.intro({ title: "Jumbled", say: "a" }).chat({ chapter: "Jumbled", say: "b", messages: [{ ask: "x", at: "b:bullet" }, { answer: "y", at: "b:slide" }] }).outro({ say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
         .outro({ chapter: "Bye", say: "e" })`,
@@ -668,6 +678,53 @@ describe("in a browser", { skip: SKIP }, () => {
       warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
     });
 
+    test("a chat shows each message at its time and scrolls to the latest one", async () => {
+      const { page, log } = await open("chat");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const frames = await page.evaluate(() => {
+          const tl = window.__timelines.main;
+          const line = (id) => window.__episode.lines.find((l) => l.id === id);
+          const box = document.querySelector(".chat-log").getBoundingClientRect.bind(document.querySelector(".chat-log"));
+          const messages = [...document.querySelectorAll(".chat-message")];
+          const look = (t) => {
+            tl.totalTime(t);
+            const shown = messages.filter((m) => Number(m.style.opacity) === 1);
+            const last = shown[shown.length - 1];
+            const answer = document.querySelector(".chat-answer");
+            return {
+              shown: shown.length,
+              states: [...document.querySelectorAll(".chat-state")].map((s) => s.dataset.state),
+              out: Number(document.querySelector(".chat-out").style.opacity),
+              answer: answer.firstChild.data,
+              whole: answer.textContent,
+              inside: !last || last.getBoundingClientRect().bottom <= box().bottom,
+            };
+          };
+          tl.pause();
+          const said = line("d").start + 0.05;
+          const from = [...Array(200).keys()].map((i) => said + i * 0.05).find((t) => look(t).answer);
+          return [line("b").start, line("b").end, line("c").end, from + 0.1, line("d").end + 3].map(look);
+        });
+        assert.deepEqual(frames.map((f) => f.shown), [0, 2, 3, 3, 5]);
+        assert.deepEqual(frames.map((f) => f.states.join(" ")), ["running running running", "running running running", "error ok running", "error ok running", "error ok running"]);
+        assert.deepEqual(frames.map((f) => f.out), [0, 0, 1, 1, 1]);
+        assert.ok(frames.slice(2).every((f) => f.inside), "the latest message is inside the window");
+        const whole = "Yes, it is ready for you.";
+        assert.ok(frames.every((f) => f.whole === whole), "the answer is laid out in full");
+        assert.ok(frames[3].answer.length < whole.length && whole.startsWith(frames[3].answer), frames[3].answer);
+        assert.equal(frames[4].answer, whole);
+        // The reading check takes the words of the answer as they appear.
+        const { LOOK, sampleText } = await import("../cli/lib/reading.mjs");
+        const units = (await page.evaluate(sampleText, LOOK)).filter((u) => whole.startsWith(u.text));
+        assert.ok(units.length > 1, "it appears in steps");
+        assert.equal(units[units.length - 1].text, whole);
+        units.slice(1).forEach((u, i) => assert.equal(u.on[0], units[i].on.at(-1) + 1));
+      } finally {
+        await page.close();
+      }
+    });
+
     test("a gallery picks the grid with the largest pictures, each at its cue", async () => {
       const { page, log } = await open("gallery");
       try {
@@ -693,11 +750,13 @@ describe("in a browser", { skip: SKIP }, () => {
       }
     });
 
-    test("check reports a cut title and a picture without a file", () => {
-      const r = runCli(["check", "gallery", "nosrc", "--quick", "--project", root], { timeout: 180000 });
+    test("check reports a cut title, a message taller than the chat, and wrong galleries and chats", () => {
+      const r = runCli(["check", "gallery", "nosrc", "jumbled", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 1, outputOf(r));
       assert.match(r.stdout, /warning: gallery "Cut": text cut off in "long": "A title that is far too long/);
+      assert.match(r.stdout, /warning: chat "Tall": "message-1" is taller than the chat's window/);
       assert.match(r.stderr, /error: page error: gallery "Empty": item 1 has no src/);
+      assert.match(r.stderr, /error: page error: chat "Jumbled": message 2 \(answer\) comes before message 1/);
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

@@ -230,6 +230,11 @@ export async function checkEpisode(project, id, opts = {}) {
       })
     );
     for (const { scene, id, text } of clipped) warnings.push(`${scene ? `${scene}: ` : ""}text cut off in ${id ? `"${id}"` : "a node"}: "${text}"; widen it (width in a diagram, size on a canvas, fewer cols in a gallery) or shorten the text`);
+    // A message taller than the chat's window never shows whole.
+    const tall = await page.evaluate(() =>
+      [...document.querySelectorAll(".chat-message")].filter((e) => e.offsetHeight > e.closest(".chat-log").clientHeight).map((e) => ({ scene: e.closest(".scene").dataset.scene, id: e.dataset.id }))
+    );
+    for (const { scene, id } of tall) warnings.push(`${scene}: "${id}" is taller than the chat's window; shorten it, or show it in two messages`);
     // The intro draws the brand's wordmark at a fixed size next to the hero shot's presenter.
     const hero = ((r.format.shots || {}).hero || {}).frame;
     const marks = await page.evaluate(() =>

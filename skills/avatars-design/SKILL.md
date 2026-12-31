@@ -214,7 +214,7 @@ width, height, borderRadius }, stage: { width, left, top }, ring }`) and the
 geometry the scenes need (`scenes.diagram`, `scenes.code`, `scenes.terminal`,
 `scenes.canvas`, `scenes.effect`, `scenes.sequence`, `scenes.diff`,
 `scenes.quiz`, `scenes.board`, `scenes.chart`, `scenes.compare`,
-`scenes.gallery`, `scenes.dialog`;
+`scenes.gallery`, `scenes.chat`, `scenes.dialog`;
 each scene's README has a "Geometry" section). Scenes throw without their
 geometry. `format.tokens.json` must define `format.width` and
 `format.height` (`core/core.css` sizes the page with them), plus size tokens
