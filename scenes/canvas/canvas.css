@@ -59,6 +59,8 @@
 .cv-cause .cv-line { stroke: var(--av-canvas-cause); stroke-width: 6; }
 .cv-cause .cv-arrow { fill: var(--av-canvas-cause); }
 .cv-label-at { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; }
+.cv-label-at.beside { justify-content: flex-start; }
+.cv-label-at.beside .cv-label { margin-left: 14px; }
 .cv-label { flex: none; padding: 4px 16px; border-radius: var(--av-radius-pill); background: var(--av-canvas-label-bg); border: 2px solid var(--av-canvas-label-border); font-size: var(--av-canvas-text-size); font-weight: var(--av-font-weight-semibold); color: var(--av-canvas-label-color); white-space: nowrap; }
 
 /* What the presenter points at: an arrow from the presenter and a ripple. */

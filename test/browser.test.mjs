@@ -340,6 +340,15 @@ describe("in a browser", { skip: SKIP }, () => {
           nodes: [{ id: "own" }, { id: "try", pos: [0, 1], at: "c:Now", until: "d:code" }],
           changes: [{ on: "try", state: "ok", at: "c:command", cause: true }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // A command in an empty window, a long call in a chat and short edges.
+      tight: `.intro({ title: "Tight", say: "a" })
+        .terminal({ chapter: "Clear", title: "Clear", recording: "other", say: ["c", "b"],
+          steps: [{ run: 0, after: 0 }, { run: 0, recording: "session", at: "c:command", show: "end", clear: true }] })
+        .effect({ chapter: "Call", title: "Call", say: ["d", { id: "e", read: 2 }], grid: [2, 3],
+          messages: [{ tool: "sind_exec", args: "try -- sacct -X --format=JobName,State a/${"b".repeat(60)}", at: "d:And" }],
+          nodes: [{ id: "a", pos: [1, 1] }, { id: "c", pos: [0.5, 2] }, { id: "up", pos: [1, 0] }], edges: [{ from: "a", to: "c", label: "has" }, { from: "a", to: "up" }] })
+        .canvas({ chapter: "Titled", say: "b", nodes: [{ id: "p", pos: [0, 0] }, { id: "q", place: true, title: "Q", pos: [60, 300], size: [480, 360] }], edges: [{ from: "p", to: "q" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
       // Text that goes away too soon, with a long gap, and with time to read.
       ...Object.fromEntries(
         [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
@@ -401,11 +410,11 @@ describe("in a browser", { skip: SKIP }, () => {
       // Four lines that a program draws anew every second, then its result.
       const draw = (i) => ["net", "mesh", "web", "db"].map((n) => `${n} ${"abcd"[i]}${n} waits for all of the others to start\r\n`).join("");
       const live = [cast[0], [0, "o", "$ "], [0, "i", "up"], [0.1, "o", draw(0)], ...[1, 2, 3].map((i) => [1, "o", `\x1b[4A\x1b[J${draw(i)}`]), [1, "o", "\x1b[4A\x1b[Jdone\r\n$ "]];
-      for (const id of ["alone", "ends"]) {
+      for (const id of ["alone", "ends", "tight"]) {
         mkdirSync(path.join(root, "episodes", id, "recordings"), { recursive: true });
         writeFileSync(path.join(root, "episodes", id, "recordings", "session.cast"), live.map((l) => JSON.stringify(l)).join("\n"));
       }
-      writeFileSync(path.join(root, "episodes", "ends", "recordings", "other.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
+      for (const id of ["ends", "tight"]) writeFileSync(path.join(root, "episodes", id, "recordings", "other.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
@@ -791,6 +800,53 @@ describe("in a browser", { skip: SKIP }, () => {
         assert.deepEqual(got.frames.map((f) => [f.shown, f.node]), [[0, 0], [2, 0], [2, 1], [4, 0]]);
         assert.ok(got.frames[1].arrow, "the arrow is at the tool call");
         assert.deepEqual([got.title, got.commands, got.causes], ["Helper", ["try", "try"], 1]);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("a cleared window keeps the prompt, a badge covers no line, calls wrap at spaces and short edges point at their node", async () => {
+      const { page, log } = await open("tight");
+      try {
+        assert.deepEqual([log.errors, log.warnings], [[], []]);
+        const got = await page.evaluate(() => {
+          const tl = window.__timelines.main;
+          tl.pause();
+          const body = document.querySelector(".term-body");
+          const badge = document.querySelector(".term-ff");
+          const at = window.__episode.terminal.find((s) => s.cmd === "up").at;
+          const text = (t) => (tl.totalTime(t), [...body.children].map((l) => l.textContent.trim()).filter(Boolean));
+          const screens = [at - 0.05, at + 0.01, at + 0.6, at + 2.5].map(text);
+          tl.totalTime(at + 0.8);
+          const over = badge.style.display === "block" && badge.getBoundingClientRect().bottom <= body.getBoundingClientRect().top;
+          tl.totalTime(window.__episode.duration - 0.1);
+          const args = document.querySelector(".chat-args").firstChild;
+          const lines = [];
+          let y = null;
+          for (let i = 0; i < args.length; i++) {
+            const r = document.createRange();
+            r.setStart(args, i);
+            r.setEnd(args, i + 1);
+            const b = r.getBoundingClientRect();
+            if (!b.width) continue;
+            if (y === null || b.top > y + 5) lines.push("");
+            y = b.top;
+            lines[lines.length - 1] += args.data[i];
+          }
+          const edges = [...document.querySelectorAll(".cv-edge .cv-line")].map((p) => p.getAttribute("d").match(/-?[\d.]+/g).map(Number));
+          const label = document.querySelector(".cv-label").offsetLeft + parseFloat(document.querySelector(".cv-label-at").style.left);
+          return { label, screens, over, lines: lines.map((l) => l.trim()), edges };
+        });
+        assert.deepEqual(got.screens, [["$ ls", "old", "$"], ["$"], ["$ up"], ["$ up", "done", "$"]]);
+        assert.ok(got.over, "the badge is above the lines");
+        assert.equal(got.lines[0], "try -- sacct -X", JSON.stringify(got.lines));
+        assert.equal(got.lines[1], "--format=JobName,State");
+        assert.ok(got.lines.length === 4 && got.lines[2].startsWith("a/b"), "a word longer than the line breaks");
+        const [[x0, y0, x1, y1]] = got.edges;
+        assert.ok(got.edges[0].length === 4 && Math.abs(x1 - x0) < 1 && y1 > y0 + 20, `straight down: ${got.edges[0]}`);
+        assert.ok(got.label > x0 + 5, "the label is beside the edge");
+        const titled = got.edges[2];
+        assert.ok(titled.at(-1) > titled[1] + 20, `down to a titled place: ${titled}`);
       } finally {
         await page.close();
       }
