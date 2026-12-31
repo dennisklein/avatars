@@ -7,8 +7,8 @@ import { describe, test } from "node:test";
 import { LOOK, reading } from "../cli/lib/reading.mjs";
 
 const clock = (t) => `${t}s`;
-// n words, unlike those of another name.
-const words = (name, n) => Array.from({ length: n }, (_, i) => `${name}${"x".repeat(i)}`).join(" ");
+// n short words, unlike those of another name.
+const words = (name, n) => Array.from({ length: n }, (_, i) => `${name}${"x".repeat(i % 8)}`).join(" ");
 // Text on screen from one time to another; o: { block, line, marked, section }.
 let block = 0;
 const text = (t, from, to, o) => {
@@ -92,5 +92,31 @@ describe("reading time", () => {
     assert.equal(warnings(steps(erased, 3)).length, 1, "lines that stand for 3 s");
     // It came back after it was erased, and stayed.
     assert.equal(warnings([line(words("a", 25), 0, 3, { erased: 3 })]).length, 1);
+  });
+
+  // The seconds that a warning says a text needs.
+  const need = (units, cmds) => Number(/needs ([\d.]+) s/.exec(warnings(units, cmds)[0])[1]);
+
+  test("labels that differ only in a number count in full once, the others a quarter", () => {
+    const labels = (at, o) => Array.from({ length: 8 }, (_, i) => at(`${words("t", 9)} ${i + 1}`, 0, 1, o));
+    assert.equal(need(labels(text)), 7.7); // 2.8 s and 7 times 0.7 s
+    assert.equal(need(labels(line)), 22.4, "lines of an output are no labels");
+    assert.equal(need([..."klmnopqr"].map((c) => text(`${words(c, 9)} 1`, 0, 1))), 22.4, "other words");
+  });
+
+  test("a prompt without a command does not count", () => {
+    const out = line(words("a", 25), 0, 1);
+    assert.equal(need([out, line("[root@submitter data]#", 0, 1), line("me@host:~/a b$", 0, 1)]), 7);
+    // A prompt without a user is known from the line of a command.
+    assert.equal(need([line("in my dir > go on", 0, 1), out, line("in my dir >", 1, 2)], ["go on"]), 7.4);
+    assert.equal(need([out, line("in my dir >", 0, 1)]), 7.8);
+  });
+
+  test("a long word of a file or an output takes longer, up to a limit", () => {
+    const uses = "an-owner/an-action@v12"; // 0.28 s, and 12 characters more than 10
+    const rest = words("a", 20); // 5.6 s, and the longest words
+    assert.equal((need([line(`${rest} ${uses}`, 0, 1)]) - need([line(rest, 0, 1)])).toFixed(1), "1.1");
+    assert.equal((need([text(`${rest} ${uses}`, 0, 1)]) - need([text(rest, 0, 1)])).toFixed(1), "0.3");
+    assert.equal((need([line(`${rest} ${"f".repeat(64)}`, 0, 1)]) - need([line(rest, 0, 1)])).toFixed(1), "2.4");
   });
 });

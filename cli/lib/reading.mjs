@@ -11,6 +11,10 @@ export const LOOK = 0.25;
 // Reading speed: seconds for a word, characters of a command in a second.
 const WORD = 0.28;
 const COMMAND = 14;
+// In a file or an output, the characters of a word that are read at a glance;
+// the rest takes the time of a command, up to LONGEST: a hash is not read out.
+const SHORT = 10;
+const LONGEST = 40;
 // Unread text that is not worth a warning, because the rates are averages: a
 // part of the scene's reading time, and at least so many seconds.
 const SLACK = 0.1;
@@ -20,8 +24,9 @@ const FLASH = 0.5;
 // A line that a program takes away itself, such as a step of a progress
 // display, is not there to be read if it stood for less than this (s).
 const BRIEF = 3;
-// The part of its reading time that a line takes beside marked ones: a viewer
-// looks over all lines to find the mark.
+// The part of its reading time that a line takes beside marked ones, because a
+// viewer looks over all lines to find the mark, and a label after another that
+// differs only in its number.
 const GLANCE = 0.25;
 
 // In the page: seek through the episode and list its text as
@@ -137,7 +142,10 @@ export function sampleText(step) {
 }
 
 const isWord = (w) => /[\p{L}\p{N}]/u.test(w);
-const words = (text) => text.split(" ").filter(isWord).length;
+const words = (text) => text.split(" ").filter(isWord);
+const costOf = (p) => words(p.text).reduce((s, w) => s + WORD + (p.line ? Math.max(0, Math.min(w.length, LONGEST) - SHORT) / COMMAND : 0), 0);
+// A shell's prompt that names the user and the host.
+const PROMPT = /^\[?[\w.-]+@[\w.-]+[^$#%>]*[$#%>]$/;
 const skeleton = (text) => text.replace(/\d+/g, "0");
 
 // The part of a terminal line that is a typed command, "" for output. A
@@ -169,7 +177,8 @@ function commandPart(text, commands, typed) {
 // that is typed, or a number that counts, is one piece, and so is a text that
 // a scene shows in several places. A mark tells the viewer where to look, so
 // beside marked lines the others of a command's output, a file or a diff count
-// in part (GLANCE). Lines that a program soon erases do not count.
+// in part (GLANCE), and so do labels that differ only in their numbers after the
+// first one. Lines that a program soon erases and empty prompts do not count.
 function pieces(units, commands) {
   const all = [];
   for (const u of units) {
@@ -184,26 +193,35 @@ function pieces(units, commands) {
       all.push({ ...u, on: [...u.on], stood: u.on.length });
     }
   }
+  const prompts = new Set(); // what stands before a command
   const blocks = new Map(); // block -> { rest, output: what the latest command prints }
   for (const p of all) {
     if (!blocks.has(p.block)) blocks.set(p.block, { rest: "", output: { marked: false } });
     const b = blocks.get(p.block);
     p.command = p.line ? commandPart(p.text, commands, b) : "";
+    if (p.command) prompts.add(p.text.slice(0, p.text.length - p.command.length).trim());
     if (p.command) b.output = { marked: false };
     else if (p.marked) b.output.marked = true;
     p.output = b.output;
   }
   const passing = (p) => p.line && !p.command && !p.marked && p.erased === p.on[p.on.length - 1] && p.stood * LOOK < BRIEF;
+  const prompt = (p) => p.line && !p.command && (prompts.has(p.text) || PROMPT.test(p.text));
   const read = new Map(); // text -> piece
+  const labels = new Set(); // the numbered labels so far, without their numbers
   for (const p of all) {
-    if (p.on.length * LOOK <= FLASH || passing(p)) continue;
+    if (p.on.length * LOOK <= FLASH || passing(p) || prompt(p)) continue;
     const part = p.command || p.marked || !p.output.marked ? 1 : GLANCE;
-    const cost = p.command ? p.command.length / COMMAND : words(p.text) * WORD * part;
+    let cost = p.command ? p.command.length / COMMAND : costOf(p) * part;
     const same = read.get(p.text);
     if (same) {
       same.cost = Math.max(same.cost, cost);
       same.on = [...new Set([...same.on, ...p.on])].sort((a, b) => a - b);
     } else {
+      if (!p.line && /\d/.test(p.text)) {
+        const label = skeleton(p.text);
+        if (labels.has(label)) cost *= GLANCE;
+        labels.add(label);
+      }
       read.set(p.text, { text: p.text, on: p.on, cost });
     }
   }

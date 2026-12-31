@@ -1275,11 +1275,14 @@ word and 14 characters of a command in a second. A scene that leaves more than
 1 s and more than 10 % of its reading time unread gives a warning. In a
 command's output, a file or a diff with marked (or changed) lines the others
 count 25 %, because a viewer looks over them to find the mark. A text that a
-scene shows in several places counts once. A line counts as erased when it
-leaves its window while a line above it, or one in its row, stays; so lines
-that scroll away or go with a cleared screen are not erased. An erased line
-that stood for less than 3 s does not count, unless it is marked. `.chapter`,
-`.term-bar` and `.term-ff` do not count. A terminal's rows are the
+scene shows in several places counts once, and of labels that differ only in
+their numbers the first counts in full and the others 25 %. In a file or an
+output, the characters of a word after the 10th and up to the 40th also count,
+14 in a second. A prompt without a command does not count. A line counts as
+erased when it leaves its window while a line above it, or one in its row,
+stays; so lines that scroll away or go with a cleared screen are not erased. An
+erased line that stood for less than 3 s does not count, unless it is marked.
+`.chapter`, `.term-bar` and `.term-ff` do not count. A terminal's rows are the
 children of `.term-body`, a file's `.code-line` and a diff's `.diff-row`.
 
 It prints the timeline (chapters and the start of every line) and, without

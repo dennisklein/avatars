@@ -204,11 +204,13 @@ terminal "Job history" at 0:41.5: the text needs 9.0 s to read, but there is tim
 | Text | Reading time |
 | --- | --- |
 | a word | 0.28 s |
+| a word of a file or an output with more than 10 characters | and 1 s for 14 of the characters after the 10th, up to the 40th |
 | a typed command | 1 s for 14 characters, from the start of the typing |
 | output of a command, a file or a diff with marked lines | the marked lines (in a diff, the changed ones) in full, the others a quarter: a viewer looks over them to find the mark |
 | the same text in several places of a scene | once |
+| labels that differ only in a number, such as `task 1` to `task 8` | the first in full, the others a quarter |
 | a line that the program itself takes away within 3 s, as in a progress display | none |
-| chapter labels, window titles, captions, text in pictures | none |
+| chapter labels, window titles, captions, text in pictures, a prompt without a command | none |
 
 What helps: a pause on the line that shows the text (`{ id: "history", read: 3
 }`), a `mark` on the lines that matter, or less text. A mark counts for the
