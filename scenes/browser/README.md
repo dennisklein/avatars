@@ -75,7 +75,7 @@ part inside shows, with a warning: `scroll` to it in the capture first.
 | `{ shot, over }` | cross-fade to a still; a series plays over `over` seconds (default: as captured) |
 | `{ point: mark }` | move the pointer to an element |
 | `{ click: mark, then }` | move, click, and optionally change to the still `then` |
-| `{ zoom: mark, scale }` | move the camera to an element; `{ zoom: false }` shows the whole page |
+| `{ zoom: mark, scale }` | move the camera to an element, at most until it fills the window; a larger `scale` cuts it off, with a warning; `{ zoom: false }` shows the whole page |
 | `{ lens: mark, until, scale }` | dim the page and enlarge an element; the scale is at most what shows the whole element in the window |
 
 A step may also take `sound: "done"` or `"fail"`, an accent of the music bed.

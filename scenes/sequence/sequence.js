@@ -101,7 +101,7 @@
     messages.forEach((m) => ctx.object(m.id, { x: (m.from.x + m.to.x) / 2, y: m.y }));
 
     f.narrate();
-    const headAt = actors.map((a, i) => (a.at != null ? ctx.time(a.at) - 0.15 : f.t + 0.7 + i * 0.12));
+    const headAt = actors.map((a, i) => (a.at != null ? ctx.due(a.at, `actor "${a.id}"`) - 0.15 : f.t + 0.7 + i * 0.12));
     const at = messages.map((m, i) => f.cue(m, i));
     const dur = arrows.map((a) => clamp(0.35 + a.L / 1500, 0.45, 0.9));
     messages.forEach((m, i) => {

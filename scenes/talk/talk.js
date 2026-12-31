@@ -19,7 +19,7 @@
       o.kicker ? h("div", { class: "kicker", text: o.kicker }) : null,
       h("div", { class: "headline", text: o.title || "" }),
       o.sub ? h("div", { class: "sub", text: o.sub }) : null,
-      o.chips ? h("div", { class: "chips" }, o.chips.map((c, i) => h("span", { class: i === 0 ? "chip accent" : "chip", text: c }))) : null,
+      o.chips ? h("div", { class: "chips" }, [].concat(o.chips).map((c, i) => h("span", { class: i === 0 ? "chip accent" : "chip", text: c }))) : null,
     ]);
     el.append(h("div", { class: "bg-glow" }), h("div", { class: "bg-grid" }), card);
     S.enter(tl, card.children, t + 0.5, { stagger: 0.12 });

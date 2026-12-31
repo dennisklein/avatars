@@ -94,14 +94,18 @@
     f.narrate();
 
     // Reveals and marks, in time order; each one scrolls its panel if needed.
-    const panelOf = (it) => panels[it.panel || 0];
+    const panelOf = (it) => {
+      const p = panels[it.panel || 0];
+      if (!p) throw new Error(`code: panel ${it.panel} does not exist; panels count from 0 to ${panels.length - 1}`);
+      return p;
+    };
     const events = [];
     for (const r of o.reveal || []) {
       const p = panelOf(r);
       const [i0, i1] = [r.lines[0] - 1, (r.lines[1] || r.lines[0]) - 1];
       const els = p.lineEls.slice(i0, i1 + 1);
       for (const e of els) tl.set(e, { opacity: 0 }, 0);
-      events.push({ at: ctx.time(r.at) - 0.15, p, first: i0, last: i1, run: (at) => tl.fromTo(els, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.06, immediateRender: false }, at) });
+      events.push({ at: ctx.due(r.at, "a reveal") - 0.15, p, first: i0, last: i1, run: (at) => tl.fromTo(els, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.06, immediateRender: false }, at) });
     }
     for (const m of o.marks || []) {
       const targets = (m.panel != null ? [panelOf(m)] : panels).flatMap((p) => p.lines.map((l, i) => ({ p, i })).filter(({ i }) => (m.line != null ? i === m.line - 1 : p.lines[i].includes(m.text))));
@@ -109,7 +113,7 @@
       const hls = targets.map(({ p, i }) => p.lineEls[i].firstChild);
       const until = m.until != null ? ctx.time(m.until) - 0.1 : null;
       events.push({
-        at: ctx.time(m.at) - 0.1,
+        at: ctx.due(m.at, `the mark ${m.text != null ? `"${m.text}"` : `on line ${m.line}`}`) - 0.1,
         p: targets[0].p,
         first: targets[0].i,
         last: targets.filter((x) => x.p === targets[0].p).pop().i,
