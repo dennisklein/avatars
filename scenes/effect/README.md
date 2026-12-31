@@ -39,7 +39,7 @@ Everything the slide frame takes (`chapter`, `label`, `title`, `say`, `mood`,
 | Option | Meaning |
 | --- | --- |
 | `steps`, `window`, `prompt`, `cps` | the terminal: the steps of the [terminal scene](../terminal/README.md), the window's title, the prompt and the typing speed |
-| `recording` | the terminal plays a [recording](../terminal/README.md#recordings) instead: `{ run: n }` steps in place of `cmd` and `out` |
+| `recording` | the terminal plays a [recording](../terminal/README.md#recordings) instead: `{ run: n }` steps in place of `cmd` and `out`; `show: "end"` on one shows only the last screen |
 | `nodes` | as on a [canvas](../canvas/README.md), but `pos` is `[col, row]` on a grid beside the terminal, as in a diagram, and the size follows the grid |
 | `grid` | `[cols, rows]`; default: enough for the positions |
 | `changes` | as on a canvas; `cause: true` draws the arrow from the terminal |
@@ -71,7 +71,8 @@ command that deletes something does. Here a recorded session removes a file:
 
 The font fits the part of the recorded screen that the scene plays, so short
 lines stay large whatever the recording's `cols`. About 70 columns fit at the
-smallest size.
+smallest size. For a command that draws its progress, `show: "end"` on its
+`run` step leaves the progress out, and the font fits the result.
 
 ## Geometry
 

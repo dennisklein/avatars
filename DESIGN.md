@@ -217,7 +217,7 @@ manifest.
 | --- | --- | --- |
 | `Avatars.data` | generated block | `{ tokens, format, brand, icons, cast, bases, parts }`, all plain JSON |
 | `Avatars.math` | `core/determinism.js` | `clamp`, `lerp`, `smooth`, `f1`, `mulberry32`, `makeNoise` |
-| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `extent(recording, plan)` (the columns and rows it writes on), `player(el, recording, plan, opts)` |
+| `Avatars.vt` | `core/vt.js` | `Screen` (a terminal emulator: `write(text)`, `feed(entry)`, `text()`, `html(cursor, marks)`), `schedule(runs, opts)`, `extent(recording, plan)` (the columns and rows it writes on), `player(el, recording, plan, opts)` |
 | `Avatars.tokens` | `core/tokens.js` | `get(name)`, `num(name)` (`"26px"` → 26), `color(name, alpha?)` → `"rgba(r, g, b, a)"`, `has(name)`, `parse(css)` → `{ r, g, b, a }` or `null`, `values`; `get` throws for an unknown token |
 | `Avatars.performer` | `core/performer.js` | `create(opts)`, `VISEMES`, `MOODS`, `EXPR_KEYS`, `TEMPERAMENT` |
 | `Avatars.rigs` | `rigs/<rig>/rig.js` | `Avatars.rigs.svg.create(container, member, performer)` → `{ render(t), svg }` |
@@ -943,6 +943,7 @@ the render hash covers them.
 
 The bundle carries the parsed recordings and captures as
 `Avatars.data.recordings` and `.captures`, because a page cannot read files.
+A terminal plays each command of a recording in full or only its last screen (`show: "end"`).
 `scenes/terminal/README.md` and `scenes/browser/README.md` describe the specs
 and the scene options.
 

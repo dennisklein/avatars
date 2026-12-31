@@ -108,9 +108,18 @@ the recorded timing and colours. Output that takes longer than
 `terminal.max-real` seconds (6, or the step's `maxReal`) is compressed, and a
 badge says how much. Without a `run` step every command plays. `mark`, `ff`,
 `clear` and `sound` work as above; `cmd`, `out` and `prompt` do not mix with a
-recording. The font fits the recorded `cols` and `rows`. A recording made
-with `asciinema rec` plays too: its `m` markers separate the commands. The
-terminals of an [effect](../effect/README.md) and on a
+recording. The font fits the recorded `cols` and `rows`.
+
+`{ run: n, show: "end" }` types the command, waits, and then shows its last
+screen at once. Use it for a command that draws its progress and leaves a
+short result. The wait is as long as the command took, but at most
+`terminal.end-wait` seconds (1.5, or the step's `maxReal`), and the badge says
+how much faster that is. A step after it follows the last screen. With such a
+step the font fits only the lines that the scene shows, so what the command
+drew on the way does not make the text small.
+
+A recording made with `asciinema rec` plays too: its `m` markers separate the
+commands. The terminals of an [effect](../effect/README.md) and on a
 [canvas](../canvas/README.md) play recordings too.
 
 Commands are listed for `avatars check` and grounded; recorded output is not.
@@ -127,5 +136,6 @@ window rects (`left`, `top`, `width`, `height`) with font limits `max` and
 
 `terminal.text`, `terminal.prompt`, `terminal.prompt-weight`,
 `terminal.out`, `terminal.cursor`, `terminal.mark-*`, `terminal.ff-*`,
-`terminal.cps`, `terminal.blink`, `terminal.ff-hold`; shared: `window.*`,
+`terminal.cps`, `terminal.blink`, `terminal.ff-hold`, `terminal.max-real`,
+`terminal.end-wait`; shared: `window.*`,
 `font.mono-advance`.

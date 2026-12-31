@@ -253,7 +253,8 @@ Commands and output are grounded like code.
 `recording: "name"` plays a real session that `avatars record` took, with
 `{ run: n }` steps instead of `cmd` and `out`
 ([scenes/terminal/README.md](../scenes/terminal/README.md#recordings)). The
-terminal of an `effect` and one on a `canvas` take it too.
+terminal of an `effect` and one on a `canvas` take it too. `show: "end"` on a
+step leaves out the progress that the command draws and shows its result.
 
 ### canvas
 

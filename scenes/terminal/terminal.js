@@ -105,7 +105,7 @@
 
   // A scene that plays a recording of `avatars record` (Avatars.data.recordings)
   // instead of typed output. Steps: { run: n } plays the nth command of the
-  // recording; { mark }, { ff } and { clear } work as for typed steps.
+  // recording, with `show: "end"` only its last screen; { mark }, { ff } and { clear } work as for typed steps.
   // Without a run step every command plays, one after another.
   function playRecording(ctx, o, el, geo, t, glance) {
     const T = ctx.tokens;
@@ -115,9 +115,12 @@
     const given = o.steps || [];
     for (const st of given) {
       if (st.cmd != null || st.out != null || st.prompt) throw new Error("terminal: a scene with a recording takes run, mark, ff and clear steps, not cmd, out or prompt");
+      if (st.run == null && st.show) throw new Error(`terminal: show belongs to a run step: { run: 0, show: "${st.show}" }`);
+      if (st.show != null && st.show !== "end") throw new Error(`terminal: unknown show "${st.show}" of a run step (end)`);
     }
     const steps = given.some((st) => st.run != null) ? given : rec.commands.map((c, i) => ({ run: i, after: i ? 1 : 0 })).concat(given);
 
+    const limits = { cps, maxReal: T.num("terminal.max-real"), endWait: T.num("terminal.end-wait") };
     const runs = [];
     const marks = [];
     const badges = [];
@@ -129,8 +132,8 @@
       if (st.run != null) {
         const command = rec.commands[st.run];
         if (!command) throw new Error(`terminal: recording "${o.recording}" has no command ${st.run} (it has ${rec.commands.length})`);
-        const run = { command, at, speed: st.speed, maxReal: st.maxReal };
-        const [span] = A.vt.schedule([run], { cps, maxReal: T.num("terminal.max-real") }).spans;
+        const run = { command, at, speed: st.speed, maxReal: st.maxReal, end: st.show === "end" };
+        const [span] = A.vt.schedule([run], limits).spans;
         prevEnd = span.end;
         runs.push(run);
         if (command.cmd != null) {
@@ -143,13 +146,13 @@
       if (st.clear) clears.push([at, "\x1b[H\x1b[2J"]);
       if (st.sound) ctx.sound(at, st.sound);
     }
-    const plan = A.vt.schedule(runs, { cps, maxReal: T.num("terminal.max-real") });
+    const plan = A.vt.schedule(runs, limits);
     plan.feed = plan.feed.concat(clears).sort((a, b) => a[0] - b[0]);
     for (const s of plan.spans) if (s.cmd != null) typingSounds(ctx, s.cmd, s.at, cps, s.typed);
 
-    // Fit the font to the recorded screen, or with geo.crop to the part of it
-    // that this playback writes on.
-    const [cols, rows] = geo.crop ? A.vt.extent(rec, plan) : [rec.cols, rec.rows];
+    // Fit the font to the recorded screen, or with geo.crop or a command that
+    // shows only its end to the part of it that this playback writes on.
+    const [cols, rows] = geo.crop || runs.some((r) => r.end) ? A.vt.extent(rec, plan) : [rec.cols, rec.rows];
     const advance = T.num("font.mono-advance");
     const inner = geo.width - 2 * T.num("terminal.pad-x");
     const height = geo.height - T.num("window.bar-height") - 2 * T.num("terminal.pad-y");
@@ -161,7 +164,7 @@
   }
 
   // What a step takes, typed or recorded.
-  const STEP = ["at", "delay", "after", "until", "cmd", "out", "prompt", "running", "ff", "hold", "mark", "clear", "sound", "run", "speed", "maxReal"];
+  const STEP = ["at", "delay", "after", "until", "cmd", "out", "prompt", "running", "ff", "hold", "mark", "clear", "sound", "run", "show", "speed", "maxReal"];
 
   // A terminal window on the episode's timeline, at a place and in a size of
   // the caller's choosing: the scene below, and scenes that show a terminal as
