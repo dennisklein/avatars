@@ -12,7 +12,7 @@ example.org.
 | `explain` | under two minutes | `sequence`, `diff`, `quiz`, `board`, `chart` and a `dialog` with Benny as its guest, grounded in `docs/explain.md` |
 | `change` | about a minute | what one changed line does: one continuous `canvas` picture of `avatars ci`, then a command and its `effect`, grounded in `docs/change.md` |
 | `acting` | under a minute | Benny with every gesture, pointing at named things, and the moods with symbols; cast in its `episode.json` |
-| `record` | under a minute | a recorded terminal session, a captured web page (`web/status.html`) and the music bed |
+| `record` | about a minute | a recorded terminal session, one beside its `effect`, a captured web page (`web/status.html`) and the music bed |
 | `short` | half a minute | a portrait clip for phones (`portrait-1080x1920`, set in its `episode.json`), grounded in `docs/short.md` |
 | `wardrobe` | under a minute | the `blazer-glasses` look on the `daylight` theme, set in its `episode.json` |
 

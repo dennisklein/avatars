@@ -19,7 +19,7 @@
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080"></div>
 <script>
-  // Recordings: recordings/session.cast is a real shell session
+  // Recordings: recordings/session.cast and tidy.cast are real shell sessions
   // (avatars record), captures/status/ are stills of web/status.html
   // (avatars capture), and episode.json turns the music bed on.
   const tl = gsap.timeline({ paused: true });
@@ -34,6 +34,30 @@
         { run: 0, at: "term:commands" },
         { run: 1, after: 1 },
         { run: 2, at: "slow:slow", sound: "done" },
+      ],
+    })
+    .effect({
+      chapter: "A recording and its effect",
+      title: "One note less",
+      window: "~/notes — bash",
+      recording: "tidy",
+      say: [{ id: "files", mood: "neutral" }, { id: "tidy", mood: "neutral", read: 1.7, cues: { gone: "happy" } }],
+      steps: [
+        { run: 0, at: "files:Here" },
+        { run: 1, at: "tidy:Remove" },
+        { run: 2, at: "tidy:gone" },
+      ],
+      grid: [2, 3],
+      nodes: [
+        { id: "notes", text: "the directory", icon: "disk", pos: [0, 1] },
+        { id: "garden.md", icon: "job", pos: [1, 0], at: "files:three" },
+        { id: "todo.md", icon: "job", pos: [1, 1], at: "files:three+0.2" },
+        { id: "draft.md", icon: "job", pos: [1, 2], at: "files:three+0.4", until: "tidy:gone" },
+      ],
+      edges: ["garden.md", "todo.md", "draft.md"].map((id) => ({ from: "notes", to: id })),
+      changes: [
+        { on: "draft.md", state: "warn", text: "old", at: "files:old", point: true },
+        { on: "draft.md", state: "danger", at: "tidy:says", cause: true },
       ],
     })
     .browser({

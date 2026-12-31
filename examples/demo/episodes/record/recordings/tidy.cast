@@ -1,0 +1,9 @@
+{"version": 3, "term": {"cols": 72, "rows": 14, "type": "xterm-256color"}, "tags": ["avatars:line-input"], "title": "~/notes \u2014 bash"}
+[0.0, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[0.0, "i", "ls"]
+[0.002, "o", "draft.md  garden.md  todo.md\r\n"]
+[-0.0, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[-0.0, "i", "rm draft.md"]
+[0.005, "o", "\u001b[1;36m~/notes $ \u001b[0m"]
+[-0.0, "i", "ls"]
+[0.001, "o", "garden.md  todo.md\r\n\u001b[1;36m~/notes $ \u001b[0m"]

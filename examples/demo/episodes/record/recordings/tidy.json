@@ -1,0 +1,12 @@
+{
+  "title": "~/notes — bash",
+  "cols": 72,
+  "rows": 14,
+  "prompt": "~/notes $ ",
+  "setup": ["echo 'Buy seeds' > garden.md && echo 'Call Ada' > todo.md && echo 'Old plan' > draft.md"],
+  "steps": [
+    { "run": "ls" },
+    { "run": "rm draft.md" },
+    { "run": "ls" }
+  ]
+}
