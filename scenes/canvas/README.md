@@ -94,6 +94,13 @@ The title and the text above a place or a terminal share one line: 21 px for
 each character of the title and 12 px for each of the text, plus 30 px. So
 "submitter" with "you log in" needs a place of about 340 px.
 
+### Edges
+
+An edge is a curve that leaves and arrives square to the borders. Where the gap
+is too short for its turn, it is a straight line between the parts of the two
+borders that face each other. The label of a short edge between two rows stands
+beside it.
+
 ### Changes
 
 `state` is `accent`, `info`, `ok`, `warn`, `danger` or `off` (dimmed) and lasts

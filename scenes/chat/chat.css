@@ -13,8 +13,10 @@
 .chat-answer { max-width: 92%; white-space: pre-line; overflow-wrap: anywhere; }
 .chat-rest { visibility: hidden; }
 .chat-tool { display: flex; align-items: flex-start; gap: 18px; width: fit-content; max-width: 100%; padding: 14px 24px; border-radius: var(--av-chat-tool-radius); border: 2px solid var(--av-chat-border); background: var(--av-chat-tool-bg); font-family: var(--av-font-mono); font-size: var(--av-chat-tool-size); font-variant-ligatures: none; }
-.chat-tool b { flex: none; font-weight: var(--av-font-weight-bold); color: var(--av-chat-tool-color); }
-.chat-args { color: var(--av-chat-args-color); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-call { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-tool b:not(:last-child) { margin-right: 18px; }
+.chat-tool b { font-weight: var(--av-font-weight-bold); color: var(--av-chat-tool-color); }
+.chat-args { color: var(--av-chat-args-color); }
 .chat-state { flex: none; width: 1.4em; height: 1.4em; }
 .chat-state path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .chat-state .running { stroke: var(--av-chat-running); }

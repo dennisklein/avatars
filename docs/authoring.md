@@ -236,8 +236,8 @@ last character is typed, and the first step counts from 1 s into the scene):
   (`terminal.cps`, 32);
 - `{ out }`: output lines, shown at once;
 - `{ prompt: true }`: a fresh prompt after a silent command;
-- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge for `hold` seconds
-  (`terminal.ff-hold`);
+- `{ ff: "⏩ ~40 s later", hold }`: a fast-forward badge in the title bar
+  for `hold` seconds (`terminal.ff-hold`);
 - `{ mark: "text", until }`: highlight every occurrence of `text`;
 - `{ clear: true }`: clear the screen;
 - `running: true` on a step leaves out the fresh prompt after it, for a
@@ -256,6 +256,7 @@ Commands and output are grounded like code.
 terminal of an `effect` and one on a `canvas` take it too. `show: "end"` on a
 step leaves out the progress that the command draws and shows its result, and
 `recording: "other"` on a step plays a command of another recording.
+`clear: true` on a `run` step starts the command in an empty window.
 
 ### canvas
 

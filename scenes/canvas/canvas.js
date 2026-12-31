@@ -31,6 +31,7 @@
     change: ["on", "at", "until", "state", "title", "text", "icon", "cause", "point"],
     camera: ["to", "at", "dur", "zoom", "margin", "chapter"],
   };
+  const SHORT = 24; // px, the shortest edge: its head and a bit of line
   const r2 = (v) => Math.round(v * 100) / 100;
   const r4 = (v) => Math.round(v * 10000) / 10000;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -153,6 +154,28 @@
       const gapX = Math.abs(dx) - (a.w + b.w) / 2;
       const gapY = Math.abs(dy) - (a.h + b.h) / 2;
       const [g0, g1] = G.edgeGap;
+      // Too short for a curve that turns: a straight line between the parts of
+      // the borders that face each other, so its head points at the node.
+      const [gap, side] = gapX >= gapY ? [gapX, dy] : [gapY, dx];
+      // A title above the lower node is in the way of the edge, where there is
+      // room for both; else the edge runs beside it to the border.
+      const above = gapX < gapY ? (dy < 0 ? a : b).head : 0;
+      const head = gap - above >= SHORT ? above : 0;
+      const span = gap - head - g0 - g1;
+      if (gap >= 0 && (span < SHORT || span < 0.4 * Math.abs(side))) {
+        const cut = Math.max(0, SHORT - span) / 2;
+        const facing = (p, q, n) => {
+          const mid = (Math.max(p.x0, q.x0) + Math.min(p.x1, q.x1)) / 2;
+          const inset = Math.min(40, (n.x1 - n.x0) / 4);
+          return clamp(mid, n.x0 + inset, n.x1 - inset);
+        };
+        const across = (n) => (gapX >= gapY ? { x0: n.y - n.h / 2, x1: n.y + n.h / 2 } : { x0: n.x - n.w / 2, x1: n.x + n.w / 2 });
+        const [p, q] = [across(a), across(b)];
+        const [u, v] = [facing(p, q, p), facing(p, q, q)];
+        const s = Math.sign(gapX >= gapY ? dx : dy) || 1;
+        if (gapX >= gapY) return `M${r2(a.x + s * (a.w / 2 + g0 - cut))},${r2(u)} L${r2(b.x - s * (b.w / 2 + g1 - cut))},${r2(v)}`;
+        return `M${r2(u)},${r2(a.y + s * (a.h / 2 + g0 - cut) - (s < 0 ? head : 0))} L${r2(v)},${r2(b.y - s * (b.h / 2 + g1 - cut) - (s > 0 ? head : 0))}`;
+      }
       if (gapX >= gapY) {
         const s = Math.sign(dx) || 1;
         const x0 = a.x + s * (a.w / 2 + g0);
@@ -160,10 +183,9 @@
         const m = (x0 + x1) / 2;
         return `M${r2(x0)},${r2(a.y)} C${r2(m)},${r2(a.y)} ${r2(m)},${r2(b.y)} ${r2(x1)},${r2(b.y)}`;
       }
-      // A title above the node is in the way of an edge at its top.
       const s = Math.sign(dy) || 1;
-      const y0 = a.y + s * (a.h / 2 + g0) - (s < 0 ? a.head : 0);
-      const y1 = b.y - s * (b.h / 2 + g1) - (s > 0 ? b.head : 0);
+      const y0 = a.y + s * (a.h / 2 + g0) - (s < 0 ? head : 0);
+      const y1 = b.y - s * (b.h / 2 + g1) - (s > 0 ? head : 0);
       const m = (y0 + y1) / 2;
       return `M${r2(a.x)},${r2(y0)} C${r2(a.x)},${r2(m)} ${r2(b.x)},${r2(m)} ${r2(b.x)},${r2(y1)}`;
     };
@@ -221,7 +243,12 @@
       const mid = e.line.path.getPointAtLength(e.line.L / 2);
       e.x = mid.x;
       e.y = mid.y;
-      e.label = spec.label ? h("div", { class: "cv-label-at", style: `left:${r2(mid.x)}px;top:${r2(mid.y)}px` }, [h("span", { class: "cv-label", text: spec.label })]) : null;
+      // Beside a short edge between two rows, which the label would hide.
+      const ends = [0, e.line.L].map((l) => e.line.path.getPointAtLength(l));
+      const rows = Math.abs(b.x - a.x) - (a.w + b.w) / 2 < Math.abs(b.y - a.y) - (a.h + b.h) / 2;
+      const beside = rows && Math.abs(ends[1].y - ends[0].y) < 90;
+      const lx = beside ? Math.max(ends[0].x, ends[1].x) : mid.x;
+      e.label = spec.label ? h("div", { class: `cv-label-at${beside ? " beside" : ""}`, style: `left:${r2(lx)}px;top:${r2(mid.y)}px` }, [h("span", { class: "cv-label", text: spec.label })]) : null;
       return e;
     });
 

@@ -89,6 +89,38 @@ describe("terminal emulator", () => {
     assert.deepEqual([...s.text()], ["$ ab", "done", "$ ", ""], "the lines that it erased do not push the command away");
   });
 
+  test("a clear keeps the prompt, and the old lines stay away", () => {
+    const { Screen } = vt();
+    const s = new Screen(20, 5);
+    s.write("$ ls\r\na\r\nb\r\n$ ");
+    s.feed([0, "", { clear: true }]);
+    assert.deepEqual([...s.text()], ["$ ", "", "", "", ""]);
+    s.write("up\r\n");
+    s.feed([1, "1\r\n2\r\n\x1b[2A\x1b[Jdone\r\n$ ", { last: true }]);
+    assert.deepEqual([...s.text()], ["$ up", "done", "$ ", "", ""]);
+  });
+
+  test("a clear keeps a prompt that wraps, and a redraw from the top is a clear", () => {
+    const { Screen } = vt();
+    const s = new Screen(6, 4);
+    s.write("old\r\nuser:/x $ ");
+    s.feed([0, "", { clear: true }]);
+    assert.deepEqual([...s.text()], ["user:/", "x $ ", "", ""]);
+    s.write("1\r\n2\r\n3\r\n4\r\n5\r\n");
+    for (const n of ["a", "b"]) {
+      s.write(`\x1b[H\x1b[J${n}\r\n`);
+      assert.deepEqual([...s.text()], [n, "", "", ""]);
+    }
+  });
+
+  test("a run that clears the screen does so before its own output", () => {
+    const { schedule, Screen } = vt();
+    const s = new Screen(20, 4);
+    s.write("old\r\n$ ");
+    for (const e of schedule([{ command: { cmd: null, events: [[0, "ls\r\nresult\r\n$ "]] }, at: 1, clear: true }], { cps: 10, maxReal: 6 }).feed) s.feed(e);
+    assert.deepEqual([...s.text()], ["$ ls", "result", "$ ", ""]);
+  });
+
   test("plays each command at the width of its own recording", () => {
     const { schedule, Screen } = vt();
     const run = (cols) => ({ command: { cmd: "x", events: [[0, "abcdef\r\n$ "]] }, at: 0, cols });
