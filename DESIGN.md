@@ -1397,8 +1397,8 @@ the build. `--videos --store DIR` adds the videos of the gallery and of
   `--av-video-accent`, `-border`, `-bg`, `-muted`, `-screen` and `-radius`.
   It needs Hugo 0.128 or later.
 - `integrations/github/render/`: a composite action with the inputs
-  `project` (`.`), `store` (`.avatars-store`), `cache-key-prefix`
-  (`avatars-renders`), `python-version` (`3.12`) and `install-ffmpeg`
+  `project` (`.`), `episodes` (empty: all), `store` (`.avatars-store`),
+  `cache-key-prefix` (`avatars-renders`), `python-version` (`3.12`) and `install-ffmpeg`
   (`true`), and the outputs `used`, `store` and `rendered`. It runs the CLI
   of the package the project installed (`node <package>/cli/avatars.mjs`),
   restores the newest store saved under `<prefix>-run-` and hashes every
@@ -1408,6 +1408,10 @@ the build. `--videos --store DIR` adds the videos of the gallery and of
   HyperFrames browser. It then runs `avatars ci --all --store --used`,
   prunes store entries outside the used list after a successful run, and
   saves the store as `<prefix>-run-<run id>-<attempt>` when it changed.
+  With `episodes` (ids separated by whitespace) it hashes, renders and
+  publishes only those, prunes only their entries, and `<prefix>` gets
+  `-<hash of the sorted ids>` appended, so parallel jobs with different
+  episodes keep separate caches.
 - `.claude-plugin/`: the marketplace `avatars` lists the plugin `avatars`
   with source `./skills` and the plugin manifest inline (no `plugin.json`),
   so the plugin is the skills alone: installing it copies `skills/` and
