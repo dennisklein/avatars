@@ -319,6 +319,12 @@ describe("in a browser", { skip: SKIP }, () => {
         .outro({ chapter: "Bye", say: "e" })`,
         ])
       ),
+      // Pictures.
+      gallery: `.intro({ title: "Gallery", say: "a" })
+        .gallery({ chapter: "Seven", title: "Seven", say: { id: "b", read: 3 }, items: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ src: "still.jpg", title: "No. " + n, at: n === 7 ? "b:bullet" : undefined })) })
+        .gallery({ chapter: "Cut", title: "Cut", say: { id: "c", read: 6 }, cols: 5, items: [{ src: "still.jpg", id: "long", title: "A title that is far too long for a picture of this size" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+      nosrc: `.intro({ title: "No src", say: "a" }).gallery({ title: "Empty", say: "b", items: [{ title: "x" }] }).outro({ say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
         .outro({ chapter: "Bye", say: "e" })`,
@@ -352,6 +358,7 @@ describe("in a browser", { skip: SKIP }, () => {
         mkdirSync(dir, { recursive: true });
         writeFileSync(path.join(dir, "session.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       }
+      cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
         r = runCli([cmd, ...ids, "--project", root]);
@@ -659,6 +666,38 @@ describe("in a browser", { skip: SKIP }, () => {
       ];
       assert.equal(warnings.length, expected.length, warnings.join("\n"));
       warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
+    });
+
+    test("a gallery picks the grid with the largest pictures, each at its cue", async () => {
+      const { page, log } = await open("gallery");
+      try {
+        assert.deepEqual(log.errors, []);
+        const got = await page.evaluate(() => {
+          const tl = window.__timelines.main;
+          const b = window.__episode.lines.find((l) => l.id === "b");
+          const tiles = [...document.querySelectorAll(".gallery-item")].slice(0, 7);
+          const look = (t) => {
+            tl.totalTime(t);
+            return tiles.filter((e) => Number(e.style.opacity) > 0).length;
+          };
+          tl.pause();
+          return { shown: [look(b.start), look(b.end + 1)], tops: tiles.map((e) => e.offsetTop), ends: tiles.map((e) => [e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight]), loaded: tiles.every((e) => e.querySelector("img").naturalWidth > 0) };
+        });
+        assert.ok(got.shown[0] < 7, "the last picture waits for its word");
+        assert.equal(got.shown[1], 7);
+        assert.equal(got.tops.filter((y) => y === got.tops[0]).length, 4, "four columns");
+        assert.ok(got.ends.every(([x, y]) => x <= 1460 && y <= 910), "inside the area beside the bubble");
+        assert.ok(got.loaded);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test("check reports a cut title and a picture without a file", () => {
+      const r = runCli(["check", "gallery", "nosrc", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 1, outputOf(r));
+      assert.match(r.stdout, /warning: gallery "Cut": text cut off in "long": "A title that is far too long/);
+      assert.match(r.stderr, /error: page error: gallery "Empty": item 1 has no src/);
     });
 
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {

@@ -116,6 +116,15 @@
       "gap": 30,
       "stack": true
     },
+    "gallery": {
+      "areas": {
+        "cornerR": { "x": 60, "y": 340, "w": 960, "h": 1000 },
+        "wide": { "x": 60, "y": 340, "w": 960, "h": 1140 }
+      },
+      "gap": 28,
+      "words": 12,
+      "min": 200
+    },
     "dialog": {
       "host": { "x": 40, "y": 260, "width": 760 },
       "guest": { "x": 280, "y": 640, "width": 760 }

@@ -1,0 +1,9 @@
+/* SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de> */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Gallery scene: pictures of one shape with a title and a line of text. */
+.gallery-item { position: absolute; opacity: 0; }
+.gallery-picture { overflow: hidden; border-radius: var(--av-gallery-radius); border: 2px solid var(--av-gallery-border); background: var(--av-gallery-bg); box-shadow: var(--av-gallery-shadow); }
+.gallery-picture img { display: block; width: 100%; height: 100%; }
+.gallery-title, .gallery-text { padding: 0 4px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery-title { font-size: var(--av-gallery-title-size); font-weight: var(--av-gallery-title-weight); color: var(--av-gallery-title-color); }
+.gallery-text { font-size: var(--av-gallery-text-size); color: var(--av-gallery-text-color); }

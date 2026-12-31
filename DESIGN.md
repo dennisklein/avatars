@@ -749,8 +749,8 @@ presets and the geometry the scenes need:
   `edgeGap`, `margin`, `zoom` `[smallest, largest]` and `dots`.
 - `scenes.effect`: `terminal` (`left`, `top`, `width`, `height`, `max`,
   `min`), `area` and `card` (`width`, `height`, `tall`, `stack`, `gap`).
-- `scenes.sequence`, `diff`, `quiz`, `board`, `chart`, `compare` and
-  `dialog`: areas and metrics, described in each scene's README.
+- `scenes.sequence`, `diff`, `quiz`, `board`, `chart`, `compare`,
+  `gallery` and `dialog`: areas and metrics, described in each scene's README.
 
 Every format ships `format.tokens.json` with `format.width` and
 `format.height`, and the scenes throw without their geometry. The library
@@ -905,7 +905,7 @@ the `captions` variable is false) and the clock, publishes
 
 Library scenes: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`,
 `canvas`, `effect`, `browser`, `sequence`, `diff`, `quiz`, `board`, `chart`, `compare`,
-`dialog`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
+`gallery`, `dialog`, `outro`. Projects add scenes from their own `library/scenes/<id>/` directory,
 listed in `avatars.json` `scenes`. A page may also register a scene in its
 inline script before `Episode.create`; it becomes a method of that page's
 builder and gets the full scene context.
@@ -1249,7 +1249,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   failing project checks, and without `--quick` a failing lint
   or snapshot;
 - warnings: console warnings and errors, gestures the presenter's base does
-  not list, text cut off in nodes of a diagram or a canvas (with the scene and the node's id), a brand wordmark in the intro
+  not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two

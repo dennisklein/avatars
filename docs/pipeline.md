@@ -160,7 +160,7 @@ line) and reports:
   voiced); a failing project check, lint or snapshot.
 - **Warnings**: console warnings (cues that match several words, terminal or
   code lines that do not fit, diagram overlaps, unknown icons); text cut off in a
-  node, with its scene and id; a brand wordmark in the intro that runs under the presenter (about
+  node or below a gallery's picture, with its scene and id; a brand wordmark in the intro that runs under the presenter (about
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
   contrast pairs below their minimum with this episode's tokens; fixture
