@@ -9,12 +9,24 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
+
+  // The options of each type of item, beside type, id, at and point.
+  const ITEM = {
+    box: ["title", "text", "pos", "size", "accent"],
+    text: ["text", "pos", "size", "accent", "mark"],
+    arrow: ["from", "to", "text", "bend"],
+    underline: ["under", "text"],
+    circle: ["around", "text"],
+  };
 
   A.scenes.register("board", function board(ctx, o) {
     const { h, svg } = ctx;
     const { clamp, smooth, mulberry32 } = A.math;
     const G = ctx.format.scenes.board;
     const f = ctx.slideFrame("board", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "items", "grid"]);
+    (o.items || []).forEach((it, i) => S.checkOptions(ctx, `item "${it.id || `item-${i + 1}`}"`, it, ["type", "id", "at", "point", ...(ITEM[it.type] || Object.keys(it))]));
     const area = G.areas[ctx.shot] || G.areas.wide;
     const name = o.title || o.chapter || f.el.id;
     const fail = (msg) => {

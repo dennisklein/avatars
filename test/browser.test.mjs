@@ -296,6 +296,23 @@ describe("in a browser", { skip: SKIP }, () => {
           edges: [{ from: "n", to: "k", flow: { evry: 1 } }],
           changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // One unknown option (xx) on everything that takes options.
+      misspelt: `.intro({ title: "Misspelt", say: "a", xx: 1 })
+        .talk({ title: "x", say: "b", nameTag: { xx: 1 }, xx: 1 })
+        .slide({ title: "x", say: "b", bullets: [{ icon: "check", title: "x", xx: 1 }], xx: 1 })
+        .diagram({ title: "x", say: "b", nodes: [{ id: "p", xx: 1 }, { id: "q", pos: [1, 0] }], edges: [{ from: "p", to: "q", xx: 1 }], groups: [{ around: ["p"], xx: 1 }], pulse: [{ node: "p", at: "b:slide", xx: 1 }], svg: "<circle r='1'/>", reveal: [{ el: "circle", xx: 1 }], xx: 1 })
+        .code({ title: "x", say: "b", panels: [{ text: "a: 1", xx: 1 }], reveal: [{ lines: [1, 1], at: "b:slide", xx: 1 }], marks: [{ line: 1, at: "b:slide", xx: 1 }], notes: [{ text: "x", xx: 1 }], xx: 1 })
+        .compare({ title: "x", say: "b", columns: [{ title: "x", icon: false, rows: [{ text: "x", xx: 1 }], xx: 1 }, { title: "y", icon: false }], xx: 1 })
+        .diff({ title: "x", say: "b", before: "a", after: "b", notes: [{ text: "x", xx: 1 }], xx: 1 })
+        .browser({ capture: "page", say: "b", steps: [{ point: "bar", xx: 1 }], xx: 1 })
+        .board({ title: "x", say: "b", items: [{ type: "box", id: "p", xx: 1 }, { type: "circle", around: "p", title: "x" }], xx: 1 })
+        .chart({ title: "x", say: "b", labels: ["x"], series: [{ values: [1], xx: 1 }], highlight: { index: 1, xx: 1 }, xx: 1 })
+        .sequence({ title: "x", say: "b", actors: [{ id: "p", xx: 1 }, { id: "q" }], messages: [{ from: "p", to: "q", xx: 1 }], xx: 1 })
+        .quiz({ title: "x", say: "b", options: ["x", { text: "y", xx: 1 }], answer: 1, xx: 1 })
+        .gallery({ title: "x", say: "b", items: [{ src: "captures/page/000.jpg", xx: 1 }], xx: 1 })
+        .chat({ say: "b", messages: [{ ask: "x", xx: 1 }], xx: 1 })
+        .terminal({ say: "b", steps: [{ cmd: "ls", xx: 1 }], xx: 1 })
+        .outro({ say: "e", xx: 1 })`,
       // A recording beside its effect: a node goes with its edge, another one
       // takes its place, and the presenter points.
       leaves: `.intro({ title: "Leaves", say: "a" })
@@ -367,7 +384,7 @@ describe("in a browser", { skip: SKIP }, () => {
       }
       const still = path.join(DEMO, "episodes", "record", "captures", "status", "000.jpg");
       const marks = { bar: [240, 642, 1336, 50], edge: [1400, 850, 300, 100], small: [100, 100, 200, 60], off: [240, 1200, 300, 60] };
-      for (const id of ["lens", "below"]) {
+      for (const id of ["lens", "below", "misspelt"]) {
         const dir = path.join(root, "episodes", id, "captures", "page");
         mkdirSync(dir, { recursive: true });
         cpSync(still, path.join(dir, "000.jpg"));
@@ -821,6 +838,39 @@ describe("in a browser", { skip: SKIP }, () => {
       ];
       assert.equal(warnings.length, expected.length, warnings.join("\n"));
       warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
+    });
+
+    test("every scene warns about unknown options of itself and of what it shows", async () => {
+      const { page, log } = await open("misspelt");
+      try {
+        assert.deepEqual(log.errors, []);
+        const got = {};
+        for (const w of log.warnings) {
+          const [, kind, what] = /^(\S+) "[^"]*": (.*) has no option "(?:xx|title)" \(options: /.exec(w) || assert.fail(w);
+          (got[kind] ||= []).push(what);
+        }
+        for (const list of Object.values(got)) assert.equal(list.shift(), "the scene");
+        assert.deepEqual(got, {
+          intro: [],
+          talk: ["the name tag"],
+          slide: ["bullet 1"],
+          diagram: ["group 1", "pulse 1", "reveal 1", 'node "p"', 'edge "p-q"'],
+          code: ["panel 1", "reveal 1", "mark 1", "note 1"],
+          compare: ["column 1", "row 1 of column 1"],
+          diff: ["note 1"],
+          browser: ["step 1"],
+          board: ['item "p"', 'item "item-2"'],
+          chart: ["series 1", "the highlight"],
+          sequence: ["actor 1", "message 1"],
+          quiz: ["answer 2"],
+          gallery: ["item 1"],
+          chat: ["message 1"],
+          terminal: ["terminal step 1"],
+          outro: [],
+        });
+      } finally {
+        await page.close();
+      }
     });
 
     test("a chat shows each message at its time and scrolls to the latest one", async () => {

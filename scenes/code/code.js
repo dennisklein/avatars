@@ -36,6 +36,11 @@
     const MONO_ADVANCE = T.num("font.mono-advance");
     const wide = !!o.wide;
     const f = ctx.slideFrame("code", Object.assign({ shot: wide ? "mini" : "cornerR" }, o));
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "file", "lang", "text", "panels", "wide", "font", "reveal", "marks", "notes"]);
+    (o.panels || []).forEach((v, i) => S.checkOptions(ctx, `panel ${i + 1}`, v, ["file", "lang", "text"]));
+    (o.reveal || []).forEach((v, i) => S.checkOptions(ctx, `reveal ${i + 1}`, v, ["lines", "at", "panel"]));
+    (o.marks || []).forEach((v, i) => S.checkOptions(ctx, `mark ${i + 1}`, v, ["text", "line", "at", "until", "panel"]));
+    (o.notes || []).forEach((v, i) => S.checkOptions(ctx, `note ${i + 1}`, v, ["icon", "text", "warn", "at"]));
     // The area below the slide title (all of it without a title).
     const a = Object.assign({}, G.areas[wide ? "wide" : "cornerR"]);
     if (!o.title) {

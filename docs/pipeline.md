@@ -159,7 +159,8 @@ line) and reports:
   cache key with the voice tool's, so it needs Python when any line is
   voiced); a failing project check, lint or snapshot.
 - **Warnings**: console warnings (cues that match several words, terminal or
-  code lines that do not fit, diagram overlaps, unknown icons); text cut off in a
+  code lines that do not fit, diagram overlaps, unknown icons and
+  options); text cut off in a
   node or below a gallery's picture, with its scene and id; a chat message taller than its window; a brand wordmark in the intro that runs under the presenter (about
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme

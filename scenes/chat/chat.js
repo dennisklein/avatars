@@ -161,6 +161,7 @@
     const { tl, h } = ctx;
     const G = ctx.format.scenes.chat;
     const { el, t } = ctx.begin("chat", o, { transition: "push", shot: "cornerR" });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "messages", "wps"]);
     const area = G.areas[ctx.shot] || G.areas.wide;
     const win = chatWindow(ctx, o, `chat "${o.chapter || el.id}"`);
     win.el.setAttribute("style", `left:${area.x}px;top:${area.y}px;width:${area.w}px;height:${area.h}px`);

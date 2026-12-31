@@ -10,12 +10,16 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("sequence", function sequence(ctx, o) {
     const { h, svg } = ctx;
     const { clamp, smooth } = A.math;
     const G = ctx.format.scenes.sequence;
     const f = ctx.slideFrame("sequence", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "actors", "messages"]);
+    (o.actors || []).forEach((v, i) => S.checkOptions(ctx, `actor ${i + 1}`, v, ["id", "title", "text", "accent", "at"]));
+    (o.messages || []).forEach((v, i) => S.checkOptions(ctx, `message ${i + 1}`, v, ["id", "from", "to", "text", "reply", "accent", "active", "point", "at"]));
     const area = G.areas[ctx.shot] || G.areas.wide;
     const name = o.title || o.chapter || f.el.id;
     const fail = (msg) => {

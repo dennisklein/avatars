@@ -13,6 +13,8 @@
     const T = ctx.tokens;
     const prevIntro = ctx.scenes.length && ctx.scenes[ctx.scenes.length - 1].classList.contains("scene-intro");
     const { el, t } = ctx.begin("talk", o, { transition: prevIntro ? "iris" : "push", shot: "full" });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "kicker", "sub", "chips", "nameTag"]);
+    S.checkOptions(ctx, "the name tag", o.nameTag, ["name", "role", "hold"]);
     const card = h("div", { class: "card" }, [
       o.kicker ? h("div", { class: "kicker", text: o.kicker }) : null,
       h("div", { class: "headline", text: o.title || "" }),

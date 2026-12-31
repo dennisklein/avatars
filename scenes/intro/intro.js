@@ -15,6 +15,7 @@
     // The presenter always rises in from "hidden" to "hero" (below), so the
     // intro ignores `shot`.
     const { el } = ctx.begin("intro", Object.assign({}, o, { shot: undefined }), {});
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "kicker", "start", "wave"]);
 
     // The brand's logo mark (else its emblem) as inline SVG, so its pieces can
     // pop in one by one. A brand whose sting differs from the emblem that

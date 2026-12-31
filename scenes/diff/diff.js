@@ -10,6 +10,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   const linesOf = (text) => String(text || "").replace(/\n+$/, "").split("\n");
 
@@ -39,6 +40,8 @@
     const { clamp, smooth } = A.math;
     const G = ctx.format.scenes.diff;
     const f = ctx.slideFrame("diff", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "file", "lang", "before", "after", "at", "notes"]);
+    (o.notes || []).forEach((v, i) => S.checkOptions(ctx, `note ${i + 1}`, v, ["hunk", "text", "icon", "id", "at"]));
     const area = G.areas[ctx.shot] || G.areas.wide;
     const name = o.title || o.chapter || f.el.id;
     const r1 = (v) => Math.round(v * 10) / 10;

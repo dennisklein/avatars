@@ -10,6 +10,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -45,6 +46,8 @@
     const wide = !!o.wide;
     const shot = o.avatar === "none" ? "hidden" : wide ? "mini" : "cornerR";
     const { el, t } = ctx.begin("browser", o, { transition: "push", shot });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "capture", "first", "wide", "avatar", "steps"]);
+    (o.steps || []).forEach((v, i) => S.checkOptions(ctx, `step ${i + 1}`, v, ["at", "delay", "after", "shot", "over", "point", "click", "then", "zoom", "scale", "lens", "until", "sound"]));
     if (ctx.shot === "cornerL") console.warn("browser: the cornerL bubble covers the window, which lays out for cornerR");
 
     // The window keeps the page's aspect ratio inside the format's rectangle.

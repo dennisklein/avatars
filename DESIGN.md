@@ -1251,7 +1251,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), a `poster` that does not exist or lies after the end,
   failing project checks, and without `--quick` a failing lint
   or snapshot;
-- warnings: console warnings and errors (among them unknown icons, and unknown options of an effect, a canvas, a terminal's steps or a chat's messages), gestures the presenter's base does
+- warnings: console warnings and errors (among them unknown icons, and unknown options of a scene and of what it shows), gestures the presenter's base does
   not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a chat message taller than its window, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),

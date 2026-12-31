@@ -13,6 +13,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("diagram", function diagram(ctx, o) {
     const { tl, h, svg } = ctx;
@@ -22,6 +23,12 @@
     const W = ctx.format.width;
     const H = ctx.format.height;
     const f = ctx.slideFrame("diagram", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "nodes", "grid", "nodeWidth", "groups", "edges", "pulse", "svg", "reveal"]);
+    (o.groups || []).forEach((v, i) => S.checkOptions(ctx, `group ${i + 1}`, v, ["id", "label", "around", "accent", "pad", "at", "point"]));
+    (o.pulse || []).forEach((v, i) => S.checkOptions(ctx, `pulse ${i + 1}`, v, ["node", "el", "at", "point"]));
+    (o.reveal || []).forEach((v, i) => S.checkOptions(ctx, `reveal ${i + 1}`, v, ["el", "at", "draw"]));
+    (o.nodes || []).forEach((n, i) => S.checkOptions(ctx, `node "${n.id || i}"`, n, ["id", "title", "text", "icon", "pos", "width", "accent", "ghost", "code", "at", "point"]));
+    (o.edges || []).forEach((e) => S.checkOptions(ctx, `edge "${e.from}-${e.to}"`, e, ["from", "to", "label", "dashed", "arrow", "bend", "accent", "at", "point"]));
     const el = f.el;
     const sid = el.id;
     // The area below the title, clear of the captions and of the presenter's

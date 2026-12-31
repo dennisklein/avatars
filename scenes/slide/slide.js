@@ -6,11 +6,14 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("slide", function slide(ctx, o) {
     const { tl, h } = ctx;
     const T = ctx.tokens;
     const f = ctx.slideFrame("slide", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "bullets"]);
+    (o.bullets || []).forEach((v, i) => S.checkOptions(ctx, `bullet ${i + 1}`, v, ["id", "icon", "title", "text", "at", "point"]));
     const n = (o.bullets || []).length;
     if (n > 4) console.warn(`slide "${o.title || o.chapter || ""}": ${n} bullets; at most 4 fit above the captions`);
     const bullets = (o.bullets || []).map((b) => h("div", { class: "bullet" }, [ctx.icon(b.icon), h("div", { class: "txt" }, [h("div", { class: "t1", text: b.title }), b.text ? h("div", { class: "t2", text: b.text }) : null])]));

@@ -8,6 +8,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   // The smallest 1, 2, 2.5 or 5 times a power of ten that is at least v.
   function nice(v) {
@@ -20,6 +21,9 @@
     const { clamp, smooth } = A.math;
     const G = ctx.format.scenes.chart;
     const f = ctx.slideFrame("chart", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "type", "labels", "values", "series", "unit", "decimals", "max", "at", "until", "highlight", "note"]);
+    (o.series || []).forEach((v, i) => S.checkOptions(ctx, `series ${i + 1}`, v, ["name", "values"]));
+    S.checkOptions(ctx, "the highlight", o.highlight, ["index", "label", "series", "at", "point"]);
     const area = G.areas[ctx.shot] || G.areas.wide;
     const name = o.title || o.chapter || f.el.id;
     const fail = (msg) => {
