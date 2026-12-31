@@ -64,7 +64,7 @@ installs, pin the same release tag:
 }
 ```
 
-`ref` takes a branch or a tag; `claude plugin marketplace add
+`ref` takes a branch, a tag or a full commit hash; `claude plugin marketplace add
 dennisklein/avatars#v0.2.0 --scope project` writes this entry. To upgrade,
 change the tag together with the `@dennisklein/avatars` dependency in one
 commit. After the next session start, Claude Code notices that the
