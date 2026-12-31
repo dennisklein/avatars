@@ -345,7 +345,7 @@ kind, a step's `sound` or the builder's `.sound(at, kind)` adds an accent
 
 ## Narration and acting
 
-`say` is a line id, `{ id, mood, cues, look, gap }` or a list of those:
+`say` is a line id, `{ id, mood, cues, look, gap, read }` or a list of those:
 
 ```js
 say: [
@@ -363,6 +363,9 @@ say: [
   `{ name, dur, side, count, at }`, where `at` names what it aims at.
 - `gap` is the pause after the line: 0.25 s between the lines of a list, and
   after the last one the scene's own (0.2 s in most scenes).
+- `read` is a pause for the viewers to read, in seconds, before the `gap`:
+  `{ id: "check", read: 3 }`. `check` does not count it as silence or as a
+  picture that stands still, as it does with a long `gap`.
 
 The moods are `neutral`, `happy`, `joy`, `surprised`, `thinking`,
 `concerned`, `smug`, `wink`, and six with a symbol: `excited` (stars),
@@ -541,7 +544,7 @@ npx avatars check first-steps           # also lint and contact sheets
 
 `check` prints the timeline and every warning and error: cues that match
 several words, terminal lines that do not fit, diagram overlaps, stale or
-unused narration, dead air, monotony, and terminal or code lines that are not on the
+unused narration, dead air, monotony, text without time to read it, and terminal or code lines that are not on the
 episode's pages. Look at the contact sheets in `episodes/<id>/snapshots/`,
 two stills per chapter, before rendering. [pipeline.md](pipeline.md) lists
 everything it checks.

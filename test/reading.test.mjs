@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 Dennis Klein <d.klein@gsi.de>
+// SPDX-License-Identifier: Apache-2.0
+// The reading-time check (cli/lib/reading.mjs) on made-up text: a scene that
+// ends too soon, text that comes and goes, typed commands and marked lines.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { LOOK, reading } from "../cli/lib/reading.mjs";
+
+const clock = (t) => `${t}s`;
+// n words, unlike those of another name.
+const words = (name, n) => Array.from({ length: n }, (_, i) => `${name}${"x".repeat(i)}`).join(" ");
+// Text on screen from one time to another; o: { block, line, marked, section }.
+let block = 0;
+const text = (t, from, to, o) => {
+  const on = [];
+  for (let i = from / LOOK; i < to / LOOK; i++) on.push(i);
+  return Object.assign({ scene: 'slide "S"', section: 1, block: `own${block++}`, line: false, text: t, marked: false, on }, o);
+};
+const line = (t, from, to, o) => text(t, from, to, Object.assign({ block: "term", line: true }, o));
+const warnings = (units, cmds = []) => reading({ terminal: cmds.map((cmd) => ({ cmd, at: 0 })) }, units, clock);
+
+describe("reading time", () => {
+  test("a scene with time for its text has no warning, one that ends too soon has one", () => {
+    // 25 words: 7 s.
+    assert.deepEqual(warnings([text(words("a", 25), 2, 9)]), []);
+    const [w, ...rest] = warnings([text(words("a", 10), 2, 6), text(words("b", 15), 2, 6)]);
+    assert.match(w, /^slide "S" at 2s: the text needs 7\.0 s to read, but there is time for 4\.0 s \(unread from "b bx /);
+    assert.deepEqual(rest, []);
+  });
+
+  test("text that appears late leaves only the time after it", () => {
+    const units = (at) => [text(words("a", 5), 0, 10), text(words("b", 20), at, 10)];
+    assert.deepEqual(warnings(units(4)), []);
+    assert.match(warnings(units(7))[0], /needs 7\.0 s to read, but there is time for 4\.4 s/);
+  });
+
+  test("a little unread text is within the precision of the rates", () => {
+    assert.deepEqual(warnings([text(words("a", 25), 0, 6)]), [], "1 s of 7 s");
+    assert.deepEqual(warnings([text(words("a", 100), 0, 26)]), [], "2 s of 28 s");
+    assert.equal(warnings([text(words("a", 100), 0, 24)]).length, 1, "4 s of 28 s");
+  });
+
+  test("text can be read in every span in which it is on screen", () => {
+    const away = text(words("a", 25), 0, 4);
+    away.on.push(...text("", 10, 14).on);
+    assert.deepEqual(warnings([away]), []);
+  });
+
+  test("scenes of one name are read on their own", () => {
+    const at = warnings([text(words("a", 25), 0, 3), text(words("a", 25), 3, 6, { section: 2 })]).map((w) => /at (\S+):/.exec(w)[1]);
+    assert.deepEqual(at, ["0s", "3s"]);
+  });
+
+  test("a command counts by its characters, once, while it is typed", () => {
+    const cmd = "tool --with-a-long-option=value/of/some/length input.file"; // 57 characters: 4.1 s
+    const typed = [line("tool", 0, 1), line("tool --with-a-long", 1, 2)];
+    assert.deepEqual(warnings([...typed, line(cmd, 2, 5)], [cmd]), []);
+    assert.match(warnings([...typed, line(cmd, 2, 2.75)], [cmd])[0], /needs 4\.1 s to read, but there is time for 2\.8 s/);
+    // A recorded prompt, and a command that goes on in the next line.
+    const wrapped = [line("~/dir $ tool --with-a-long-option=value/of/", 0, 2), line("some/length input.file", 0, 2)];
+    assert.match(warnings(wrapped, [cmd])[0], /needs 4\.\d s to read/);
+  });
+
+  test("a number that counts is one text, and a flash is none", () => {
+    const counting = [1, 2, 3, 4, 5, 6, 7, 8].map((n, i) => text(`${n} of 8 ${words("done", 3)}`, i, i + 1, { block: "count" }));
+    assert.deepEqual(warnings([...counting, text(words("a", 20), 0, 8)]), []);
+    assert.deepEqual(warnings([text(words("a", 25), 0, 0.5)]), []);
+  });
+
+  test("of an output with marked lines only those count, but another output counts", () => {
+    const output = (from, to, marked) => [0, 1, 2, 3].map((i) => line(words(`${"klmn"[i]}${from ? "p" : "q"}`, 10), from, to, { marked: marked && i === 2 }));
+    assert.equal(warnings([line("one -a", 0, 4), ...output(0, 4, false)], ["one -a"]).length, 1);
+    assert.deepEqual(warnings([line("one -a", 0, 4), ...output(0, 4, true)], ["one -a"]), []);
+    assert.equal(warnings([line("one -a", 0, 8), ...output(0, 4, false), line("two -b", 4, 8), ...output(4, 8, true)], ["one -a", "two -b"]).length, 1);
+  });
+});

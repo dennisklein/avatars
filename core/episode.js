@@ -15,7 +15,7 @@
 //     .done();                              // builds the presenter, captions, audio, clock
 //   window.__timelines["main"] = tl;         // in the page, so HyperFrames' lint sees it
 //
-// Narration (`say`): a line id, or { id, mood, cues: { word: mood }, look, gap },
+// Narration (`say`): a line id, or { id, mood, cues: { word: mood }, look, gap, read },
 // or an array of those; `gestures: { word: name }` adds gestures. Times are written as "line:word" (the start of the
 // first word beginning with "word" in the line's latest occurrence;
 // "line:word#2" for the third match), and every helper accepts seconds instead.
@@ -348,7 +348,11 @@
       list.forEach((item, i) => {
         const spec = typeof item === "string" ? { id: item } : item;
         const last = i === list.length - 1;
-        const s = P.say(spec.id, { gap: spec.gap != null ? spec.gap : last ? (gap != null ? gap : 0.2) : 0.25 });
+        // `read`: seconds of silence for the viewers to read, before the gap.
+        const read = spec.read != null ? spec.read : 0;
+        if (!(typeof read === "number" && read >= 0 && read < Infinity)) throw new Error(`line "${spec.id}": read is a number of seconds, not ${JSON.stringify(spec.read)}`);
+        const s = P.say(spec.id, { gap: read + (spec.gap != null ? spec.gap : last ? (gap != null ? gap : 0.2) : 0.25) });
+        if (read) pause(s.end, s.end + read);
         // A line of another role is that presenter's acting.
         const role = s.line.role;
         if (role && role !== "host") {

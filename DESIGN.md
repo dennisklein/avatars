@@ -848,7 +848,7 @@ The scene context:
 | `addPresenter(role, parent, shot)` | a second presenter of the cast inside a section, in a shot; it speaks the lines of its role |
 | `pause(start, end)` | a silence the scene means, which `check` does not count as dead air |
 | `object(name, what)` | name something on screen, so gestures can aim at it |
-| `say(items, mood, gap)` | narrate lines (`docs/authoring.md`) |
+| `say(items, mood, gap)` | narrate lines (`docs/authoring.md`); an item's `read` is a `pause` after the line |
 | `begin(kind, o, defaults)` | start a scene: section, transition, shot, chapter → `{ el, t }` |
 | `slideFrame(kind, o)` | the shared slide frame → `{ el, t, narrate(), cue(item, i) }` |
 | `chapterLabel(o)` | the chapter label element (`o.label`, else `o.chapter`; `null` without) |
@@ -1251,7 +1251,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
   script lines never said, more than 2.5 s without narration (less the pauses a scene means) between two
-  lines, monotony (below), a `window.__episode.id` that differs from the directory, no page
+  lines, monotony and reading time (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
 
@@ -1260,7 +1260,17 @@ more than half of an episode of at least 60 s, or more than 10 s in which
 nothing changes but the presenter, unless the presenter fills most of the
 height. `check` finds the last by seeking through the page in steps of 0.5 s
 and comparing the markup of the visible scenes, so it also covers scenes of
-the project. Cursors, the drifting grid and captions do not count.
+the project. Cursors, the drifting grid, captions and the pauses a scene means
+do not count.
+
+Reading time is found the same way, in steps of 0.25 s: the text of the
+visible scenes that is inside the page, opaque and large enough is read piece
+by piece in the order of its appearance, while it is on screen, at 0.28 s for a
+word and 14 characters of a command in a second. A scene that leaves more than
+1 s and more than 10 % of its reading time unread gives a warning. Of a
+command's output, a file or a diff with marked (or changed) lines only those
+count; `.chapter`, `.term-bar` and `.term-ff` do not. A terminal's rows are the
+children of `.term-body`, a file's `.code-line` and a diff's `.diff-row`.
 
 It prints the timeline (chapters and the start of every line) and, without
 `--quick`, runs `hyperframes lint` and writes two stills per chapter (in the

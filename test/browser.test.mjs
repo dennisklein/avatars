@@ -296,6 +296,15 @@ describe("in a browser", { skip: SKIP }, () => {
           edges: [{ from: "n", to: "k", until: "c:without" }],
           changes: [{ on: "k", icon: "nochange", at: "c:command" }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      // Text that goes away too soon, with a long gap, and with time to read.
+      ...Object.fromEntries(
+        [["hasty", "gap: 3"], ["patient", "read: 12"]].map(([id, pause]) => [
+          id,
+          `.intro({ title: "Read", say: "a" })
+        .terminal({ chapter: "Output", title: "Output", say: [{ id: "c", ${pause} }, "b"], steps: [{ cmd: "ls -l", at: "c:one" }, { out: ${JSON.stringify(Array.from({ length: 8 }, (_, i) => `line ${"abcdefgh"[i]} has six more words`).join("\n"))}, at: "c:without" }, { clear: true, at: "b:This" }] })
+        .outro({ chapter: "Bye", say: "e" })`,
+        ])
+      ),
       mood: `.intro({ title: "Mood", say: "a" })
         .talk({ chapter: "Talk", title: "Talk", say: { id: "b", mood: "exited", cues: { slide: "thinkin" } } })
         .outro({ chapter: "Bye", say: "e" })`,
@@ -488,6 +497,16 @@ describe("in a browser", { skip: SKIP }, () => {
       ];
       assert.equal(warnings.length, expected.length, warnings.join("\n"));
       warnings.sort().forEach((w, i) => assert.match(w, expected[i]));
+    });
+
+    test("check reports text without time to read it, and takes read for a pause that is meant", () => {
+      const r = runCli(["check", "hasty", "patient", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 0, outputOf(r));
+      const [hasty, patient] = r.stdout.split(/^hasty: \d+ errors?.*$/m).map((s) => s.split("\n").filter((l) => /^ {2}warning: (?!\d+ lines have fixture|line "d")/.test(l)).map((l) => l.slice(11)));
+      assert.equal(hasty.length, 2, hasty.join("\n"));
+      assert.match(hasty[0], /^3\.0 s without narration before "b"/);
+      assert.match(hasty[1], /^terminal "Output" at \d:[\d.]+: the text needs [\d.]+ s to read, but there is time for [\d.]+ s \(unread from "line [a-h] has six more words"\)/);
+      assert.deepEqual(patient, []);
     });
 
     test("a lens shows its whole mark, and of a mark at the edge the part inside the page", async () => {

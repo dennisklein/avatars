@@ -69,7 +69,9 @@ export function monotony(ep, samples, clock) {
   let from = 0;
   for (let i = 1; i <= (samples || []).length; i++) {
     if (i < samples.length && !samples[i]) continue;
-    const d = (i - from) * STEP;
+    // Less the silences a scene means: time to read or to think.
+    const meant = (ep.pauses || []).reduce((sum, p) => sum + Math.max(0, Math.min(p.end, i * STEP) - Math.max(p.start, from * STEP)), 0);
+    const d = (i - from) * STEP - meant;
     if (d > STILL) out.push(`monotony: nothing changes beside the presenter for ${d.toFixed(0)} s from ${clock(from * STEP)}; add a cue (at) to something the narration names, or shorten it`);
     from = i;
   }

@@ -164,8 +164,8 @@ line) and reports:
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
   contrast pairs below their minimum with this episode's tokens; fixture
-  narration; lines never said; more than 2.5 s without narration;
-  monotony (below); an
+  narration; lines never said; more than 2.5 s without narration, less a line's `read` and a quiz's time to think;
+  monotony and text without time to read it (both below); an
   episode id that differs from the directory; no page that embeds the
   episode; ungrounded terminal and code lines.
 
@@ -186,7 +186,30 @@ carries most of it. `check` warns before the render:
 
 A layout is a scene's kind; each camera view of a canvas counts as a layout of
 its own. The third warning compares the picture every half second, in the
-project's own scenes too. A large presenter, as in `talk`, counts as movement.
+project's own scenes too. A large presenter, as in `talk`, counts as movement. Pauses
+that are meant (`read`, a quiz's time to think) do not count.
+
+### Reading time
+
+`check` reads the text of every scene as a viewer would: one piece after
+another in the order of its appearance, and only while it is on screen. It
+warns when more than a second, and more than a tenth of the reading time, is
+missing:
+
+```
+terminal "Job history" at 0:41.5: the text needs 9.0 s to read, but there is time for 6.0 s (unread from "…"); …
+```
+
+| Text | Reading time |
+| --- | --- |
+| a word | 0.28 s |
+| a typed command | 1 s for 14 characters, from the start of the typing |
+| output of a command, a file or a diff with marked lines | only the marked lines (in a diff, the changed ones) |
+| chapter labels, window titles, captions, text in pictures | none |
+
+What helps: a pause on the line that shows the text (`{ id: "history", read: 3
+}`), a `mark` on the lines that matter, or less text. A mark counts for the
+output of one command, not for the whole terminal.
 
 ### Grounding
 
