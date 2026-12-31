@@ -246,6 +246,7 @@
     const wide = !!o.wide;
     const shot = o.avatar === "none" ? "hidden" : wide ? "mini" : "cornerR";
     const { el, t } = ctx.begin(wide ? "terminal-wide" : "terminal", o, { transition: "push", shot });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "wide", "avatar", "steps", "prompt", "cps", "glance", "recording"]);
     // The window lays out beside the right-hand bubble; `shot` only moves the presenter.
     if (ctx.shot === "cornerL") console.warn("terminal: the cornerL bubble covers the window, which lays out for cornerR");
     const geo = wide ? G.wide : G.normal;

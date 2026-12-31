@@ -8,12 +8,15 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("quiz", function quiz(ctx, o) {
     const { h, svg } = ctx;
     const { clamp, smooth } = A.math;
     const G = ctx.format.scenes.quiz;
     const f = ctx.slideFrame("quiz", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "options", "answer", "think", "note", "then"]);
+    (o.options || []).forEach((v, i) => typeof v === "string" || S.checkOptions(ctx, `answer ${i + 1}`, v, ["text", "code", "id"]));
     const area = G.area;
     const name = o.title || o.chapter || f.el.id;
     const r1 = (v) => Math.round(v * 10) / 10;

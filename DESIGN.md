@@ -316,7 +316,7 @@ The vocabulary is the contract between scenes, the performer and every rig:
   head:    { rot, x, y, yaw },                     // degrees, base units, base units, -1..1
   headLag: { rot, x, y, yaw },                     // head at max(0, t - temperament.lag)
   breath,                                          // -1..1, sin(2π t / breathPeriod)
-  blink,                                           // 0 open .. 1 closed
+  blink,                                           // 0 open .. 1 closed; none while a mood winks
   gestures: [{ name, t, dur, d, side?, count?, near?, aim?, joined?, held? }],
                                                    // the active gesture, d = time since start;
                                                    // joined, held: the arm is up already, stays up
@@ -1251,7 +1251,7 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   is an error), a `poster` that does not exist or lies after the end,
   failing project checks, and without `--quick` a failing lint
   or snapshot;
-- warnings: console warnings and errors (among them unknown icons, and unknown options of an effect, a canvas, a terminal's steps or a chat's messages), gestures the presenter's base does
+- warnings: console warnings and errors (among them unknown icons, and unknown options of a scene and of what it shows), gestures the presenter's base does
   not list, text cut off in nodes of a diagram or a canvas and below the pictures of a gallery (with the scene and the id), a chat message taller than its window, a brand wordmark in the intro
   whose text ends right of the hero shot's presenter frame
   (`shots.hero.frame.left`), fixture narration (one warning),
@@ -1275,11 +1275,14 @@ word and 14 characters of a command in a second. A scene that leaves more than
 1 s and more than 10 % of its reading time unread gives a warning. In a
 command's output, a file or a diff with marked (or changed) lines the others
 count 25 %, because a viewer looks over them to find the mark. A text that a
-scene shows in several places counts once. A line counts as erased when it
-leaves its window while a line above it, or one in its row, stays; so lines
-that scroll away or go with a cleared screen are not erased. An erased line
-that stood for less than 3 s does not count, unless it is marked. `.chapter`,
-`.term-bar` and `.term-ff` do not count. A terminal's rows are the
+scene shows in several places counts once, and of labels that differ only in
+their numbers the first counts in full and the others 25 %. In a file or an
+output, the characters of a word after the 10th and up to the 40th also count,
+14 in a second. A prompt without a command does not count. A line counts as
+erased when it leaves its window while a line above it, or one in its row,
+stays; so lines that scroll away or go with a cleared screen are not erased. An
+erased line that stood for less than 3 s does not count, unless it is marked.
+`.chapter`, `.term-bar` and `.term-ff` do not count. A terminal's rows are the
 children of `.term-body`, a file's `.code-line` and a diff's `.diff-row`.
 
 It prints the timeline (chapters and the start of every line) and, without

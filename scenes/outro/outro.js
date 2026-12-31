@@ -11,6 +11,7 @@
   A.scenes.register("outro", function outro(ctx, o) {
     const { tl, h } = ctx;
     const { el, t } = ctx.begin("outro", o, { transition: "blur", shot: "left" });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "links", "next", "wave", "wink"]);
     // Links: [label, text] pairs, by default the brand's.
     const links = o.links || ctx.brand.links || [];
     const card = h("div", { class: "card" }, [

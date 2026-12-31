@@ -14,6 +14,11 @@
     const { tl, h } = ctx;
     const G = ctx.format.scenes.compare;
     const f = ctx.slideFrame("compare", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "columns"]);
+    (o.columns || []).forEach((c, i) => {
+      S.checkOptions(ctx, `column ${i + 1}`, c, ["id", "title", "code", "icon", "accent", "at", "rows"]);
+      (c.rows || []).forEach((r, k) => S.checkOptions(ctx, `row ${k + 1} of column ${i + 1}`, r, ["id", "text", "at"]));
+    });
     const specs = o.columns || [];
     if (specs.length < 2 || specs.length > 3) throw new Error(`compare "${o.title || o.chapter || f.el.id}": needs two or three columns`);
     if (ctx.shot === "cornerL") console.warn(`compare "${o.title || o.chapter || f.el.id}": the cornerL bubble covers the columns, which lay out for cornerR`);

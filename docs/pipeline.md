@@ -159,7 +159,8 @@ line) and reports:
   cache key with the voice tool's, so it needs Python when any line is
   voiced); a failing project check, lint or snapshot.
 - **Warnings**: console warnings (cues that match several words, terminal or
-  code lines that do not fit, diagram overlaps, unknown icons); text cut off in a
+  code lines that do not fit, diagram overlaps, unknown icons and
+  options); text cut off in a
   node or below a gallery's picture, with its scene and id; a chat message taller than its window; a brand wordmark in the intro that runs under the presenter (about
   five characters fit at the default size); gestures the avatar's base
   cannot animate; brand marks the cast draws but the brand lacks; theme
@@ -203,11 +204,13 @@ terminal "Job history" at 0:41.5: the text needs 9.0 s to read, but there is tim
 | Text | Reading time |
 | --- | --- |
 | a word | 0.28 s |
+| a word of a file or an output with more than 10 characters | and 1 s for 14 of the characters after the 10th, up to the 40th |
 | a typed command | 1 s for 14 characters, from the start of the typing |
 | output of a command, a file or a diff with marked lines | the marked lines (in a diff, the changed ones) in full, the others a quarter: a viewer looks over them to find the mark |
 | the same text in several places of a scene | once |
+| labels that differ only in a number, such as `task 1` to `task 8` | the first in full, the others a quarter |
 | a line that the program itself takes away within 3 s, as in a progress display | none |
-| chapter labels, window titles, captions, text in pictures | none |
+| chapter labels, window titles, captions, text in pictures, a prompt without a command | none |
 
 What helps: a pause on the line that shows the text (`{ id: "history", read: 3
 }`), a `mark` on the lines that matter, or less text. A mark counts for the

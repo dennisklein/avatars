@@ -44,6 +44,20 @@ describe("performer", () => {
     assert.deepEqual(warnings, []);
   });
 
+  test("no blink overlaps a wink, and the other blinks stay", () => {
+    const { create } = runtime().A.performer;
+    const at = (expressions) => {
+      const p = create({ expressions, seed: 11, maxDuration: 60 });
+      return Array.from({ length: 6000 }, (_, i) => p.poseAt(i / 100).blink);
+    };
+    const plain = at([{ t: 0, name: "happy" }]);
+    const wink = at([{ t: 0, name: "happy" }, { t: 20, name: "wink" }, { t: 40, name: "happy" }]);
+    assert.ok(plain.slice(2050, 4000).some((b) => b > 0.9), "blinks without the wink");
+    assert.ok(wink.slice(2000, 4030).every((b) => b === 0));
+    assert.deepEqual(wink.slice(0, 1950), plain.slice(0, 1950));
+    assert.deepEqual(wink.slice(4060), plain.slice(4060));
+  });
+
   test("one gesture at a time: a gesture ends where the next one starts", () => {
     const { A } = runtime();
     const p = A.performer.create({ gestures: [{ t: 1, name: "wave", dur: 3 }, { t: 2, name: "count", count: 3 }] });

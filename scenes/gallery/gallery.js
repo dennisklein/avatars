@@ -9,6 +9,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("gallery", function gallery(ctx, o) {
     const { h } = ctx;
@@ -16,6 +17,8 @@
     const { clamp, smooth } = A.math;
     const G = ctx.format.scenes.gallery;
     const f = ctx.slideFrame("gallery", o);
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "items", "cols", "ratio", "fit"]);
+    (o.items || []).forEach((v, i) => S.checkOptions(ctx, `item ${i + 1}`, v, ["id", "src", "title", "text", "at", "point"]));
     const area = G.areas[ctx.shot] || G.areas.wide;
     const name = o.title || o.chapter || f.el.id;
     const fail = (msg) => {

@@ -10,6 +10,7 @@
 (function (global) {
   "use strict";
   const A = (global.Avatars = global.Avatars || {});
+  const S = (global.Scenes = global.Scenes || {});
 
   A.scenes.register("dialog", function dialog(ctx, o) {
     const { h } = ctx;
@@ -20,6 +21,7 @@
     const name = o.chapter || "dialog";
     if (!member) throw new Error(`dialog "${name}": the cast has no role "${role}"; add it in avatars.json or episode.json: "cast": { "${role}": { "avatar": "…" } }`);
     const { el, t } = ctx.begin("dialog", o, { transition: "push", shot: "duoL" });
+    S.checkOptions(ctx, "the scene", o, [...S.SCENE_OPTIONS, "guest"]);
     el.append(...[h("div", { class: "bg-glow" }), h("div", { class: "bg-grid" }), ctx.chapterLabel(o)].filter(Boolean));
     ctx.addPresenter(role, el, "duoR");
     const r1 = (v) => Math.round(v * 10) / 10;
