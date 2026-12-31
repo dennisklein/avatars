@@ -29,8 +29,9 @@
   // messages. Returns { el, run(t) }: place el, narrate, then run() resolves
   // the times of the messages (t is the scene's start), fills the window and
   // renders it. It returns the messages in order: { id, kind, at, point, el,
-  // box(now) }, where box is { x, y, w, h } of a message without the output of
-  // its tool: its middle, in px from the window's top left corner, and size.
+  // done, box(now), out(now) }, where box is { x, y, w, h } of a message without
+  // the output of its tool: its middle, in px from the window's top left corner,
+  // and size; out is the box of that output, or null.
   function chatWindow(ctx, o, name) {
     const { h, svg } = ctx;
     const T = ctx.tokens;
@@ -79,7 +80,7 @@
         prevEnd = msg.end;
         return msg;
       });
-      if (list.length && prevEnd > ctx.P.t) console.warn(`${name}: the last message ends ${(prevEnd - ctx.P.t).toFixed(1)} s after the narration; give the messages earlier times, or the last line a pause (read: 3)`);
+      if (list.length) ctx.due(prevAt, `message ${list.length}`, prevEnd);
 
       // ---- the messages ----
       for (const msg of list) {
@@ -145,18 +146,21 @@
         thread.style.transform = `translateY(${-scroll(now)}px)`;
       });
 
+      const boxOf = (msg, el, now) => ({
+        x: msg.el.offsetLeft + el.offsetLeft + el.offsetWidth / 2,
+        y: log.offsetTop + msg.el.offsetTop + el.offsetTop + el.offsetHeight / 2 - scroll(now),
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      });
       return list.map((msg) => ({
         id: msg.id,
         kind: msg.kind,
         at: msg.at,
+        done: msg.done,
         point: !!msg.spec.point,
         el: msg.el,
-        box: (now) => ({
-          x: msg.el.offsetLeft + msg.el.firstChild.offsetWidth / 2,
-          y: log.offsetTop + msg.el.offsetTop + msg.el.firstChild.offsetHeight / 2 - scroll(now),
-          w: msg.el.firstChild.offsetWidth,
-          h: msg.el.firstChild.offsetHeight,
-        }),
+        box: (now) => boxOf(msg, msg.el.firstChild, now),
+        out: (now) => (msg.out ? boxOf(msg, msg.out, now) : null),
       }));
     }
     return { el, run };
@@ -176,7 +180,7 @@
     ctx.P.wait(o.lead != null ? o.lead : 0.6);
     ctx.say(o.say, o.mood || "happy", 0.3);
     for (const msg of win.run(t)) {
-      ctx.object(msg.id, (now) => ({ x: area.x + msg.el.offsetLeft + msg.el.offsetWidth / 2, y: area.y + msg.box(now).y }));
+      ctx.object(msg.id, (now) => ({ x: area.x + msg.box(now).x, y: area.y + msg.box(now).y }));
       if (msg.point) ctx.point(msg.at, msg.id);
       else if (ctx.shot !== "hidden" && msg.kind !== "ask") ctx.glance(msg.at, 1, -0.8, 0);
     }

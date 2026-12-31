@@ -63,10 +63,14 @@
     const G = ctx.format.scenes.canvas;
     const area = opt.area;
     const fail = (msg) => {
-      throw new Error(`canvas "${opt.name}": ${msg}`);
+      throw new Error(`${opt.kind} "${opt.name}": ${msg}`);
     };
-    const warn = (msg) => console.warn(`canvas "${opt.name}": ${msg}`);
+    const warn = (msg) => console.warn(`${opt.kind} "${opt.name}": ${msg}`);
 
+    const sizeOf = ({ size }, what) => {
+      if (size != null && !(Array.isArray(size) && size.length === 2 && size.every((v) => v > 0))) fail(`the size of ${what} is [width, height] in px, not ${JSON.stringify(size)}`);
+      return size;
+    };
     const check = (kind, what, spec) => S.checkOptions(ctx, what, spec, OPTIONS[kind]);
     list(o.nodes).forEach((n, i) => {
       check("node", `node "${n.id || i}"`, n);
@@ -103,7 +107,7 @@
     const nodes = list(o.nodes).map((spec, i) => {
       // A chat is a window like a terminal, in its size.
       const type = spec.terminal || spec.chat ? "terminal" : spec.place ? "place" : "card";
-      const [w, ht] = spec.size || [G[type].width, G[type].height];
+      const [w, ht] = sizeOf(spec, `the node "${spec.id}"`) || [G[type].width, G[type].height];
       const [x, y] = spec.pos || fail(`node "${spec.id || i}" has no pos`);
       const t1 = h("div", { class: "cv-title", text: spec.title || (type === "card" ? spec.id : "") });
       const t2 = h("div", { class: "cv-text", text: spec.text || "" });
@@ -134,7 +138,7 @@
 
     // ---- items ----
     const items = list(o.items).map((spec, i) => {
-      const [w, ht] = spec.size || [G.item.width, G.item.height];
+      const [w, ht] = sizeOf(spec, "an item") || [G.item.width, G.item.height];
       const t1 = h("div", { class: "cv-title", text: spec.title || spec.id || "" });
       const t2 = spec.text ? h("div", { class: "cv-text", text: spec.text }) : null;
       const it = add(spec.id || `i${i}`, { kind: "item", spec, w, h: ht, t1, t2 });
@@ -238,19 +242,29 @@
       const a = node(spec.from, "an edge");
       const b = node(spec.to, "an edge");
       const e = add(spec.id || `${spec.from}-${spec.to}`, { kind: "edge", spec, a, b, body: [] });
-      e.d = route(a, b);
+      // Edges that run both ways stand side by side.
+      const both = a !== b && list(o.edges).some((x) => x.from === spec.to && x.to === spec.from);
+      const lane = both ? 16 * (Math.sign(b.x - a.x) || Math.sign(b.y - a.y)) : 0;
+      const gaps = [Math.abs(b.x - a.x) - (a.w + b.w) / 2, Math.abs(b.y - a.y) - (a.h + b.h) / 2];
+      const shift = (n) => (gaps[0] >= gaps[1] ? { y: n.y - lane } : { x: n.x + lane });
+      e.d = both ? route(Object.assign({}, a, shift(a)), Object.assign({}, b, shift(b))) : route(a, b);
       e.line = line(`cv-edge${spec.accent ? " accent" : ""}${spec.dashed ? " dashed" : ""}`, e.d, spec.dashed, spec.arrow);
       const mid = e.line.path.getPointAtLength(e.line.L / 2);
       e.x = mid.x;
       e.y = mid.y;
-      // Beside a short edge between two rows, which the label would hide.
-      const ends = [0, e.line.L].map((l) => e.line.path.getPointAtLength(l));
-      const rows = Math.abs(b.x - a.x) - (a.w + b.w) / 2 < Math.abs(b.y - a.y) - (a.h + b.h) / 2;
-      const beside = rows && Math.abs(ends[1].y - ends[0].y) < 90;
-      const lx = beside ? Math.max(ends[0].x, ends[1].x) : mid.x;
-      e.label = spec.label ? h("div", { class: `cv-label-at${beside ? " beside" : ""}`, style: `left:${r2(lx)}px;top:${r2(mid.y)}px` }, [h("span", { class: "cv-label", text: spec.label })]) : null;
       return e;
     });
+    // Labels, once every node is known: not on a line that they would hide.
+    const boxes = new Map(nodes.map((n) => [n, { x: n.x, y: n.y - n.head / 2, w: n.w, h: n.h + n.head }]));
+    const labels = [];
+    for (const e of edges) {
+      if (!e.spec.label) continue;
+      const size = S.labelSize(e.spec.label, T.num("canvas.text-size"), 18, 6);
+      const p = S.placeLabel({ path: e.line.path, size, a: boxes.get(e.a), b: boxes.get(e.b), nodes: [...boxes.values()], labels, others: edges.filter((x) => x !== e).map((x) => x.line.path), page: opt.home ? { w: ctx.format.width, h: ctx.format.height } : null });
+      if (!p.free) warn(`the label "${e.spec.label}" of the edge "${e.id}" hides its line or a node, because there is no free place for it at its edge; shorten it, or move the nodes apart`);
+      labels.push((e.labelBox = p.box));
+      e.label = h("div", { class: `cv-label-at ${p.side}`, style: `left:${r2(p.x)}px;top:${r2(p.y)}px` }, [h("span", { class: "cv-label", text: e.spec.label })]);
+    }
 
     // ---- the world ----
     const dots = opt.dots ? h("div", { class: "cv-dots" }) : null;
@@ -339,12 +353,20 @@
     const host = frame && { x: frame.left + frame.width / 2, y: frame.top + frame.height / 2, w: frame.width / 2, h: frame.height / 2 };
     // Where the arrow at a thing stands, { a, size }: on the presenter's side,
     // or turned from it as little as keeps it on the page and off everything
-    // else; smaller where there is no room, and else where it covers least.
-    function stand(th, t) {
+    // else that is there until `end`; smaller where there is no room, and else
+    // where it covers least.
+    function stand(th, t, end) {
       const b = boxOf(th, t);
       const toHost = host ? Math.atan2(host.y - b.y, host.x - b.x) : Math.PI / 2;
-      const there = (o) => o !== th && (o.at == null || o.at <= t) && t < o.until && (o.kind === "node" || placeOf(o, t).opacity > 0.5);
-      const others = [...nodes, ...items].filter(there).map((o) => boxOf(o, t));
+      const there = (o) => o !== th && (o.at == null || o.at < end) && t < o.until && (o.kind !== "item" || Math.max(placeOf(o, t).opacity, placeOf(o, end).opacity) > 0.5);
+      // Of the messages, only those of the same chat: a chat is a node to the rest.
+      const others = [...nodes, ...items, ...messages.filter((m) => m.node === th.node)].filter(there).map((o) => boxOf(o, t));
+      for (const e of edges) {
+        if (!e.spec.label || !there(e)) continue;
+        const { x, y } = onPage(e.labelBox, t);
+        const k = camera(t).zoom;
+        others.push({ x, y, w: (e.labelBox.w * k) / 2, h: (e.labelBox.h * k) / 2 });
+      }
       // Not what the thing is in, which is around it.
       const inTheWay = others.filter((o) => Math.abs(b.x - o.x) > o.w || Math.abs(b.y - o.y) > o.h).concat(host || []);
       let best = null;
@@ -364,7 +386,7 @@
     }
     // The marks of every gesture at a thing: a function of t that draws them.
     function pointers() {
-      const all = [...things.values(), ...messages].flatMap((th) => ctx.pointings(th.where).map((g) => Object.assign({ at: g.t, end: g.t + g.dur, th }, stand(th, g.t + FLY))));
+      const all = [...things.values(), ...messages].flatMap((th) => ctx.pointings(th.where).map((g) => Object.assign({ at: g.t, end: g.t + g.dur, th }, stand(th, g.t + FLY, g.t + g.dur))));
       for (const m of all) {
         m.arrow = svg("path", { class: "cv-pointer", d: "M0,0 L38,-31 Q46,-37 46,-27 L46,-13 L88,-13 Q96,-13 96,-5 L96,5 Q96,13 88,13 L46,13 L46,27 Q46,37 38,31 Z" });
         m.ring = svg("rect", { class: "cv-ring" });
@@ -399,21 +421,25 @@
         if (!n.chat) continue;
         for (const m of n.chat.run(t0)) {
           if (things.has(m.id)) fail(`a message and a thing are both called "${m.id}"`);
-          const { w, h: ht } = m.box(0);
-          const at = (t) => {
-            const b = m.box(t);
-            return onPage({ x: n.x - n.w / 2 + b.x, y: n.y - n.h / 2 + b.y }, t);
-          };
-          messages.push({ kind: "message", where: at, w, h: ht, get until() { return n.until; } });
+          // Measured in the frame: the fonts may not have loaded yet.
+          const inWorld = (b) => ({ x: n.x - n.w / 2 + b.x, y: n.y - n.h / 2 + b.y });
+          const at = (t) => onPage(inWorld(m.box(t)), t);
+          messages.push({
+            kind: "message",
+            where: at,
+            node: n,
+            at: m.at,
+            get w() { return m.box(0).w; },
+            get h() { return m.box(0).h; },
+            get until() { return n.until; },
+          });
+          if (m.done != null) messages.push({ kind: "output", node: n, at: m.done, where: (t) => onPage(inWorld(m.out(t) || m.box(t)), t), get w() { return (m.out(0) || m.box(0)).w; }, get h() { return (m.out(0) || m.box(0)).h; }, get until() { return n.until; } });
           ctx.object(m.id, at);
           if (m.point) ctx.point(m.at, m.id);
           else if (m.kind !== "ask") glanceAt(m.at, n, { hold: 1 });
         }
       }
-      const cue = (spec) => {
-        if (spec.at == null) return null;
-        return ctx.time(spec.at);
-      };
+      const cue = (th) => (th.spec.at == null ? null : ctx.due(th.spec.at, `${th.kind} "${th.id}"`));
       // When a thing goes: its own `until`, or earlier with what it belongs to.
       const goes = (th, ...owners) => {
         const own = th.spec.until != null ? ctx.time(th.spec.until) : Infinity;
@@ -422,7 +448,7 @@
         if (own < Infinity && own === th.until) glanceAt(own, th);
       };
       for (const n of nodes) {
-        n.at = cue(n.spec);
+        n.at = cue(n);
         if (n.at != null) glanceAt(n.at, n, { point: n.spec.point });
         goes(n);
       }
@@ -433,7 +459,7 @@
       });
       for (const e of edges) {
         // An edge without a cue comes with the later of its ends.
-        const own = cue(e.spec);
+        const own = cue(e);
         const ends = [e.a.at, e.b.at].filter((v) => v != null);
         e.at = own != null ? own : ends.length ? Math.max(...ends) + 0.2 : null;
         goes(e, e.a, e.b);
@@ -443,7 +469,7 @@
           const travel = e.line.L / T.num("canvas.flow-speed");
           const n = Math.max(1, Math.ceil(travel / every));
           e.flow = {
-            at: f.at != null ? ctx.time(f.at) : e.at != null ? e.at + 0.6 : -travel,
+            at: f.at != null ? ctx.due(f.at, `the flow of the edge "${e.id}"`) : e.at != null ? e.at + 0.6 : -travel,
             until: f.until != null ? ctx.time(f.until) : Infinity,
             back: !!f.back,
             every,
@@ -458,8 +484,9 @@
       let free = -Infinity;
       for (const key of keys) {
         if (key.at == null) fail("only the first camera entry may leave out at");
-        const at = Math.max(ctx.time(key.at), free);
         const dur = key.dur || T.num("canvas.camera-dur");
+        const at = Math.max(ctx.time(key.at), free);
+        ctx.due(at, `the camera's move to ${list(key.to == null ? "all" : key.to).join(", ")}`, at + dur);
         shots.push({ at, dur, a: camera(Infinity), b: view(key), key });
         free = at + dur;
         if (key.chapter) ctx.chapters.push({ title: key.chapter, start: at });
@@ -504,7 +531,7 @@
       };
       const events = [];
       for (const it of items) {
-        it.at = cue(it.spec);
+        it.at = cue(it);
         it.legs = [];
         if (it.at != null) glanceAt(it.at, it);
         goes(it);
@@ -537,6 +564,7 @@
         const prev = it.legs[it.legs.length - 1];
         const at = Math.max(ev.at, prev ? prev.at + prev.dur : -Infinity);
         const dur = m.dur || T.num("canvas.move-dur");
+        ctx.due(at, `the move of "${it.id}" to "${ev.to.id}"`, at + dur);
         if (at >= Math.min(it.until, it.in.until)) fail(`item "${it.id}" moves at ${at.toFixed(1)} s, after ${it.until <= it.in.until ? "it" : `"${it.in.id}" with it`} has gone (until)`);
         if (at + dur > ev.to.until) fail(`item "${it.id}" moves to "${ev.to.id}", which has gone when it arrives at ${(at + dur).toFixed(1)} s (until)`);
         it.leave();
@@ -550,14 +578,14 @@
       }
       // What is in a node goes with it.
       for (const it of items) it.until = Math.min(it.until, it.in.until);
-      for (const it of items) if (it.bar) it.fill = { at: ctx.time(it.spec.progress.at), until: ctx.time(it.spec.progress.until) };
+      for (const it of items) if (it.bar) it.fill = { at: ctx.time(it.spec.progress.at), until: ctx.due(it.spec.progress.until, `the end of the progress of "${it.id}"`) };
 
       // ---- changes ----
       for (const spec of list(o.changes)) {
         const th = things.get(spec.on) || fail(`a change names nothing on the canvas: "${spec.on}"`);
         if (spec.at == null) fail(`the change on "${spec.on}" has no at`);
         if (spec.state && !STATES.includes(spec.state)) fail(`unknown state "${spec.state}" (${STATES.join(", ")})`);
-        const c = { at: ctx.time(spec.at), until: spec.until != null ? ctx.time(spec.until) : Infinity, spec };
+        const c = { at: ctx.due(spec.at, `the change on "${spec.on}"`), until: spec.until != null ? ctx.time(spec.until) : Infinity, spec };
         if (spec.cause) {
           // An arrow from the cause runs to the thing, which then changes.
           if (th.kind !== "node") fail(`"${th.id}" is no node, so it cannot have a cause`);
