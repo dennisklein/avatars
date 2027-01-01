@@ -88,7 +88,7 @@ The semantic tokens every theme sets:
 ## Themes
 
 A theme is `themes/<id>/theme.json` and `theme.tokens.json`. The library has
-two:
+five:
 
 - `midnight`, dark: slate surfaces, a teal accent, a sky-blue second accent.
 - `daylight`, light: a slate page with white cards and a deep teal accent.
@@ -98,6 +98,19 @@ two:
   terminal and code tokens that default to page colours. Its `accent-soft`
   is a deeper teal than its `accent`, so that kickers, chapter labels and
   chip text reach 4.5:1 on the light page.
+- `blueprint`, dark: white lines on drafting blue, a ruled page, square
+  corners, no shadows and a chalk yellow accent. For architecture and
+  infrastructure. Fonts: IBM Plex Sans and IBM Plex Mono.
+- `comic`, light: black ink on white paper, halftone dots, hard shadows, a
+  magenta accent and yellow caption boxes; terminals and code panels are
+  solid ink. For short clips and lively topics. Fonts: Bricolage Grotesque
+  and JetBrains Mono.
+- `dusk`, dark: a plum evening sky with a low orange light, a rose accent and
+  round shapes. For introductions and longer stories. Fonts: Nunito and
+  JetBrains Mono.
+
+The reference page "Themes, formats and icons" of the
+[site](https://dennisklein.github.io/avatars/) shows a scene in each.
 
 `theme.json` names the fonts and the contrast pairs:
 
@@ -130,16 +143,26 @@ the rules to paste when they differ.
 2. Set every semantic token in `theme.tokens.json`, including
    `font.mono-advance` for the monospace font. Prefer aliases of primitives
    (`{color.teal.600}`) to literals.
-3. Override component tokens only where a component does not sit where its
+   Primitives are open to a theme too: `blueprint` sets the radii to 0, `dusk`
+   makes them larger and `comic` replaces the shadows. Scenes are laid out for
+   Inter, whose lines are 1.21 em high. With a taller font, set
+   `font.line-height` to 1.21, or boxes of text grow into the captions.
+3. `glow.image` is the picture behind the scenes: CSS background layers over
+   `color.bg`. Its default is two soft glows in `glow.accent` and `glow.info`.
+   A theme can draw its own with gradients or an SVG in a `data:` URL, as
+   `blueprint`, `comic` and `dusk` do. Keep it calm and near `color.bg`,
+   because `check` measures contrast against `color.bg` alone: view the small
+   text on its brightest and darkest places.
+4. Override component tokens only where a component does not sit where its
    default implies: a light theme with dark terminals overrides the
    `window.*`, `terminal.*` and `code.*` colours, as `daylight` does.
-4. List the fonts. A font package other than Inter and JetBrains Mono must be
+5. List the fonts. A font package that the library does not install must be
    installed where the package resolves it (an npm dependency of the library,
    or of the project when npm installs it at the top of `node_modules`).
-5. List contrast pairs for every text colour on every background it sits
+6. List contrast pairs for every text colour on every background it sits
    on, including component pairs such as `terminal.text` on `window.bg`:
    4.5 for text, 3 for large headings.
-6. Check it:
+7. Check it:
 
    ```bash
    node cli/avatars.mjs validate

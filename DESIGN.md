@@ -58,7 +58,7 @@ and runtime contracts. The guides in `docs/` explain how to use them.
 core/                    runtime of every episode: browser scripts, core.css, tokens.json (component tokens)
   schemas/               JSON Schemas of every manifest
 tokens/                  primitive tokens: color, font, radius, shadow and motion .tokens.json
-themes/<id>/             theme.json and theme.tokens.json: midnight, daylight
+themes/<id>/             theme.json and theme.tokens.json: midnight, daylight, blueprint, comic, dusk
 formats/<id>/            format.json and format.tokens.json (format.css optional): landscape-1080p, portrait-1080x1920
 icons/<pack>/            one SVG per icon: core, tech
 scenes/<id>/             <id>.js, <id>.css, tokens.json, README.md; code/highlight/<lang>.js
@@ -726,8 +726,24 @@ Library themes:
   `intro.disclosure-color`, and `diagram.node-shadow`, `node-accent-bg`,
   `ghost-bg`, `group-fill` and `label-bg`.
 
-Both themes use Inter (400, 600, 700 800) and JetBrains Mono (400, 700) and
-set `font.mono-advance` 0.6.
+- `blueprint` (dark): white lines on drafting blue with a chalk yellow accent,
+  in IBM Plex Sans and IBM Plex Mono. It sets every `radius.*` but
+  `radius.circle` to 0 and `shadow.md` and `shadow.lg` to `shadow.none`, and
+  `glow.image` rules the page.
+- `comic` (light): black ink on white paper with a magenta accent and cyan as
+  the second accent, in Bricolage Grotesque and JetBrains Mono. `glow.image`
+  prints halftone dots from two corners, `shadow.md`, `shadow.lg` and
+  `window.shadow` are hard offsets, captions and window bars are yellow, and
+  terminals and code panels are dark, with the same kind of overrides as in
+  `daylight`.
+- `dusk` (dark): a plum evening sky with a rose accent and a periwinkle second
+  accent, in Nunito and JetBrains Mono. It sets larger `radius.*`, and
+  `glow.image` paints the last light above the horizon.
+
+`midnight` and `daylight` use Inter (400, 600, 700 800) and JetBrains Mono
+(400, 700). The sans fonts of the other themes have the same three weights
+(IBM Plex Sans ends at 700), and every theme sets `font.mono-advance` 0.6. A
+theme may override primitives too, as these do with radii and shadows.
 
 `formats/<id>/format.json` gives the canvas (`width`, `height`), the shot
 presets and the geometry the scenes need:

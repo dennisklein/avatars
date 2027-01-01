@@ -72,7 +72,7 @@ Check it with these, which take the place of the commands under "Verify":
 
 ```bash
 npx avatars validate                                   # manifests, and that every name in them exists
-npx avatars sheet sindy --look <name> -o renders/look.png  # a look or a part; --theme daylight for the other theme
+npx avatars sheet sindy --look <name> -o renders/look.png  # a look or a part; --theme daylight for another theme
 npx avatars check <episode>                            # an episode that uses the scene or the look: warnings, stills
 node "$AV/cli/tools/frame-diff.mjs" <episode>          # a scene or a part: the frames do not depend on the order
 npx avatars hash --all                                 # before and after: which episodes render again
@@ -238,7 +238,7 @@ and `theme.tokens.json`, which defines every semantic token:
 - `fonts`: `family`, `weight` (the CSS `font-weight` of the rule), `file`
   (its name under `vendor/fonts/`) and `src` (a module path resolved from
   this package, such as `@fontsource/inter/files/…`; a new family is a new
-  npm dependency). Episode pages declare exactly their theme's `@font-face`
+  npm dependency, named in `NOTICE`). Episode pages declare exactly their theme's `@font-face`
   rules, so changing a theme's fonts makes `check` fail on every page of that
   theme until its head is updated: a breaking change for projects.
 - `contrast`: `[foreground, background, minimum]` token pairs for every text

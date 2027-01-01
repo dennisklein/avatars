@@ -1,0 +1,88 @@
+{
+  "$description": "Blueprint: white lines on drafting blue, with a static ruled grid, square corners and no shadows; chalk yellow marks what matters.",
+  "color": {
+    "bg": { "$value": "#143c84", "$type": "color" },
+    "bg-alt": { "$value": "#113575", "$type": "color" },
+    "surface": { "$value": "#1b4896", "$type": "color" },
+    "surface-raised": { "$value": "#184290", "$type": "color" },
+    "surface-sunken": { "$value": "#0a2150", "$type": "color" },
+    "surface-bar": { "$value": "#10316d", "$type": "color" },
+    "border": { "$value": "#8fb3ee", "$type": "color" },
+    "border-subtle": { "$value": "#4c74bd", "$type": "color" },
+    "text": { "$value": "#e3ecfd", "$type": "color" },
+    "text-strong": { "$value": "{color.white}", "$type": "color" },
+    "text-muted": { "$value": "#c6d8f9", "$type": "color" },
+    "text-dim": { "$value": "#b6caf0", "$type": "color" },
+    "accent": { "$value": "#ffd24a", "$type": "color" },
+    "accent-strong": { "$value": "#d9a514", "$type": "color" },
+    "accent-soft": { "$value": "#ffdf7a", "$type": "color" },
+    "info": { "$value": "#6fd3f7", "$type": "color" },
+    "info-soft": { "$value": "#a1e5fc", "$type": "color" },
+    "ok": { "$value": "#74e8ae", "$type": "color" },
+    "warn": { "$value": "#ffab66", "$type": "color" },
+    "danger": { "$value": "#ff9a9a", "$type": "color" },
+    "on-accent": { "$value": "#0a2150", "$type": "color" },
+    "code-comment": { "$value": "#93aedf", "$type": "color" },
+    "code-keyword": { "$value": "#dcc5ff", "$type": "color" }
+  },
+  "font": {
+    "sans": { "$value": "\"IBM Plex Sans\", sans-serif", "$type": "fontFamily" },
+    "mono": { "$value": "\"IBM Plex Mono\", monospace", "$type": "fontFamily" },
+    "mono-advance": { "$value": 0.6, "$type": "number", "$description": "advance width of font.mono per character, in em" },
+    "line-height": { "$value": 1.21, "$type": "number", "$description": "Inter's, which the scenes are laid out for; the font's own is 1.3" }
+  },
+  "radius": {
+    "2xs": { "$value": "0px", "$type": "dimension" },
+    "xs": { "$value": "0px", "$type": "dimension" },
+    "sm": { "$value": "0px", "$type": "dimension" },
+    "md": { "$value": "0px", "$type": "dimension" },
+    "lg": { "$value": "0px", "$type": "dimension" },
+    "xl": { "$value": "0px", "$type": "dimension" },
+    "2xl": { "$value": "0px", "$type": "dimension" },
+    "3xl": { "$value": "0px", "$type": "dimension" },
+    "4xl": { "$value": "0px", "$type": "dimension" },
+    "5xl": { "$value": "0px", "$type": "dimension" },
+    "pill": { "$value": "0px", "$type": "dimension" }
+  },
+  "shadow": {
+    "md": { "$value": "{shadow.none}", "$type": "shadow" },
+    "lg": { "$value": "{shadow.none}", "$type": "shadow" }
+  },
+  "glow": {
+    "image": { "$value": "linear-gradient(var(--av-grid-line) 2px, transparent 2px) 0 0 / 160px 160px, linear-gradient(90deg, var(--av-grid-line) 2px, transparent 2px) 0 0 / 160px 160px, linear-gradient(var(--av-grid-line) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, var(--av-grid-line) 1px, transparent 1px) 0 0 / 32px 32px, radial-gradient(circle at 72% 45%, var(--av-glow-accent) 0%, var(--av-glow-fade) 60%), radial-gradient(circle at 12% 90%, var(--av-glow-info) 0%, var(--av-glow-fade) 50%)", "$description": "drafting paper: a line every 32 px, a stronger one every 160 px" },
+    "accent": { "$value": "#4f8ae6", "$type": "color", "$extensions": { "avatars": { "alpha": 0.24 } } },
+    "info": { "$value": "#0a2150", "$type": "color", "$extensions": { "avatars": { "alpha": 0.45 } } }
+  },
+  "grid": {
+    "line": { "$value": "{color.border}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.13 } } },
+    "opacity": { "$value": 0, "$type": "number", "$description": "glow.image rules the page" }
+  },
+  "presenter": {
+    "backdrop-inner": { "$value": "#5c93ea", "$type": "color" },
+    "backdrop-outer": { "$value": "#1c4b9c", "$type": "color" }
+  },
+  "headline": {
+    "weight": { "$value": "{font.weight.semibold}", "$type": "fontWeight" }
+  },
+  "slide-title": {
+    "weight": { "$value": "{font.weight.semibold}", "$type": "fontWeight" }
+  },
+  "caption": {
+    "bg": { "$value": "{color.surface-sunken}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.92 } } },
+    "border": { "$value": "{color.border}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.5 } } },
+    "text": { "$value": "{color.text}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.62 } }, "$description": "words not yet spoken" }
+  },
+  "canvas": {
+    "item-bg": { "$value": "#245099", "$type": "color" }
+  },
+  "diagram": {
+    "node-accent-bg": { "$value": "#2a5096", "$type": "color" }
+  },
+  "board": {
+    "accent": { "$value": "#1f55b5", "$type": "color" },
+    "mark": { "$value": "#c2410c", "$type": "color" }
+  },
+  "quiz": {
+    "key-bg": { "$value": "#2d5cb0", "$type": "color" }
+  }
+}

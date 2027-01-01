@@ -1,0 +1,119 @@
+{
+  "$description": "Comic: black ink on white paper in the four colours of print. Halftone dots, hard shadows, magenta accents, cyan for the second accent and yellow caption boxes; terminals and code panels are solid ink.",
+  "color": {
+    "bg": { "$value": "{color.white}", "$type": "color" },
+    "bg-alt": { "$value": "#eef8fd", "$type": "color" },
+    "surface": { "$value": "{color.white}", "$type": "color" },
+    "surface-raised": { "$value": "{color.white}", "$type": "color" },
+    "surface-sunken": { "$value": "#17141c", "$type": "color", "$description": "terminals and code panels, which are solid ink" },
+    "surface-bar": { "$value": "#ffe14a", "$type": "color" },
+    "border": { "$value": "#17141c", "$type": "color" },
+    "border-subtle": { "$value": "#c9c5cf", "$type": "color" },
+    "text": { "$value": "#2b2732", "$type": "color" },
+    "text-strong": { "$value": "#17141c", "$type": "color" },
+    "text-muted": { "$value": "#534e5c", "$type": "color" },
+    "text-dim": { "$value": "#cdc8d6", "$type": "color", "$description": "terminal output, on surface-sunken" },
+    "accent": { "$value": "#e6007e", "$type": "color" },
+    "accent-strong": { "$value": "#a8005c", "$type": "color" },
+    "accent-soft": { "$value": "#bd0067", "$type": "color", "$description": "the accent for text and thin lines on the page, so darker than accent" },
+    "info": { "$value": "#0093d6", "$type": "color" },
+    "info-soft": { "$value": "#00669a", "$type": "color" },
+    "ok": { "$value": "#00804f", "$type": "color" },
+    "warn": { "$value": "#c2650a", "$type": "color" },
+    "danger": { "$value": "#d9281c", "$type": "color" },
+    "on-accent": { "$value": "{color.white}", "$type": "color" },
+    "code-comment": { "$value": "#a59fb1", "$type": "color", "$description": "on surface-sunken" },
+    "code-keyword": { "$value": "#ff8cc6", "$type": "color", "$description": "on surface-sunken" }
+  },
+  "font": {
+    "sans": { "$value": "\"Bricolage Grotesque\", sans-serif", "$type": "fontFamily" },
+    "mono": { "$value": "{font.family.jetbrains-mono}", "$type": "fontFamily" },
+    "mono-advance": { "$value": 0.6, "$type": "number", "$description": "advance width of font.mono per character, in em" }
+  },
+  "shadow": {
+    "md": { "$value": "7px 7px 0 #17141c", "$type": "color" },
+    "lg": { "$value": "12px 12px 0 #17141c", "$type": "color" }
+  },
+  "glow": {
+    "image": { "$value": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3CradialGradient id='d'%3E%3Cstop stop-opacity='.5'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cpattern id='p' width='24' height='24' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='12' cy='12' r='18' fill='url(%23d)'/%3E%3C/pattern%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='900' cy='0' r='990'%3E%3Cstop stop-opacity='.7'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeComponentTransfer result='a'%3E%3CfeFuncA type='linear' slope='24' intercept='-12.4'/%3E%3C/feComponentTransfer%3E%3CfeFlood flood-color='%23ffeb85'/%3E%3CfeComposite in2='a' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23f)'%3E%3Crect width='900' height='900' fill='url(%23p)'/%3E%3Crect width='900' height='900' fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E\") right top no-repeat, url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3CradialGradient id='d'%3E%3Cstop stop-opacity='.5'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cpattern id='p' width='24' height='24' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='12' cy='12' r='18' fill='url(%23d)'/%3E%3C/pattern%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='0' cy='560' r='610'%3E%3Cstop stop-opacity='.7'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeComponentTransfer result='a'%3E%3CfeFuncA type='linear' slope='24' intercept='-12.4'/%3E%3C/feComponentTransfer%3E%3CfeFlood flood-color='%23bfeafb'/%3E%3CfeComposite in2='a' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23f)'%3E%3Crect width='560' height='560' fill='url(%23p)'/%3E%3Crect width='560' height='560' fill='url(%23g)'/%3E%3C/g%3E%3C/svg%3E\") left bottom no-repeat", "$description": "halftone dots that fade from two corners: yellow from the top right, cyan from the bottom left" }
+  },
+  "grid": {
+    "opacity": { "$value": 0, "$type": "number", "$description": "glow.image prints the page" }
+  },
+  "presenter": {
+    "backdrop-inner": { "$value": "#fff6c2", "$type": "color" },
+    "backdrop-outer": { "$value": "#ffe14a", "$type": "color" },
+    "ring": { "$value": "{color.border}", "$type": "color" },
+    "ring-inset": { "$value": "{color.white}", "$type": "color" }
+  },
+  "caption": {
+    "bg": { "$value": "#ffe14a", "$type": "color" },
+    "border": { "$value": "{color.border}", "$type": "color" },
+    "text": { "$value": "#17141c", "$type": "color", "$extensions": { "avatars": { "alpha": 0.66 } }, "$description": "words not yet spoken" }
+  },
+  "window": {
+    "title-color": { "$value": "{color.text-strong}", "$type": "color" },
+    "bar-border": { "$value": "{color.border}", "$type": "color" },
+    "shadow": { "$value": "12px 12px 0 #35b6ea", "$type": "shadow" }
+  },
+  "chat": {
+    "bar-bg": { "$value": "{color.surface-bar}", "$type": "color" },
+    "bar-color": { "$value": "{color.text-strong}", "$type": "color" }
+  },
+  "diagram": {
+    "node-accent-bg": { "$value": "#ffeaf5", "$type": "color" },
+    "edge": { "$value": "{color.border}", "$type": "color" }
+  },
+  "canvas": {
+    "edge": { "$value": "{color.border}", "$type": "color" },
+    "item-bg": { "$value": "{color.white}", "$type": "color" },
+    "place-bg": { "$value": "{color.white}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.8 } } },
+    "dot": { "$value": "{color.border}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.2 } } }
+  },
+  "terminal": {
+    "text": { "$value": "#f6f3fa", "$type": "color" },
+    "prompt": { "$value": "#ffe14a", "$type": "color" },
+    "cursor": { "$value": "#ffe14a", "$type": "color" },
+    "mark-bg": { "$value": "#ffe14a", "$type": "color" },
+    "mark-color": { "$value": "#17141c", "$type": "color" },
+    "ff-bg": { "$value": "{color.white}", "$type": "color" },
+    "ff-color": { "$value": "{color.info-soft}", "$type": "color" }
+  },
+  "code": {
+    "text": { "$value": "#f6f3fa", "$type": "color" },
+    "key": { "$value": "#ffe14a", "$type": "color" },
+    "string": { "$value": "#7fd8fa", "$type": "color" },
+    "punct": { "$value": "#b8b2c4", "$type": "color" },
+    "hl-bg": { "$value": "#ffe14a", "$type": "color", "$extensions": { "avatars": { "alpha": 0.2 } } },
+    "hl-bar": { "$value": "#ffe14a", "$type": "color" }
+  },
+  "browser": {
+    "address-bg": { "$value": "{color.white}", "$type": "color" },
+    "address-color": { "$value": "{color.text}", "$type": "color" }
+  },
+  "intro": {
+    "disclosure-color": { "$value": "{color.text-muted}", "$type": "color" }
+  },
+  "slide": {
+    "bullet-bg": { "$value": "{color.white}", "$type": "color" }
+  },
+  "quiz": {
+    "key-bg": { "$value": "#ffe14a", "$type": "color" },
+    "track": { "$value": "{color.border-subtle}", "$type": "color" },
+    "right-bg": { "$value": "#d3f0e3", "$type": "color" }
+  },
+  "chart": {
+    "grid": { "$value": "{color.border-subtle}", "$type": "color" }
+  },
+  "diff": {
+    "add": { "$value": "#57d9a3", "$type": "color" },
+    "add-bg": { "$value": "#57d9a3", "$type": "color", "$extensions": { "avatars": { "alpha": 0.22 } } },
+    "del": { "$value": "#ff8f85", "$type": "color" },
+    "del-bg": { "$value": "#ff8f85", "$type": "color", "$extensions": { "avatars": { "alpha": 0.22 } } }
+  },
+  "board": {
+    "ink": { "$value": "{color.border}", "$type": "color" },
+    "accent": { "$value": "{color.accent-soft}", "$type": "color" },
+    "mark": { "$value": "#0077b6", "$type": "color" }
+  }
+}
