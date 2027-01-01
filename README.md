@@ -152,7 +152,7 @@ the library). A project enables them for everyone with this
 {
   "extraKnownMarketplaces": {
     "avatars": {
-      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.0" }
+      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.1" }
     }
   },
   "enabledPlugins": {

@@ -301,7 +301,7 @@ up:
   with:
     node-version: 22
 - run: npm ci
-- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
+- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.1
   with:
     project: .
 ```
@@ -376,7 +376,7 @@ tag as its `package.json`:
 {
   "extraKnownMarketplaces": {
     "avatars": {
-      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.0" }
+      "source": { "source": "github", "repo": "dennisklein/avatars", "ref": "v0.2.1" }
     }
   },
   "enabledPlugins": {
