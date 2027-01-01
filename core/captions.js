@@ -13,11 +13,35 @@
   const LETTERS = /^\W*(\p{L}\.){2,}$|^\W*(etc|inc|ltd|al)\.$/iu;
   const ends = (word, next) => /[.!?;:]["')\]”’]*$/.test(word) && !(next && (BEFORE.test(word) ? !/^no\./i.test(word) || /^\d/.test(next) : LETTERS.test(word) && !/^\W*\p{Lu}/u.test(next)));
 
+  // Cut a phrase into parts of about equal length, each with at most max words.
+  // A cut moves by a word or two where it would part an article or "that" from
+  // what follows; where no such cut leaves parts that fit, one more part does.
+  const LEADS = /^["'(\[“‘]*(a|an|the|that)$/i;
+  function partsOf(words, max) {
+    const least = Math.ceil(words.length / max);
+    const cut = (n, strict) => {
+      const cuts = [0];
+      for (let i = 1; i < n; i++) {
+        const even = Math.round((i * words.length) / n);
+        const at = (strict ? [0, -1, 1, -2, 2] : [0]).map((d) => even + d).find((k) => {
+          const size = k - cuts[i - 1];
+          const rest = words.length - k;
+          return !strict || (!LEADS.test(words[k - 1].text) && size >= 2 && size <= max && rest >= 2 * (n - i) && rest <= max * (n - i));
+        });
+        if (at == null) return null;
+        cuts.push(at);
+      }
+      return cuts.map((k, i) => words.slice(k, cuts[i + 1]));
+    };
+    return least < 2 ? [words] : cut(least, true) || cut(least + 1, true) || cut(least, false);
+  }
+
   // Split spoken lines into caption phrases (shared by on-screen captions and
   // the WebVTT export, so both show the same cues). A phrase ends with a
   // sentence or at a comma; one longer than opts.maxWords is split into parts of
-  // about equal length. A comma ends a phrase only after opts.commaMin words, and
-  // a single word after a comma stays with what is before it, if there is room.
+  // about equal length (partsOf). A comma ends a phrase only after opts.commaMin
+  // words, and a single word after a comma stays with what is before it, if
+  // there is room.
   function phrasesOf(said, opts) {
     opts = opts || {};
     const maxWords = opts.maxWords || 7;
@@ -35,9 +59,8 @@
         if (parts[i].length === 1 && /,$/.test(before[before.length - 1].text) && before.length < maxWords) before.push(...parts.splice(i, 1)[0]);
       }
       for (const words of parts) {
-        const n = Math.ceil(words.length / maxWords);
-        for (let i = 0; i < n; i++) {
-          const cut = words.slice(Math.round((i * words.length) / n), Math.round(((i + 1) * words.length) / n));
+        if (!words.length) continue;
+        for (const cut of partsOf(words, maxWords)) {
           phrases.push({ words: cut, start: cut[0].t0 - 0.08, end: cut[cut.length - 1].t1 + 0.35 });
         }
       }
