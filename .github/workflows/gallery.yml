@@ -6,7 +6,8 @@
 # whose source must be set to GitHub Actions. The demo is voiced with the
 # voice model from the Actions cache; the videos live in a render store kept
 # in the Actions cache, so a run renders only the videos whose episode,
-# narration, theme or library code changed. Caches cannot be overwritten, so a
+# narration, theme or library code changed. Two themes get videos and the
+# others stills, because all videos in one theme take about 25 minutes. Caches cannot be overwritten, so a
 # run that changes the store saves it under a new key, and the next run
 # restores the newest one.
 
@@ -114,7 +115,7 @@ jobs:
         run: |
           mkdir -p "$STORE"
           find "$STORE" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort > "$RUNNER_TEMP/store-before.txt"
-          node site/build.mjs --out site/out --videos --store "$STORE"
+          node site/build.mjs --out site/out --videos --video-themes midnight,daylight --store "$STORE"
 
       # After a failed run the store keeps what was rendered before the
       # failure, so a retry reuses it.
