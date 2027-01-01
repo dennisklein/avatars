@@ -1205,7 +1205,7 @@ without one.
 | `hash ID…` | the render hash, printed as `<id>-<hash>` |
 | `ci ID… --store DIR [--used FILE]` | voice and publish into the store on a miss, then copy from it |
 | `validate` | every manifest of the package (with `examples/demo`) and the project: its JSON Schema, and that the names in it exist |
-| `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, demo videos |
+| `gallery --out DIR [--theme T] [--videos [--video-themes T,T] [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, demo videos |
 | `sheet AVATAR [--look L] [--mode expr\|visemes\|gaze\|big] [--theme T] -o PNG` | one avatar sheet |
 
 `--all` instead of ids selects every episode that has the file the command
@@ -1358,7 +1358,8 @@ every voiced demo episode in every theme
 (`DIR/episodes/<theme>/<episode>/<episode>.webm`, `.jpg` and `.vtt`, as
 `publish` writes them), shown in a player with its chapters, and
 `DIR/live/<avatar>.webm`, the `sample` text of each avatar's voice.json; an
-episode that is not voiced gets a note instead. `--store DIR` keeps the demo
+episode that is not voiced gets a note instead. `--video-themes T,T` makes the
+videos in these themes only; the other themes keep their stills. `--store DIR` keeps the demo
 videos in DIR, one entry `gallery-<theme>-<episode>-<hash>/` per render, where
 the hash covers the render hash of the themed episode and its narration files:
 a run publishes only what the store lacks, and a run that made every video
@@ -1400,7 +1401,8 @@ schemas and `avatars help`, so a scene, avatar, part, theme or icon needs no pag
 of its own. Every page is also a Markdown file beside its HTML file, and
 `llms.txt` lists them. A link to a file or heading that does not exist fails
 the build. `--videos --store DIR` adds the videos of the gallery and of
-`site/videos/`; `site/README.md` has the details.
+`site/videos/`, and `--video-themes` limits the gallery's as above;
+`site/README.md` has the details.
 
 ## Integrations
 

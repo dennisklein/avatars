@@ -5,7 +5,8 @@
 // sheets (moods, mouth shapes and gestures) and a script that draws them live; if the
 // package has a demo project (examples/demo), it adds a still per scene and
 // contact sheets of each demo episode in every theme and, with --videos, the
-// published video of each voiced demo episode in every theme.
+// published video of each voiced demo episode in every theme, or only in
+// those that --video-themes names.
 //
 //   DIR/index.html                                             the page (gallery-page.mjs)
 //   DIR/gallery.json                                           what it shows, as data
@@ -70,6 +71,9 @@ export function avatarLooks(project) {
   }
   return out;
 }
+
+// The value of --video-themes: names with commas between them.
+export const themeNames = (list) => (list ? list.split(",").map((t) => t.trim()).filter(Boolean) : undefined);
 
 // Every theme of the package and of a project's library.
 function themeIds(project) {
@@ -317,6 +321,8 @@ function iconPacks(project) {
 // The gallery of the library: writes the media into `out` and returns the
 // model of the page with the failures and notes of the run.
 export async function galleryMedia(project, out, opts = {}) {
+  const unknown = (opts.videoThemes || []).filter((t) => !themeIds(project).includes(t));
+  if (unknown.length) throw new Error(`no theme ${unknown.join(", ")} for the videos; there are ${themeIds(project).join(", ")}`);
   const outDir = path.resolve(out);
   mkdirSync(outDir, { recursive: true });
   clearOutput(outDir);
@@ -387,12 +393,13 @@ export async function galleryMedia(project, out, opts = {}) {
       let complete = !unvoiced.length;
       model.episodes = ids.map((id) => ({ id, title: id, themes: {} }));
       const demoThemes = themeIds(demo);
+      const videoThemes = opts.videoThemes || demoThemes;
       const jobs = demoThemes.flatMap((t) => model.episodes.map((ep) => ({ t, ep })));
       await pool(opts.videos ? 1 : JOBS, jobs, async ({ t, ep }) => {
         const { id } = ep;
         const rel = `episodes/${t}/${id}`;
         try {
-          const got = await themedEpisode(demo, id, t, path.join(outDir, rel), { videos: opts.videos && !unvoiced.includes(id), store });
+          const got = await themedEpisode(demo, id, t, path.join(outDir, rel), { videos: opts.videos && videoThemes.includes(t) && !unvoiced.includes(id), store });
           stills += got.scenes.length + got.sheets.length;
           console.log(`stills: ${id} in ${t}`);
           ep.title = got.title;

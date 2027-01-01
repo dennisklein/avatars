@@ -12,7 +12,7 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { markProblems } from "../cli/lib/capture.mjs";
 import { fontFaceProblems } from "../cli/lib/check.mjs";
-import { clearOutput, pruneStore } from "../cli/lib/gallery.mjs";
+import { clearOutput, galleryMedia, pruneStore } from "../cli/lib/gallery.mjs";
 import { loadProject, resolveEpisode } from "../cli/lib/project.mjs";
 import { posterOf, webVtt } from "../cli/lib/publish.mjs";
 import { titleOf } from "../cli/lib/templates.mjs";
@@ -33,6 +33,7 @@ describe("exit codes", () => {
       [["hash", "tour", "--all", "--project", DEMO], "avatars: pass episode ids or --all, not both"],
       [["ci", "--all", "--project", DEMO], "avatars: ci needs --store DIR"],
       [["gallery", "--out", "x", "--store", "s"], "avatars: gallery --store needs --videos"],
+      [["gallery", "--out", "x", "--video-themes", "midnight"], "avatars: gallery --video-themes needs --videos"],
       [["sheet", "sindy"], "avatars: sheet AVATAR [--look L] [--mode M] [--theme T] -o PNG"],
       [["sheet", "sindy", "--mode", "side", "-o", "x.png"], "avatars: --mode is one of expr, visemes, gaze, gestures, big"],
       [["new", "thing", "x"], "avatars: new project DIR, or new episode ID"],
@@ -189,6 +190,12 @@ describe("gallery housekeeping", () => {
     for (const f of [...own, "episodes/midnight/tour/notes.txt"]) touch(root, f);
     assert.throws(() => clearOutput(root), /episodes holds files avatars gallery did not write \(episodes\/midnight\/tour\/notes\.txt\)/);
     for (const f of own) assert.ok(existsSync(path.join(root, f)), `${f} is kept`);
+  });
+
+  test("the gallery refuses videos in a theme that does not exist, before it writes", async (t) => {
+    const out = path.join(tempDir(t), "gallery");
+    await assert.rejects(galleryMedia(null, out, { videos: true, videoThemes: ["midnight", "noon"] }), /^Error: no theme noon for the videos; there are .*midnight/);
+    assert.ok(!existsSync(out));
   });
 
   test("the store loses the gallery entries a run did not use, and nothing else", (t) => {

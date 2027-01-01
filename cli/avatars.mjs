@@ -16,7 +16,7 @@ import { capture } from "./lib/capture.mjs";
 import { checkEpisode } from "./lib/check.mjs";
 import { ciEpisode } from "./lib/ci.mjs";
 import { writeFixtureVoice } from "./lib/fixture-voice.mjs";
-import { DEMO, buildGallery } from "./lib/gallery.mjs";
+import { DEMO, buildGallery, themeNames } from "./lib/gallery.mjs";
 import { renderHash } from "./lib/hash.mjs";
 import { prepareMusic } from "./lib/music.mjs";
 import { episodeIds, findProjectRoot, isFile, loadProject, readJson, resolveEpisode } from "./lib/project.mjs";
@@ -53,7 +53,7 @@ const USAGE = `usage: avatars <command> [options] [--project DIR]
   ci ID... --store DIR [--used FILE]   render on a cache miss, then publish
   validate                             every manifest: its schema, and that the
                                        names in it exist
-  gallery --out DIR [--theme T] [--videos [--store DIR]]
+  gallery --out DIR [--theme T] [--videos [--video-themes T,T] [--store DIR]]
                                        avatar sheets, demo contact sheets and videos
   sheet AVATAR [--look L] [--mode expr|visemes|gaze|gestures|big] [--theme T] -o PNG
                                        one avatar sheet
@@ -75,6 +75,7 @@ function parse(argv) {
         draft: { type: "boolean" },
         force: { type: "boolean" },
         videos: { type: "boolean" },
+        "video-themes": { type: "string" },
         flagged: { type: "boolean" },
         static: { type: "string" },
         data: { type: "string" },
@@ -226,7 +227,8 @@ async function main(argv) {
       const out = opt.out || opt.output;
       if (targets.length || !out) throw new UsageError("gallery --out DIR");
       if (opt.store && !opt.videos) throw new UsageError("gallery --store needs --videos");
-      const { failures } = await buildGallery(projectOf(opt, false), out, { theme: opt.theme, videos: opt.videos, store: opt.store });
+      if (opt["video-themes"] && !opt.videos) throw new UsageError("gallery --video-themes needs --videos");
+      const { failures } = await buildGallery(projectOf(opt, false), out, { theme: opt.theme, videos: opt.videos, videoThemes: themeNames(opt["video-themes"]), store: opt.store });
       return failures.length ? 1 : 0;
     }
   }
