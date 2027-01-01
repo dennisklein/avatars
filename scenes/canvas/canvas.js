@@ -194,24 +194,50 @@
       return `M${r2(a.x)},${r2(y0)} C${r2(a.x)},${r2(m)} ${r2(b.x)},${r2(m)} ${r2(b.x)},${r2(y1)}`;
     };
     const wires = svg("svg", { class: "cv-wires", width: 1, height: 1 });
+    // The first len px of a route, which is one straight or cubic segment.
+    function cutAt(d, len) {
+      const n = d.match(/-?[\d.]+/g).map(Number);
+      let pts = [];
+      for (let i = 0; i < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+      const head = (k) => {
+        const left = [pts[0]];
+        for (let row = pts; row.length > 1; ) {
+          row = row.slice(1).map((p, i) => [mix(row[i][0], p[0], k), mix(row[i][1], p[1], k)]);
+          left.push(row[0]);
+        }
+        const [a, ...rest] = left.map((p) => `${r2(p[0])},${r2(p[1])}`);
+        return `M${a} ${pts.length > 2 ? "C" : "L"}${rest.join(" ")}`;
+      };
+      let [lo, hi] = [0, 1];
+      for (let i = 0; i < 16; i++) {
+        const k = (lo + hi) / 2;
+        if (svg("path", { d: head(k) }).getTotalLength() < len) lo = k;
+        else hi = k;
+      }
+      return head(lo);
+    }
     // A line that draws itself with a head at its end: draw(k), k in 0..1.
     // Dashed lines fade in, because their dashes cannot also hide the rest.
+    // With a head, the stroke ends inside it, so its round cap does not blunt
+    // the tip; `path` is the whole way, for what runs along the line.
     function line(cls, d, dashed, arrow) {
-      const path = svg("path", { class: "cv-line", d });
-      const g = svg("g", { class: cls }, [path]);
-      wires.append(g);
+      const path = svg("path", { d });
       const L = path.getTotalLength();
       const p = path.getPointAtLength(L);
       const q = path.getPointAtLength(Math.max(0, L - 2));
       const head = arrow === "none" ? null : svg("path", { class: "cv-arrow", d: "M2,0 L-15,-9 L-15,9 Z", transform: `translate(${r2(p.x)} ${r2(p.y)}) rotate(${r2((Math.atan2(p.y - q.y, p.x - q.x) * 180) / Math.PI)})` });
+      const shaft = svg("path", { class: "cv-line", d: head ? cutAt(d, Math.max(0, L - 10)) : d });
+      const g = svg("g", { class: cls }, [shaft]);
+      wires.append(g);
       if (head) g.append(head);
-      if (!dashed) path.setAttribute("stroke-dasharray", `${r2(L)} ${r2(L + 40)}`);
+      if (!dashed) shaft.setAttribute("stroke-dasharray", `${r2(L)} ${r2(L + 40)}`);
       return {
         g,
         path,
+        shaft,
         L,
         draw(k) {
-          path.setAttribute(dashed ? "opacity" : "stroke-dashoffset", dashed ? r4(k) : r2((L + 20) * (1 - k)));
+          shaft.setAttribute(dashed ? "opacity" : "stroke-dashoffset", dashed ? r4(k) : r2((L + 20) * (1 - k)));
           if (head) head.setAttribute("opacity", r4(clamp(k * 8 - 7, 0, 1)));
         },
       };
@@ -607,7 +633,7 @@
           if (c.spec.state === "off") return;
           if (th.kind === "edge") {
             const head = th.line.g.querySelector(".cv-arrow");
-            c.tint = svg("g", { class: `cv-state-${c.spec.state}` }, [svg("path", { class: "cv-line", d: th.d }), head && svg("path", { class: "cv-arrow", d: head.getAttribute("d"), transform: head.getAttribute("transform") })]);
+            c.tint = svg("g", { class: `cv-state-${c.spec.state}` }, [svg("path", { class: "cv-line", d: th.line.shaft.getAttribute("d") }), head && svg("path", { class: "cv-arrow", d: head.getAttribute("d"), transform: head.getAttribute("transform") })]);
             th.line.g.append(c.tint);
           } else {
             c.tint = h("div", { class: `cv-tint cv-state-${c.spec.state}` });
