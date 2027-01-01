@@ -1,6 +1,6 @@
 {
   "name": "@dennisklein/avatars",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Instructor avatars, scenes and a design system for deterministic motion-graphics tutorial videos rendered with HyperFrames",
   "license": "Apache-2.0",
   "author": "Dennis Klein <d.klein@gsi.de>",

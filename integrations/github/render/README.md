@@ -7,7 +7,7 @@ a run renders only what changed. It writes the published files into the
 build such as the [Hugo shortcode](../../hugo/README.md).
 
 ```yaml
-- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
+- uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.1
   with:
     project: docs
 ```
@@ -129,7 +129,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Render the episode
-        uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
+        uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.1
         with:
           project: docs
           episodes: ${{ matrix.episode }}
@@ -206,7 +206,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Render episodes
-        uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.0
+        uses: dennisklein/avatars/integrations/github/render@<commit> # v0.2.1
         with:
           project: docs
 
@@ -242,5 +242,5 @@ action. This prints it; for an annotated tag, take the dereferenced `^{}`
 line:
 
 ```bash
-git ls-remote https://github.com/dennisklein/avatars 'refs/tags/v0.2.0*'
+git ls-remote https://github.com/dennisklein/avatars 'refs/tags/v0.2.1*'
 ```
