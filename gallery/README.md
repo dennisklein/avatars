@@ -59,6 +59,10 @@ node cli/avatars.mjs voice --all --project examples/demo
 node cli/avatars.mjs gallery --out gallery/out --videos --store .gallery-store
 ```
 
+`--video-themes midnight,daylight` makes the videos in these themes only. The
+other themes keep their stills and contact sheets. The workflow below uses it,
+because every further theme adds the render time of all demo episodes.
+
 Each video takes minutes to render. `--store DIR` keeps them in a directory
 with one entry per theme, episode and render (`gallery-<theme>-<episode>-<hash>/`),
 whose hash covers the render hash of the themed episode and its narration:

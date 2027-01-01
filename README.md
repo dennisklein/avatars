@@ -83,7 +83,7 @@ render it in CI.
 | --- | --- | --- |
 | Episode | `script.json` (the narration, one line per beat) and `index.html` (a chain of scene calls) | [authoring](docs/authoring.md) |
 | Scene | a builder method that lays out one part of an episode: `intro`, `talk`, `slide`, `diagram`, `code`, `terminal`, `canvas`, `effect`, `browser`, `sequence`, `diff`, `quiz`, `board`, `chart`, `compare`, `gallery`, `chat`, `dialog`, `outro` | [authoring](docs/authoring.md) |
-| Token, theme, format | named design values in tiers; a theme (`midnight`, `daylight`) sets the semantic ones, a format the canvas and layout | [design system](docs/design-system.md) |
+| Token, theme, format | named design values in tiers; a theme (`midnight`, `daylight`, `blueprint`, `comic`, `dusk`) sets the semantic ones, a format the canvas and layout | [design system](docs/design-system.md) |
 | Brand | a project's name, wordmark, marks, links and token overrides | [design system](docs/design-system.md) |
 | Avatar, look, part | an instructor drawn from parts on a base, dressed in looks | [avatars](docs/avatars.md) |
 | Performer, pose | narration timings, moods, gaze and gestures turned into numbers per frame | [avatars](docs/avatars.md) |
@@ -118,7 +118,7 @@ describes each command.
 ```text
 core/            runtime of every episode, component tokens, JSON Schemas
 tokens/          primitive tokens
-themes/          midnight, daylight
+themes/          midnight, daylight, blueprint, comic, dusk
 formats/         landscape-1080p, portrait-1080x1920
 icons/           icon packs core and tech
 scenes/          intro, talk, slide, diagram, code, terminal, canvas, effect,

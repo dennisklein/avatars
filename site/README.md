@@ -8,6 +8,7 @@ the reference and the pages for coding agents. It is generated, not committed;
 npm run site                                            # site/out/index.html, no videos
 node site/build.mjs --out site/out --reuse              # keep the gallery media of the last run
 node site/build.mjs --out site/out --videos --store .gallery-store   # with the voiced videos
+node site/build.mjs --out site/out --videos --store .gallery-store --video-themes midnight,daylight   # the demo videos in two themes, as gallery.yml does
 ```
 
 Open `site/out/index.html` in a browser; the site needs no server.

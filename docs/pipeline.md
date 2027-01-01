@@ -82,7 +82,7 @@ for failures and 2 for usage errors, and `npx avatars help` prints the usage.
 | `hash ID…` | prints `<id>-<hash>`, the render hash |
 | `ci ID… --store DIR [--used FILE]` | renders what the store lacks, then publishes from the store |
 | `validate` | checks every manifest of the package and the project: its schema, and that the scenes, looks, parts, packs, presets and tokens it names exist; warns about names without effect, such as a typing error in a palette role |
-| `gallery --out DIR [--theme T] [--videos [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, the demo videos ([gallery/README.md](../gallery/README.md)); replaces `DIR/avatars/`, `DIR/live/` and `DIR/episodes/`, and refuses to when they hold files it did not write |
+| `gallery --out DIR [--theme T] [--videos [--video-themes T,T] [--store DIR]]` | avatar sheets, demo contact sheets and, with `--videos`, the demo videos ([gallery/README.md](../gallery/README.md)); replaces `DIR/avatars/`, `DIR/live/` and `DIR/episodes/`, and refuses to when they hold files it did not write |
 | `sheet AVATAR [--look L] [--mode M] [--theme T] -o PNG` | one avatar sheet ([avatars.md](avatars.md)) |
 
 `voice`, `phonemes` and `fixture-voice` need only `script.json`; the others

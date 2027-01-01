@@ -52,6 +52,12 @@ describe("the site", () => {
     assert.deepEqual(missing, []);
   });
 
+  test("the token page has a column per theme for a primitive that a theme changes", () => {
+    const row = (name) => text("reference/tokens.md").split("\n").find((l) => l.startsWith(`| \`${name}\` |`)).split(" | ").length;
+    assert.equal(row("radius.xl"), 1 + dirs("themes").length);
+    assert.equal(row("color.teal.500"), 2);
+  });
+
   test("llms.txt lists the Markdown of every page with absolute links", () => {
     const llms = text("llms.txt");
     const listed = [...llms.matchAll(/\]\(https:\/\/example\.org\/avatars\/([^)]+\.md)\)/g)].map((m) => m[1]);

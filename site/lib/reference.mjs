@@ -25,7 +25,8 @@ const code = (s) => `\`${line(s).split("|").join("\\|")}\``;
 const codes = (list) => (list || []).map(code).join(", ") || "none";
 const table = (head, rows) => (rows.length ? `| ${head.join(" | ")} |\n| ${head.map(() => "---").join(" | ")} |\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n` : "None.\n");
 const swatch = (v) => (parseColor(v) ? `<span class="swatch" style="background:${esc(v)}"></span>` : "");
-const value = (v) => `${swatch(v)}${code(v)}`;
+// A picture in a token is too long for a table.
+const value = (v) => `${swatch(v)}${code(String(v).length > 200 ? `${String(v).slice(0, 60)}…` : v)}`;
 
 export const themeList = () => dirs("themes").map((id) => readJson(at("themes", id, "theme.json")));
 const tokensOf = (theme) => resolveEpisode(standInProject(null, PKG, { avatar: dirs("avatars")[0], theme }), ".").tokens;
@@ -66,14 +67,15 @@ function scenePages(themes, gallery) {
 
 // Avatars and parts ---------------------------------------------------------
 function avatarPages(themes) {
-  const fallback = themes[0].id;
+  // The theme that a project has until it selects one.
+  const shown = themes.find((t) => t.id === "midnight");
   return dirs("avatars").map((id) => {
     const dir = `avatars/${id}`;
     const a = readJson(at(dir, "avatar.json"));
     const looks = files(`${dir}/looks`, ".json").map((f) => readJson(at(dir, "looks", f))).sort((x, y) => (y.id === a.look) - (x.id === a.look));
     const voices = a.voice ? readJson(at(dir, a.voice)) : null;
     const bible = existsSync(at(dir, "CHARACTER.md")) ? text(`${dir}/CHARACTER.md`).replace(/^# .*\n/, "").replace(/^(#+) /gm, "#$1 ").trim() : "";
-    const host = resolveEpisode(standInProject(null, PKG, { avatar: id, theme: fallback }), ".").cast.host;
+    const host = resolveEpisode(standInProject(null, PKG, { avatar: id, theme: shown.id }), ".").cast.host;
     const presets = voices ? Object.entries(voices.presets).map(([name, p]) => [`${code(name)}${name === voices.default ? " (default)" : ""}`, code(p.engine || "kokoro"), p.mix ? Object.entries(p.mix).map(([v, w]) => `${code(v)} ${w}`).join(", ") : "", p.speed ?? 1, p.pitch ?? 0]) : [];
     return {
       path: `reference/avatars/${id}`,
@@ -100,7 +102,7 @@ ${table(["Look", "Title", "Wears"], looks.map((l) => [code(l.id), l.title || "",
 ${table(["Preset", "Engine", "Voice blend", "Speed", "Pitch"], presets)}
 ## Palette
 
-The colours of the default look in the ${themes[0].title} theme.
+The colours of the default look in the ${shown.title} theme.
 
 ${table(["Role", "Colour"], Object.entries(host.palette).sort().map(([r, v]) => [code(r), value(v)]))}
 ## Character
@@ -199,7 +201,8 @@ ${table(["Key", "Default"], Object.entries(v.temperament).map(([k, n]) => [code(
 
 // Design --------------------------------------------------------------------
 function tokensPage(themes) {
-  const semantic = new Set(files("tokens", ".tokens.json").flatMap((f) => [...flatten(readJson(at("tokens", f)), f).keys()]));
+  // Primitives that no theme changes need one column.
+  const shared = new Set(files("tokens", ".tokens.json").flatMap((f) => [...flatten(readJson(at("tokens", f)), f).keys()]).filter((n) => themes.every((t) => t.tokens[n] === themes[0].tokens[n])));
   const names = Object.keys(themes[0].tokens);
   const groups = (list) => Object.entries(Object.groupBy(list, (n) => n.split(".")[0]));
   const rows = (list) => table(["Token", ...themes.map((t) => t.title)], list.map((n) => [code(n), ...themes.map((t) => value(t.tokens[n]))]));
@@ -215,12 +218,12 @@ A token is a named design value. In CSS, \`color.accent\` is
 Set a token in \`tokens\` of \`avatars.json\`, \`brand.json\` or \`episode.json\`.
 [Design system](../docs/design-system.md) explains the levels.
 
-${groups(names.filter((n) => !semantic.has(n))).map(([g, l]) => `## ${g}\n\n${rows(l)}`).join("\n")}
+${groups(names.filter((n) => !shared.has(n))).map(([g, l]) => `## ${g}\n\n${rows(l)}`).join("\n")}
 ## Primitive values
 
 These tokens are the same in every theme. Themes refer to them.
 
-${table(["Token", "Value"], names.filter((n) => semantic.has(n)).map((n) => [code(n), value(themes[0].tokens[n])]))}`,
+${table(["Token", "Value"], names.filter((n) => shared.has(n)).map((n) => [code(n), value(themes[0].tokens[n])]))}`,
   };
 }
 

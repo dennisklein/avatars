@@ -1,0 +1,70 @@
+{
+  "$description": "Dusk: a plum evening sky with an orange horizon, a rose accent and a periwinkle second accent, round shapes and rounded type.",
+  "color": {
+    "bg": { "$value": "#241335", "$type": "color" },
+    "bg-alt": { "$value": "#2d1942", "$type": "color" },
+    "surface": { "$value": "#3a2352", "$type": "color" },
+    "surface-raised": { "$value": "#351f4c", "$type": "color" },
+    "surface-sunken": { "$value": "#170b24", "$type": "color" },
+    "surface-bar": { "$value": "#241436", "$type": "color" },
+    "border": { "$value": "#664680", "$type": "color" },
+    "border-subtle": { "$value": "#402a58", "$type": "color" },
+    "text": { "$value": "#f1e6f5", "$type": "color" },
+    "text-strong": { "$value": "#fffaf7", "$type": "color" },
+    "text-muted": { "$value": "#d2bedc", "$type": "color" },
+    "text-dim": { "$value": "#c3b0cf", "$type": "color" },
+    "accent": { "$value": "#ff7db4", "$type": "color" },
+    "accent-strong": { "$value": "#c4447f", "$type": "color" },
+    "accent-soft": { "$value": "#ffabd0", "$type": "color" },
+    "info": { "$value": "#8fa6ff", "$type": "color" },
+    "info-soft": { "$value": "#b3c2ff", "$type": "color" },
+    "ok": { "$value": "#67deae", "$type": "color" },
+    "warn": { "$value": "#ffc453", "$type": "color" },
+    "danger": { "$value": "#ff6a5a", "$type": "color" },
+    "on-accent": { "$value": "#2b0f2a", "$type": "color" },
+    "code-comment": { "$value": "#a893b6", "$type": "color" },
+    "code-keyword": { "$value": "#ffcf8f", "$type": "color" }
+  },
+  "font": {
+    "sans": { "$value": "\"Nunito\", sans-serif", "$type": "fontFamily" },
+    "mono": { "$value": "{font.family.jetbrains-mono}", "$type": "fontFamily" },
+    "mono-advance": { "$value": 0.6, "$type": "number", "$description": "advance width of font.mono per character, in em" },
+    "line-height": { "$value": 1.21, "$type": "number", "$description": "Inter's, which the scenes are laid out for; the font's own is 1.36" }
+  },
+  "radius": {
+    "sm": { "$value": "14px", "$type": "dimension" },
+    "md": { "$value": "16px", "$type": "dimension" },
+    "lg": { "$value": "18px", "$type": "dimension" },
+    "xl": { "$value": "22px", "$type": "dimension" },
+    "2xl": { "$value": "26px", "$type": "dimension" },
+    "3xl": { "$value": "28px", "$type": "dimension" },
+    "4xl": { "$value": "32px", "$type": "dimension" },
+    "5xl": { "$value": "36px", "$type": "dimension" }
+  },
+  "glow": {
+    "image": { "$value": "radial-gradient(ellipse 66% 48% at 76% 106%, var(--av-glow-info) 0%, var(--av-glow-fade) 100%), linear-gradient(to top, var(--av-glow-accent) 0%, rgba(150, 52, 132, 0.3) 38%, var(--av-glow-fade) 82%)", "$description": "an evening sky: the last light low on the right, rose above the horizon" },
+    "accent": { "$value": "#d9487f", "$type": "color", "$extensions": { "avatars": { "alpha": 0.3 } } },
+    "info": { "$value": "#ff9a5c", "$type": "color", "$extensions": { "avatars": { "alpha": 0.38 } } }
+  },
+  "grid": {
+    "opacity": { "$value": 0, "$type": "number" }
+  },
+  "presenter": {
+    "backdrop-inner": { "$value": "#ffb27a", "$type": "color" },
+    "backdrop-outer": { "$value": "#7a2f66", "$type": "color" }
+  },
+  "diagram": {
+    "node-accent-bg": { "$value": "#522a58", "$type": "color" }
+  },
+  "caption": {
+    "bg": { "$value": "{color.surface-sunken}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.86 } } },
+    "text": { "$value": "{color.text}", "$type": "color", "$extensions": { "avatars": { "alpha": 0.6 } }, "$description": "words not yet spoken" }
+  },
+  "canvas": {
+    "item-bg": { "$value": "{color.surface-raised}", "$type": "color" }
+  },
+  "board": {
+    "accent": { "$value": "#b02a72", "$type": "color" },
+    "mark": { "$value": "#c2410c", "$type": "color" }
+  }
+}

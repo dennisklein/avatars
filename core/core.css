@@ -7,11 +7,11 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: var(--av-format-width); height: var(--av-format-height); overflow: hidden; background: var(--av-color-bg); }
-#root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--av-font-sans); color: var(--av-color-text); }
+#root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--av-font-sans); line-height: var(--av-font-line-height); color: var(--av-color-text); }
 
 /* Scenes: full-frame layers; the timeline owns their visibility. */
 .scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; opacity: 0; background: var(--av-color-bg); }
-.bg-glow { position: absolute; inset: 0; background: radial-gradient(circle at 72% 45%, var(--av-glow-accent) 0%, var(--av-glow-fade) 55%), radial-gradient(circle at 12% 90%, var(--av-glow-info) 0%, var(--av-glow-fade) 45%), var(--av-color-bg); }
+.bg-glow { position: absolute; inset: 0; background: var(--av-glow-image), var(--av-color-bg); }
 .bg-grid { position: absolute; inset: 0; opacity: var(--av-grid-opacity); background-image: linear-gradient(var(--av-grid-line) 1px, var(--av-grid-fade) 1px), linear-gradient(90deg, var(--av-grid-line) 1px, var(--av-grid-fade) 1px); background-size: var(--av-grid-size) var(--av-grid-size); }
 
 /* Chapter label (top-left). */

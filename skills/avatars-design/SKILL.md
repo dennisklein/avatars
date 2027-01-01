@@ -72,7 +72,7 @@ Check it with these, which take the place of the commands under "Verify":
 
 ```bash
 npx avatars validate                                   # manifests, and that every name in them exists
-npx avatars sheet sindy --look <name> -o renders/look.png  # a look or a part; --theme daylight for the other theme
+npx avatars sheet sindy --look <name> -o renders/look.png  # a look or a part; --theme daylight for another theme
 npx avatars check <episode>                            # an episode that uses the scene or the look: warnings, stills
 node "$AV/cli/tools/frame-diff.mjs" <episode>          # a scene or a part: the frames do not depend on the order
 npx avatars hash --all                                 # before and after: which episodes render again
@@ -228,11 +228,17 @@ and `theme.tokens.json`, which defines every semantic token:
 
 - Component tokens (`core/tokens.json`, `scenes/*/tokens.json`) default to
   semantic ones; a theme may override any of them, as `daylight` repaints
-  terminals and code panels to stay dark on a light page.
+  terminals and code panels to stay dark on a light page, and primitives such
+  as `radius.*` and `shadow.*`.
+- `glow.image` is the picture behind the scenes (CSS background layers, no
+  files): keep it near `color.bg`, because `contrast` does not see it, and
+  check small text on its brightest places yourself.
+- Scenes are laid out for Inter. A font with taller lines needs
+  `font.line-height` 1.21, or cards grow into the captions.
 - `fonts`: `family`, `weight` (the CSS `font-weight` of the rule), `file`
   (its name under `vendor/fonts/`) and `src` (a module path resolved from
   this package, such as `@fontsource/inter/files/…`; a new family is a new
-  npm dependency). Episode pages declare exactly their theme's `@font-face`
+  npm dependency, named in `NOTICE`). Episode pages declare exactly their theme's `@font-face`
   rules, so changing a theme's fonts makes `check` fail on every page of that
   theme until its head is updated: a breaking change for projects.
 - `contrast`: `[foreground, background, minimum]` token pairs for every text

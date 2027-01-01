@@ -8,6 +8,7 @@
 //   node site/build.mjs --out site/out                       everything but videos
 //   node site/build.mjs --out site/out --reuse               keep the gallery media of the last run
 //   node site/build.mjs --out site/out --videos --store DIR  with the voiced videos
+//     --video-themes T,T                                   the demo videos in these themes only
 //
 //   OUT/<page>.html and .md     each page for people and for agents
 //   OUT/llms.txt, llms-full.txt the index for agents, and every page in one file
@@ -20,7 +21,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { FONTS, esc, fontCss, galleryAssets, galleryBody, siteColors } from "../cli/lib/gallery-page.mjs";
 import { ciEpisode } from "../cli/lib/ci.mjs";
-import { DEMO, galleryMedia } from "../cli/lib/gallery.mjs";
+import { DEMO, galleryMedia, themeNames } from "../cli/lib/gallery.mjs";
 import { PKG, episodeIds, loadProject, readJson, removeAll } from "../cli/lib/project.mjs";
 import { VIDEO_TYPE } from "../cli/lib/publish.mjs";
 import { REPO, docPage, outFile, rootOf, shell } from "./lib/layout.mjs";
@@ -134,7 +135,7 @@ export async function buildSite(opts) {
   let gallery;
   if (opts.reuse && existsSync(path.join(media, "gallery.json"))) gallery = readJson(path.join(media, "gallery.json"));
   else {
-    const got = await galleryMedia(loadProject(DEMO), media, { theme: "midnight", videos: opts.videos, store: opts.store });
+    const got = await galleryMedia(loadProject(DEMO), media, { theme: "midnight", videos: opts.videos, videoThemes: themeNames(opts["video-themes"]), store: opts.store });
     if (got.failures.length) throw new Error(`the gallery failed: ${got.failures.join("; ")}`);
     gallery = got.model;
   }
@@ -268,7 +269,7 @@ function home(gallery) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(SITE, "build.mjs")) {
-  const { values } = parseArgs({ options: { out: { type: "string", default: path.join(SITE, "out") }, reuse: { type: "boolean" }, videos: { type: "boolean" }, store: { type: "string" }, url: { type: "string", default: "https://dennisklein.github.io/avatars/" } } });
+  const { values } = parseArgs({ options: { out: { type: "string", default: path.join(SITE, "out") }, reuse: { type: "boolean" }, videos: { type: "boolean" }, "video-themes": { type: "string" }, store: { type: "string" }, url: { type: "string", default: "https://dennisklein.github.io/avatars/" } } });
   buildSite(values).catch((e) => {
     console.error(`site: ${e.message}`);
     process.exit(1);
