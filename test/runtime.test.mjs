@@ -37,6 +37,17 @@ describe("captions", () => {
     assert.deepEqual(split("Use e.g. Git at 3 p.m. on Monday."), ["Use e.g. Git at", "3 p.m. on Monday."]);
     assert.deepEqual(split("Ask Mr. Smith. It ends at 3 p.m. Then go."), ["Ask Mr. Smith.", "It ends at 3 p.m.", "Then go."]);
   });
+  test("a cut does not part an article or \"that\" from what follows", () => {
+    assert.deepEqual(split("So you can ping a node by its full name."), ["So you can ping", "a node by its full name."]);
+    assert.deepEqual(split("and it writes the whole configuration for you."), ["and it writes", "the whole configuration for you."]);
+    assert.deepEqual(split("The queue shows the user and the account."), ["The queue shows", "the user and the account."]);
+    // Seven words on each side leave no room to move, so there are three parts.
+    const long = split("one two three four five six the eight nine ten eleven twelve thirteen fourteen");
+    assert.equal(long.length, 3);
+    for (const p of long) assert.doesNotMatch(p, / the$/);
+    // Only articles: every word stays, in parts that fit.
+    assert.deepEqual(split(Array(9).fill("the").join(" ")).map((p) => p.split(" ").length), [5, 4]);
+  });
   test("a phrase has at most maxWords words, whatever the length", () => {
     for (let n = 1; n < 40; n++) for (const maxWords of [4, 7]) {
       const parts = split(Array(n).fill("w").join(" "), { maxWords }).map((p) => p.split(" ").length);
