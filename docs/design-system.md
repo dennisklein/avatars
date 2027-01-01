@@ -43,7 +43,7 @@ scripts (`Avatars.tokens.get`, `num`, `color`).
 
 | Tier | Files | Names |
 | --- | --- | --- |
-| Primitives | `tokens/color`, `font`, `radius`, `shadow` and `motion.tokens.json` | `color.<ramp>.<50–950>`, `color.white`, `color.black`, `font.family.*`, `font.weight.*`, `font.size.3xs` … `font.size.8xl`, `radius.2xs` … `radius.5xl`, `radius.pill`, `radius.circle`, `shadow.none\|md\|lg`, `motion.*` |
+| Primitives | `tokens/color`, `font`, `radius`, `shadow` and `motion.tokens.json` | `color.<ramp>.<50–950>`, `color.white`, `color.black`, `font.family.*`, `font.weight.*`, `font.line-height`, `font.size.3xs` … `font.size.8xl`, `radius.2xs` … `radius.5xl`, `radius.pill`, `radius.circle`, `shadow.none\|md\|lg`, `motion.*` |
 | Components | `core/tokens.json`, `scenes/<id>/tokens.json` | `<component>.<property>` (`window.bar-height`); a scene's as `<scene>.<element>-<property>` (`diagram.node-bg`) or `<scene>.<property>` (`terminal.cps`) |
 | Theme | `themes/<id>/theme.tokens.json` | the semantic tokens (`color.bg`, `color.accent`, `font.sans`, `font.mono-advance`, …) and component overrides |
 | Format | `formats/<id>/format.tokens.json` | `format.width`, `format.height` and sizes for the canvas |

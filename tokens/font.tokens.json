@@ -5,6 +5,7 @@
       "inter": { "$value": "\"Inter\", sans-serif", "$type": "fontFamily" },
       "jetbrains-mono": { "$value": "\"JetBrains Mono\", monospace", "$type": "fontFamily" }
     },
+    "line-height": { "$value": "normal", "$description": "line height of text that sets none of its own. Scenes are laid out for Inter, whose normal line height is 1.21: a theme with a taller font sets that" },
     "weight": {
       "regular": { "$value": 400, "$type": "fontWeight" },
       "semibold": { "$value": 600, "$type": "fontWeight" },

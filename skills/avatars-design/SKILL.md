@@ -228,7 +228,13 @@ and `theme.tokens.json`, which defines every semantic token:
 
 - Component tokens (`core/tokens.json`, `scenes/*/tokens.json`) default to
   semantic ones; a theme may override any of them, as `daylight` repaints
-  terminals and code panels to stay dark on a light page.
+  terminals and code panels to stay dark on a light page, and primitives such
+  as `radius.*` and `shadow.*`.
+- `glow.image` is the picture behind the scenes (CSS background layers, no
+  files): keep it near `color.bg`, because `contrast` does not see it, and
+  check small text on its brightest places yourself.
+- Scenes are laid out for Inter. A font with taller lines needs
+  `font.line-height` 1.21, or cards grow into the captions.
 - `fonts`: `family`, `weight` (the CSS `font-weight` of the rule), `file`
   (its name under `vendor/fonts/`) and `src` (a module path resolved from
   this package, such as `@fontsource/inter/files/…`; a new family is a new

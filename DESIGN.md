@@ -629,7 +629,8 @@ its target:
    `amber`, `red`, `rose`, `violet` as `color.<ramp>.<50–950>`, plus
    `color.white` and `color.black`), font families (`font.family.inter`,
    `font.family.jetbrains-mono`), weights
-   (`font.weight.regular|semibold|bold|extrabold`), the type scale
+   (`font.weight.regular|semibold|bold|extrabold`), `font.line-height` (of
+   text that sets none of its own: `normal`), the type scale
    (`font.size.3xs` … `font.size.8xl`, 20–190 px), radii (`radius.2xs` …
    `radius.5xl`, `radius.pill`, `radius.circle`), shadows
    (`shadow.none|md|lg`) and motion (`motion.transition.default` and
@@ -641,7 +642,10 @@ its target:
    defaulting to semantic tokens. The shared runtime components in
    `core/tokens.json` are `glow`, `grid`, `chapter`, `presenter`, `caption`,
    `kicker`, `headline`, `slide-title`, `icon`, `window` and `blackout`
-   (`<component>.<property>`: `caption.bg`, `window.bar-height`). A scene's
+   (`<component>.<property>`: `caption.bg`, `window.bar-height`).
+   `glow.image` is the picture behind every scene but `board`, as CSS
+   background layers over `color.bg`; it may use `var(--av-…)` and `data:`
+   URLs, never a file or the network. A scene's
    tokens are namespaced by its id as `<scene>.<element>-<property>`
    (`diagram.node-bg`, `terminal.ff-hold`), or `<scene>.<property>` for the
    scene as a whole (`terminal.cps`, `code.text`).
