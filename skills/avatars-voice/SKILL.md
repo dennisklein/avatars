@@ -64,10 +64,11 @@ or `..`, and contain no `/`, `\`, `?`, `#` or `%`.
   directory" instead of `/data` (read as "slash data"), "worker zero"
   instead of `worker-0`, "version two point four" instead of `2.4`. Two
   dashes (`--`) are read as nothing at all.
-- **Punctuation is prosody.** A period is a full stop, a comma a short pause,
-  an exclamation mark adds energy, a question mark rises, an em dash (—)
-  pauses. Avoid parentheses and semicolons. Captions also break at commas,
-  so commas in long sentences help readability twice.
+- **Punctuation is prosody.** A period is a full stop (at least 0.25 s), a
+  comma a short pause or none where the voice runs on, an exclamation mark
+  adds energy, a question mark rises, an em dash (—) pauses. Avoid
+  parentheses and semicolons. Captions also break at commas, so commas in
+  long sentences help readability twice.
 - **Cue words.** Scenes time events to words: `"what:network"` means the
   first word in line `what` that starts with "network" (case and punctuation
   ignored). Make sure each word you will cue on appears in the line, ideally

@@ -1062,7 +1062,10 @@ and their model libraries lazily, and report failures as `EngineError`. The
 Kokoro engine (Kokoro-82M through kokoro-onnx 0.6.1) keeps
 `kokoro-v1.0-timed.onnx` (the upstream model with its duration predictor
 exposed as an output) and `voices-v1.0.bin` at the top of
-`AVATARS_VOICE_CACHE` (default `~/.cache/avatars-voice`).
+`AVATARS_VOICE_CACHE` (default `~/.cache/avatars-voice`). It makes the pauses
+after punctuation itself, always between two words: at least 0.25 s after
+`.`, `!`, `?` and `…`, and at least 0.1 s after `,`, `;` and `:` where the
+model pauses at all.
 
 A lexicon file is `{ "_comment": "…", "words": { word: phonemes } }`. Keys
 are lowercase whole words. A word uses an entry when both are equal after

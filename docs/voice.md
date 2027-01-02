@@ -150,8 +150,9 @@ hard to mispronounce. In brief:
   voice the avatar's `CHARACTER.md` describes;
 - commands said the way a person says them ("with the count flag", "worker
   zero", "version two point four"), while the screen shows them exactly;
-- punctuation as prosody: a comma pauses, a question mark rises, an em dash
-  pauses; no parentheses or semicolons;
+- punctuation as prosody: a sentence end pauses for at least 0.25 s, a comma
+  pauses for at least 0.1 s unless the voice runs on over it, a question mark
+  rises, an em dash pauses; no parentheses or semicolons;
 - every word a scene cues on appears in its line, ideally once.
 
 The `avatars-voice` skill (`skills/avatars-voice/SKILL.md`) has the full
