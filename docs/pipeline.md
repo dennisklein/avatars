@@ -153,6 +153,9 @@ line) and reports:
 - **Errors** (exit code 1): schema problems; an episode that does not
   resolve; no narration; `@font-face` rules that differ from the theme's (it
   prints the right ones); page errors, missing files and network requests;
+  pictures that a render would lack, because the file is not an image or is
+  outside the episode's directory, also through a symbolic link (`render`,
+  `publish` and `ci` stop for these and for missing pictures too);
   no `window.__episode` or no `script.json`; a script line changed since it
   was voiced; a voiced line that is stale because its preset, the lexicon
   entries its words use or its `lead` changed (this compares the line's

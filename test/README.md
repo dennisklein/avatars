@@ -19,7 +19,7 @@ The Node test suites of the package, run with `npm test`
 | `cli.test.mjs` | exit codes and messages of the command line, `avatars new` and the titles it refuses, what `render`, `publish` and `gallery` refuse, WebVTT escaping |
 | `recordings.test.mjs` | asciicast files, the terminal emulator and its playback, `avatars record` |
 | `music.test.mjs` | the music bed: the same file on every run, lowered under the narration |
-| `render-action.test.mjs` | the shell steps of `integrations/github/render`: the episodes a call publishes, its cache keys, what it prunes |
+| `render-action.test.mjs` | the shell steps of `integrations/github/render`: the episodes a call publishes, its cache keys, what it prunes; the installation of FFmpeg |
 | `browser.test.mjs` | presenters of every avatar, look and theme in Chrome; seek-order determinism of the demo episodes (`cli/tools/frame-diff.mjs`); render workers that start inside back-to-back moves; shots, intro and the warnings of scenes and moods; `avatars check --quick` on the demo and on a new project, with its wordmark and stale-narration checks |
 
 Tests write only to temporary directories, which they remove. Suites that

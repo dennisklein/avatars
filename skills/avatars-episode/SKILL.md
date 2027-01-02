@@ -609,6 +609,8 @@ skill).
 | `<file>: …: unknown key "x"` and other schema messages | fix the manifest the message names |
 | `look "x" of …`, `part … does not fit base …`, `… is in neither …` | the cast names an avatar, look or part that does not exist or does not fit |
 | `missing file: …` | a path in the page that does not exist in the episode directory |
+| `picture … is outside the episode's directory …`, `picture … is a link to a file outside …` | a render reads only the episode's directory: copy the picture into it |
+| `picture … does not load: …` | the file is damaged or not an image: replace it |
 | `fetches from the network (renders must not): …` | load everything from `vendor/` or the episode directory |
 | `no window.__episode: …` | usually follows a page error; otherwise the chain lacks `.done()` |
 | lint: missing timeline or duration source | the page must create `tl`, pass it to `Episode.create` and register it on `window.__timelines` inline |

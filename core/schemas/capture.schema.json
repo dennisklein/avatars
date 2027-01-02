@@ -23,7 +23,7 @@
           "click": { "type": "string" },
           "hover": { "type": "string" },
           "type": { "type": "string" },
-          "into": { "description": "The selector that type writes into; default: the focused element.", "type": "string" },
+          "into": { "description": "The selector of the field that type writes into, in place of its text; without it, type writes at the cursor of the focused element.", "type": "string" },
           "press": { "type": "string" },
           "select": { "type": "string" },
           "value": { "type": "string" },

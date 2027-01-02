@@ -32,15 +32,32 @@ export function launch(opts = {}) {
   });
 }
 
+// The path of a file: address, or null for any other address.
+export function fileOf(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "file:") return null;
+  try {
+    return decodeURIComponent(u.pathname);
+  } catch {
+    return u.pathname; // a stray % (in a file name) escapes nothing
+  }
+}
+
 // Open an episode page outside the render runtime and record what it does:
 // console warnings and errors, page errors, requests for files that do not
-// exist and requests to the network. HyperFrames defines window.__timelines;
-// a plain page does not, so it is defined before the page's scripts run.
+// exist, requests to the network and the files it loads as images.
+// HyperFrames defines window.__timelines; a plain page does not, so it is
+// defined before the page's scripts run.
 // opts: { width, height, file, query, init: [functions run before the page's scripts] }.
 export async function openEpisode(browser, dir, opts = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width: opts.width || 1920, height: opts.height || 1080, deviceScaleFactor: 1 });
-  const log = { warnings: [], errors: [], missing: [], network: [] };
+  const log = { warnings: [], errors: [], missing: [], network: [], images: new Set() };
   await page.evaluateOnNewDocument(() => {
     window.__timelines = {};
   });
@@ -54,21 +71,11 @@ export async function openEpisode(browser, dir, opts = {}) {
   });
   page.on("pageerror", (e) => log.errors.push(e.message));
   page.on("request", (r) => {
-    let u;
-    try {
-      u = new URL(r.url());
-    } catch {
-      return;
-    }
-    if (u.protocol === "file:") {
-      let file = u.pathname;
-      try {
-        file = decodeURIComponent(file);
-      } catch {
-        // A stray % (in a file name) escapes nothing: keep the path as it is.
-      }
-      if (!existsSync(file)) log.missing.push(file);
-    } else if (u.protocol === "http:" || u.protocol === "https:") {
+    const file = fileOf(r.url());
+    if (file) {
+      if (r.resourceType() === "image") log.images.add(file);
+      if (!existsSync(file) && !log.missing.includes(file)) log.missing.push(file);
+    } else if (/^https?:/.test(r.url())) {
       log.network.push(r.url());
     }
   });

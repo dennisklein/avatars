@@ -20,6 +20,7 @@ import { DEMO, buildGallery, themeNames } from "./lib/gallery.mjs";
 import { renderHash } from "./lib/hash.mjs";
 import { prepareMusic } from "./lib/music.mjs";
 import { episodeIds, findProjectRoot, isFile, loadProject, readJson, resolveEpisode } from "./lib/project.mjs";
+import { requirePictures } from "./lib/pictures.mjs";
 import { publishEpisode } from "./lib/publish.mjs";
 import { hyperframes, python, run } from "./lib/run.mjs";
 import { SHEET_MODES, renderSheet } from "./lib/sheet.mjs";
@@ -275,6 +276,7 @@ async function main(argv) {
         const r = resolveEpisode(project, id);
         refreshVendor(r);
         requireVoiced(dir, id);
+        await requirePictures(dir);
         await prepareMusic(r);
         const out = path.join(project.rendersDir, `${id}.mp4`);
         hyperframes(["render", "-q", opt.draft ? "draft" : "standard", "-o", out], dir);
@@ -284,6 +286,7 @@ async function main(argv) {
         const r = resolveEpisode(project, id);
         refreshVendor(r);
         requireVoiced(dir, id);
+        await requirePictures(dir);
         await prepareMusic(r);
         await publishEpisode(dir, id, outDirs(project, opt));
         break;

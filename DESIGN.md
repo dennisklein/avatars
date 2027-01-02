@@ -1268,6 +1268,7 @@ below their minimum. It loads the page in the HyperFrames browser, recording
 the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
 
 - errors: page errors, missing files (except the WAVs of fixture narration),
+  pictures that a render would lack (below),
   network requests, no `window.__episode`, no `script.json`, a script line
   whose text changed since it was voiced, a voiced line whose cache key
   (`hash` in lines.js) differs from the voice tool's `keys` because its
@@ -1284,6 +1285,13 @@ the presenters it creates by wrapping `Avatars.createPresenter`, and reports:
   lines, monotony and reading time (below), a `window.__episode.id` that differs from the directory, no page
   that embeds the episode, ungrounded terminal and code lines, and the
   project checks' warnings.
+
+A render lacks a picture whose file is missing, is not an image, or is outside
+the episode's directory, because HyperFrames serves only that directory and
+judges a symbolic link by its target. `check` finds them from the images that
+the page requests and by loading the source of every `<img>` and SVG `<image>`
+(`cli/lib/pictures.mjs`). `render`, and `publish`, `ci` and `gallery --videos`
+when they render, make the same test first and stop with an error.
 
 Monotony is one layout for more than 30 s without another, one layout for
 more than half of an episode of at least 60 s, or more than 10 s in which
@@ -1448,7 +1456,8 @@ the build. `--videos --store DIR` adds the videos of the gallery and of
   of the package the project installed (`node <package>/cli/avatars.mjs`),
   restores the newest store saved under `<prefix>-run-` and hashes every
   episode (`avatars hash --all`). Only when an episode is missing from the
-  store does it install FFmpeg, the voice tool's packages, the voice model
+  store does it install FFmpeg (`install-ffmpeg.sh`: not when the runner has
+  one with libx264, libsvtav1 and libopus; three attempts of at most 5 minutes), the voice tool's packages, the voice model
   (cached as `avatars-voice-<os>-<hash of voice/engines/*.py>`) and the
   HyperFrames browser. It then runs `avatars ci --all --store --used`,
   prunes store entries outside the used list after a successful run, and

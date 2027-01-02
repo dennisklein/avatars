@@ -53,9 +53,7 @@ jobs:
           echo "HYPERFRAMES_BROWSER_PATH=$(node_modules/.bin/hyperframes browser path | tail -n 1)" >> "$GITHUB_ENV"
 
       - name: Install FFmpeg
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        run: integrations/github/render/install-ffmpeg.sh
 
       - name: Set up Python
         id: python

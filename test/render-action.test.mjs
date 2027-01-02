@@ -3,10 +3,11 @@
 // The render action (integrations/github/render): its own shell steps, run in
 // order against a copy of the demo project whose store already holds every
 // render, so nothing needs FFmpeg, the voice model or a browser. Covers which
-// episodes a call publishes, its cache keys and what it prunes.
+// episodes a call publishes, its cache keys and what it prunes. Then the script
+// that installs FFmpeg, with stand-ins for sudo, timeout and ffmpeg.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, describe, test } from "node:test";
 import { DEMO, REPO, copyProject, outputOf, pythonAvailable, runCli, tempDir } from "./helpers.mjs";
@@ -107,5 +108,58 @@ describe("render action", { skip }, () => {
     const r = step(ws, "Find episodes to render", envOf(locate(ws, "tour nope")));
     assert.equal(r.status, 1);
     assert.match(r.stderr, /no episode nope/);
+  });
+});
+
+describe("install-ffmpeg.sh", { skip: process.platform !== "linux" && "the action runs on Linux" }, () => {
+  const ALL = "libx264 libsvtav1 libopus";
+
+  // Run the script with an ffmpeg that has `encoders` (none when null) and
+  // attempts that end with the given exit codes; 0 installs a complete ffmpeg.
+  function install(t, encoders, codes) {
+    const bin = tempDir(t);
+    const command = (name, body) => {
+      writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    };
+    const ffmpeg = (list) => `printf ' V..... %s  an encoder\\n' ${list}`;
+    command("ffmpeg", encoders == null ? "exit 127" : ffmpeg(encoders));
+    command("complete", ffmpeg(ALL));
+    command("sleep", ":");
+    command("sudo", 'exec "$@"');
+    command("timeout", `echo "$@" >> ${bin}/log
+codes=(${codes.join(" ")})
+code=\${codes[$(grep -c -- --kill-after ${bin}/log) - 1]}
+[ "$code" != 0 ] || cp ${bin}/complete ${bin}/ffmpeg
+exit "$code"`);
+    const r = spawnSync("bash", [path.join(REPO, "integrations/github/render/install-ffmpeg.sh")], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+    const log = path.join(bin, "log");
+    return { ...r, attempts: existsSync(log) ? readFileSync(log, "utf8").match(/--kill-after/g).length : 0 };
+  }
+
+  test("it does nothing when FFmpeg has every encoder", (t) => {
+    const r = install(t, ALL, []);
+    assert.equal(r.status, 0, outputOf(r));
+    assert.equal(r.attempts, 0);
+  });
+
+  test("it installs FFmpeg when there is none or an encoder is missing", (t) => {
+    for (const encoders of [null, "libx264 libopus"]) {
+      const r = install(t, encoders, [0]);
+      assert.equal(r.status, 0, outputOf(r));
+      assert.equal(r.attempts, 1);
+    }
+  });
+
+  test("it tries again after an attempt that hangs or fails, three times in all", (t) => {
+    let r = install(t, null, [124, 100, 0]);
+    assert.equal(r.status, 0, outputOf(r));
+    assert.equal(r.attempts, 3);
+    assert.match(r.stdout, /::warning::attempt 1 .*stopped after 300 seconds/);
+    assert.match(r.stdout, /::warning::attempt 2 .*exit code 100/);
+    r = install(t, null, [124, 124, 124]);
+    assert.equal(r.status, 1, outputOf(r));
+    assert.equal(r.attempts, 3);
+    assert.match(r.stdout, /::error::FFmpeg was not installed in 3 attempts/);
   });
 });

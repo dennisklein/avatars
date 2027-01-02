@@ -11,7 +11,7 @@
 // The suites share one browser; they skip when no browser is found
 // (HYPERFRAMES_BROWSER_PATH, the Playwright headless shell, google-chrome).
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { DEMO, REPO, copyProject, findBrowser, fixture, outputOf, pythonAvailable, runCli, runNode, suiteDir } from "./helpers.mjs";
@@ -405,6 +405,9 @@ describe("in a browser", { skip: SKIP }, () => {
         .gallery({ chapter: "Cut", title: "Cut", say: { id: "c", read: 6 }, cols: 5, items: [{ src: "still.jpg", id: "long", title: "A title that is far too long for a picture of this size" }] })
         .chat({ chapter: "Tall", say: { id: "d", read: 60 }, messages: [{ ask: ${JSON.stringify(Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n"))} }] })
         .outro({ chapter: "Bye", say: "e" })`,
+      pictures: `.intro({ title: "Pictures", say: "a" })
+        .gallery({ chapter: "Six", title: "Six", say: { id: "b", read: 3 }, items: ["still.jpg", "inside.jpg", "linked.jpg", "../gallery/still.jpg", "broken.jpg", "gone.jpg"].map((src) => ({ src, title: src })) })
+        .outro({ chapter: "Bye", say: "e" })`,
       nosrc: `.intro({ title: "No src", say: "a" }).gallery({ title: "Empty", say: "b", items: [{ title: "x" }] }).outro({ say: "e" })`,
       jumbled: `.intro({ title: "Jumbled", say: "a" }).chat({ chapter: "Jumbled", say: "b", messages: [{ ask: "x", at: "b:bullet" }, { answer: "y", at: "b:slide" }] }).outro({ say: "e" })`,
       mood: `.intro({ title: "Mood", say: "a" })
@@ -452,6 +455,11 @@ describe("in a browser", { skip: SKIP }, () => {
       }
       for (const id of ["ends", "tight"]) writeFileSync(path.join(root, "episodes", id, "recordings", "other.cast"), cast.map((l) => JSON.stringify(l)).join("\n"));
       cpSync(still, path.join(root, "episodes", "gallery", "still.jpg"));
+      const pictures = path.join(root, "episodes", "pictures");
+      cpSync(still, path.join(pictures, "still.jpg"));
+      symlinkSync("still.jpg", path.join(pictures, "inside.jpg"));
+      symlinkSync("../gallery/still.jpg", path.join(pictures, "linked.jpg"));
+      writeFileSync(path.join(pictures, "broken.jpg"), "not an image");
       const ids = Object.keys(EPISODES);
       for (const cmd of ["fixture-voice", "vendor"]) {
         r = runCli([cmd, ...ids, "--project", root]);
@@ -1145,6 +1153,21 @@ describe("in a browser", { skip: SKIP }, () => {
       assert.match(r.stderr, /error: page error: chat "Jumbled": message 2 \(answer\) comes before message 1/);
     });
 
+    test("check and render fail for every picture that a render would lack", async () => {
+      const problems = [
+        "picture linked.jpg is a link to a file outside the episode's directory, which a render does not follow; copy the file into the directory",
+        "picture ../gallery/still.jpg is outside the episode's directory, where a render does not find it; copy it into the directory",
+        "missing file: gone.jpg",
+        'gallery "Six": picture broken.jpg does not load: the browser cannot read it as an image',
+      ];
+      const r = runCli(["check", "pictures", "--quick", "--project", root], { timeout: 180000 });
+      assert.equal(r.status, 1, outputOf(r));
+      assert.deepEqual(r.stderr.split("\n").filter((l) => l.startsWith("  error: ")).sort(), problems.map((p) => `  error: ${p}`).sort());
+      const { requirePictures } = await import("../cli/lib/pictures.mjs");
+      await assert.rejects(requirePictures(path.join(root, "episodes", "pictures")), (e) => problems.every((p) => e.message.includes(p)));
+      await requirePictures(path.join(root, "episodes", "gallery"));
+    });
+
     test("check reports more than four bullets, the cornerL bubble over code and terminal, and unknown moods", () => {
       const r = runCli(["check", "five", "corner", "mood", "--quick", "--project", root], { timeout: 180000 });
       assert.equal(r.status, 0, outputOf(r));
@@ -1156,6 +1179,26 @@ describe("in a browser", { skip: SKIP }, () => {
         '  warning: console: slide "Slide": 5 bullets; at most 4 fit above the captions',
         "  warning: console: terminal: the cornerL bubble covers the window, which lays out for cornerR",
       ]);
+    });
+  });
+
+  describe("capture", () => {
+    test("type with into replaces the text of the field, without into it writes at the cursor", async () => {
+      const { act } = await import("../cli/lib/capture.mjs");
+      const page = await browser.newPage();
+      try {
+        await page.setContent(`<input id="name" value="hpc"><input id="count" type="number" value="12"><textarea id="text">one\n\ntwo</textarea>
+          <div id="rich" contenteditable><p>one</p><p>two</p></div><label id="label">Label <input id="labelled" value="old"></label><input id="empty" value="old">`);
+        for (const [into, type] of [["#name", "lab"], ["#count", "7"], ["#text", "new"], ["#rich", "new"], ["#label", "new"], ["#empty", ""]]) await act(page, "about:blank", { type, into });
+        const values = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[id]:not(label)")].map((e) => [e.id, e.value ?? e.innerText.trim()])));
+        assert.deepEqual(await values(), { name: "lab", count: "7", text: "new", rich: "new", labelled: "new", empty: "" });
+        await act(page, "about:blank", { click: "#name" });
+        await act(page, "about:blank", { press: "End" });
+        await act(page, "about:blank", { type: "-2" });
+        assert.equal((await values()).name, "lab-2");
+      } finally {
+        await page.close();
+      }
     });
   });
 
