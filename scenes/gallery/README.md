@@ -34,8 +34,10 @@ Everything the slide frame takes, and:
 
 `src` is a path in the episode's directory, such as `images/tour.jpg`. The
 picture is then a part of the episode, so a changed picture renders the video
-again. `avatars check` reports a missing file, and a picture from the network
-is an error.
+again. The file must be in that directory: a render does not follow a symbolic
+link to a file outside it. `avatars check`, `render`, `publish` and `ci` fail
+for a picture that is missing, outside the directory or not an image, and
+`check` also for one from the network.
 
 A picture is named by its `id`, else `item-1`, `item-2`, …, so a gesture can
 point at it later: `gestures: { second: { name: "point", at: "item-2" } }`.

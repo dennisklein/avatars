@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // `avatars check`: load an episode's composition outside the render runtime
 // and report what an author cannot see in a still: the timeline, console
-// warnings, page errors, missing files and network fetches, narration that
+// warnings, page errors, missing files, pictures that a render would lack and network fetches, narration that
 // is never said, changed since it was voiced or voiced with other settings,
 // dead air, monotony (monotony.mjs), text without time to read it (reading.mjs), clipped diagram text, a wordmark that runs under the presenter,
 // terminal and code content that is not grounded in the episode's pages,
@@ -19,6 +19,7 @@ import { launch, openEpisode } from "./browser.mjs";
 import { groundingPages, ungrounded } from "./grounding.mjs";
 import { STEP, monotony, samplePicture } from "./monotony.mjs";
 import { prepareMusic } from "./music.mjs";
+import { pictureProblems } from "./pictures.mjs";
 import { posterOf } from "./publish.mjs";
 import { fontFaceCss, readJson, resolveEpisode } from "./project.mjs";
 import { LOOK, reading, sampleText } from "./reading.mjs";
@@ -353,9 +354,11 @@ export async function checkEpisode(project, id, opts = {}) {
       samples = await page.evaluate(samplePicture, STEP);
       texts = await page.evaluate(sampleText, LOOK);
     }
+    const pictures = await pictureProblems(page, log, dir);
     for (const w of log.warnings) warnings.push(`console: ${w}`);
     for (const e of log.errors) errors.push(`page error: ${e}`);
-    for (const f of log.missing) if (!silent(f)) errors.push(`missing file: ${path.relative(dir, f)}`);
+    for (const f of log.missing) if (!silent(f) && !log.images.has(f)) errors.push(`missing file: ${path.relative(dir, f)}`);
+    errors.push(...pictures);
     for (const u of log.network) errors.push(`fetches from the network (renders must not): ${u}`);
   } finally {
     await browser.close();

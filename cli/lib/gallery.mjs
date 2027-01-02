@@ -33,6 +33,7 @@ import { galleryPage } from "./gallery-page.mjs";
 import { episodeFiles, renderHash } from "./hash.mjs";
 import { liveBundle, liveRole, vocabulary } from "./live.mjs";
 import { prepareMusic } from "./music.mjs";
+import { requirePictures } from "./pictures.mjs";
 import { PKG, episodeIds, fontFaceCss, loadProject, locate, parseSvg, readJson, resolveEpisode } from "./project.mjs";
 import { MEDIA, publishEpisode } from "./publish.mjs";
 import { ffmpeg, voiceTool } from "./run.mjs";
@@ -127,6 +128,7 @@ async function themedVideo(r, id, theme, outDir, store) {
     if (!existsSync(path.join(from, `${id}.json`))) {
       const tmp = `${from}.tmp`;
       rmSync(tmp, { recursive: true, force: true });
+      await requirePictures(r.dir);
       await prepareMusic(r);
       await publishEpisode(r.dir, id, { static: tmp, data: tmp });
       rmSync(from, { recursive: true, force: true });
@@ -136,6 +138,7 @@ async function themedVideo(r, id, theme, outDir, store) {
     }
   } else {
     from = path.join(r.dir, "publish");
+    await requirePictures(r.dir);
     await prepareMusic(r);
     await publishEpisode(r.dir, id, { static: from, data: from });
   }
