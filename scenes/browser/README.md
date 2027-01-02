@@ -42,7 +42,8 @@ the page.
 | Step | Does |
 | --- | --- |
 | `goto`, `click`, `hover`, `press`, `scroll` | navigate and act; selectors are CSS |
-| `type` (with `into`), `select` (with `value`) | fill a field |
+| `type` (with `into`) | type text; `into` clicks a field first, and the text replaces what is in it. Without `into`, it goes to the cursor of the focused element |
+| `select` (with `value`) | choose an option of a `<select>` |
 | `wait` | milliseconds, or a selector to wait for |
 | `shot` | keep a still under this name, with the positions of its `marks` |
 | `watch` (with `seconds`, `every`) | keep a series of stills of a page that changes |

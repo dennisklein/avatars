@@ -46,14 +46,27 @@ async function rects(page, marks) {
   return out;
 }
 
-async function act(page, base, step) {
+// In the page: select all text of the focused field, so that typing replaces
+// it. Three clicks would select one paragraph of a field with several.
+function selectField() {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.select();
+  else if (el && el.isContentEditable) getSelection().selectAllChildren(el);
+}
+
+export async function act(page, base, step) {
   const settle = () => sleep(400);
   if (step.goto !== undefined) await page.goto(new URL(expand(step.goto), base).href, { waitUntil: "networkidle2" });
   else if (step.click !== undefined) await (await page.waitForSelector(step.click, { visible: true, timeout: TIMEOUT })).click();
   else if (step.hover !== undefined) await (await page.waitForSelector(step.hover, { visible: true, timeout: TIMEOUT })).hover();
   else if (step.type !== undefined) {
-    if (step.into) await (await page.waitForSelector(step.into, { visible: true, timeout: TIMEOUT })).click({ clickCount: 3 });
-    await page.keyboard.type(step.type);
+    if (step.into) {
+      await (await page.waitForSelector(step.into, { visible: true, timeout: TIMEOUT })).click();
+      await page.evaluate(selectField);
+    }
+    if (step.type) await page.keyboard.type(step.type);
+    else if (step.into) await page.keyboard.press("Backspace");
   } else if (step.press !== undefined) await page.keyboard.press(step.press);
   else if (step.select !== undefined) {
     await page.waitForSelector(step.select, { visible: true, timeout: TIMEOUT });

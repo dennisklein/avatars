@@ -1159,6 +1159,26 @@ describe("in a browser", { skip: SKIP }, () => {
     });
   });
 
+  describe("capture", () => {
+    test("type with into replaces the text of the field, without into it writes at the cursor", async () => {
+      const { act } = await import("../cli/lib/capture.mjs");
+      const page = await browser.newPage();
+      try {
+        await page.setContent(`<input id="name" value="hpc"><input id="count" type="number" value="12"><textarea id="text">one\n\ntwo</textarea>
+          <div id="rich" contenteditable><p>one</p><p>two</p></div><label id="label">Label <input id="labelled" value="old"></label><input id="empty" value="old">`);
+        for (const [into, type] of [["#name", "lab"], ["#count", "7"], ["#text", "new"], ["#rich", "new"], ["#label", "new"], ["#empty", ""]]) await act(page, "about:blank", { type, into });
+        const values = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[id]:not(label)")].map((e) => [e.id, e.value ?? e.innerText.trim()])));
+        assert.deepEqual(await values(), { name: "lab", count: "7", text: "new", rich: "new", labelled: "new", empty: "" });
+        await act(page, "about:blank", { click: "#name" });
+        await act(page, "about:blank", { press: "End" });
+        await act(page, "about:blank", { type: "-2" });
+        assert.equal((await values()).name, "lab-2");
+      } finally {
+        await page.close();
+      }
+    });
+  });
+
   describe("a project from the template", () => {
     let root;
     before(() => {
