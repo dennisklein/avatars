@@ -31,7 +31,7 @@ inputs:
     description: Python version for the voice tool (3.10 to 3.13)
     default: "3.12"
   install-ffmpeg:
-    description: Install FFmpeg with apt-get when episodes need rendering; "false" if the runner provides FFmpeg with libx264, libsvtav1 and libopus
+    description: Install FFmpeg with apt-get when episodes need rendering and the runner has none with libx264, libsvtav1 and libopus; "false" to never install it
     default: "true"
 
 outputs:
@@ -130,9 +130,9 @@ runs:
     - name: Install FFmpeg
       if: steps.plan.outputs.missing != '0' && inputs.install-ffmpeg == 'true'
       shell: bash
-      run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      env:
+        SCRIPT: ${{ github.action_path }}/install-ffmpeg.sh
+      run: bash "$SCRIPT"
 
     - name: Install the voice tool's packages
       if: steps.plan.outputs.missing != '0'

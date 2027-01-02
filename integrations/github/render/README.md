@@ -22,7 +22,9 @@ build such as the [Hugo shortcode](../../hugo/README.md).
    of the `episodes` input. The render
    hash covers the episode's files, the vendored library, the voice cache keys
    of its narration, the HyperFrames version and the publish code.
-4. Only when an episode's hash is not in the store: installs FFmpeg, the voice
+4. Only when an episode's hash is not in the store: installs FFmpeg (if the runner
+   has none with every encoder; an attempt stops after 5 minutes, and there are
+   three), the voice
    tool's packages (`voice/requirements.txt` of the package) and the voice
    model (`avatars voice-setup`, cached under its own key), and sets up the
    Chrome Headless Shell build of the pinned HyperFrames version.
@@ -40,8 +42,8 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 ## Requirements
 
 - A Linux runner with `apt-get` (`ubuntu-24.04`, whose FFmpeg has every
-  encoder needed), or `install-ffmpeg: "false"` and FFmpeg with libx264,
-  libsvtav1 and libopus on the `PATH`.
+  encoder needed), or FFmpeg with libx264, libsvtav1 and libopus on the
+  `PATH`.
 - Node 22.19 or later and the project's npm dependencies installed in the project
   directory before the action runs (`actions/setup-node`, then `npm ci`).
 - `publish` in `avatars.json` pointing where the site expects the files, and
@@ -58,7 +60,7 @@ hashes, copies and is done, without FFmpeg, the voice model or a browser.
 | `store` | `.avatars-store` | the render store, relative to the workspace or absolute |
 | `cache-key-prefix` | `avatars-renders` | prefix of the store's cache keys |
 | `python-version` | `3.12` | Python for the voice tool, 3.10 to 3.13 |
-| `install-ffmpeg` | `true` | install FFmpeg with `apt-get` when episodes need rendering |
+| `install-ffmpeg` | `true` | install FFmpeg with `apt-get` when episodes need rendering and the runner has none with libx264, libsvtav1 and libopus |
 
 ## Outputs
 

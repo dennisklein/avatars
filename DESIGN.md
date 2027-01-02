@@ -1453,7 +1453,8 @@ the build. `--videos --store DIR` adds the videos of the gallery and of
   of the package the project installed (`node <package>/cli/avatars.mjs`),
   restores the newest store saved under `<prefix>-run-` and hashes every
   episode (`avatars hash --all`). Only when an episode is missing from the
-  store does it install FFmpeg, the voice tool's packages, the voice model
+  store does it install FFmpeg (`install-ffmpeg.sh`: not when the runner has
+  one with libx264, libsvtav1 and libopus; three attempts of at most 5 minutes), the voice tool's packages, the voice model
   (cached as `avatars-voice-<os>-<hash of voice/engines/*.py>`) and the
   HyperFrames browser. It then runs `avatars ci --all --store --used`,
   prunes store entries outside the used list after a successful run, and
